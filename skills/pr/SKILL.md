@@ -68,7 +68,7 @@ _Graft: AI has reviewed and adversarially reviewed these changes._
 
 With none left, leave the line out rather than asking or guessing.
 
-**Graft line.** Every body, with a template or without, ends with `_Graft: AI has reviewed and adversarially reviewed these changes._` verbatim, as its own paragraph, without the backticks; only the `## Screenshots` block may follow it. The template's ban on adding a section does not apply to that block, nor to group sub-headings in a template's own screenshots section. The brevity budget and the ban on mentioning Claude, AI or attribution do not apply to it.
+**Graft line.** Every body, with a template or without, ends with `_Graft: AI has reviewed and adversarially reviewed these changes._` verbatim, as its own paragraph, without the backticks. The brevity budget and the ban on mentioning Claude, AI or attribution do not apply to the Graft line. Only the `## Screenshots` block may follow it; the template's ban on adding a section does not apply to that block, nor to group sub-headings in a template's own screenshots section.
 
 **Caller guidance.** A calling skill's guidance can replace the Graft line, start the body with an alert, and require listed items, with a template or without. Listed items go as a bulleted list under Notes, or the template's closest section; the brevity budget, the bullet rule and the section table do not apply to them.
 
@@ -121,9 +121,9 @@ A new PR opens in the state from the arguments, else in `pr.state`; drop `--draf
 
 Render common.md's **Attach request** layout as a `## Screenshots` block at the very end of the body, below the Graft line. Each group is a `###` sub-heading, its description, then its entries:
 
-- Its pairs of images form one `| Before | After |` table, one row per pair, with alt text `Before: <screen>` and `After: <screen>`.
-- Its other entries follow the table in reported order, each in its own paragraph. A single image's alt text is its screen or what it shows. A video goes alone in its paragraph, never in a table. A pair that includes a video is four paragraphs: `**Before**`, its media, `**After**`, its media.
+- Its pairs of images form one `| Before | After |` table, one row per pair, with alt text `Before: <screen>` and `After: <screen>`, escaping `|` in alt text as `\|`.
+- Its other entries follow the table in reported order, each in its own paragraph. A single image's alt text is its screen or what it shows. A video (an after shot the request marks, or any file ending `.mp4`, `.mov` or `.webm`, before shots included) goes alone in its paragraph, never in a table. A pair that includes a video is four paragraphs: `**Before**`, its media, `**After**`, its media.
 
-When the template has its own screenshots section (a heading naming screenshots, recordings or visuals), put the groups there instead, with sub-headings one level below that heading, and nothing follows the Graft line.
+When the template has its own screenshots section (a heading naming screenshots, recordings or visuals), put the groups there instead, replacing the section's placeholder content (its comments, an empty table, example lines), with sub-headings one level below that heading, and nothing follows the Graft line.
 
 An entry with no group gets a sub-heading named after its screen. Paths with no layout (for example `/graft:pr attach ./a.png`) each get a sub-heading named from the file name.
