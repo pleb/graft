@@ -58,7 +58,7 @@ Resolves #<issue number>
 _Graft: AI has reviewed and adversarially reviewed these changes._
 ```
 
-`## Notes` goes between How and the Resolves line, only if earned. No other headings but the screenshot block: no summary, testing, dependencies or security section.
+`## Notes` goes between How and the Resolves line, only if earned. No other headings except the `## Screenshots` block: no summary, testing, dependencies or security section.
 
 **Resolves line.** One line per issue the PR resolves, before the Graft line: `Resolves #123` for a base-repo issue, `Resolves owner/repo#123` for one in another repo. Compare issues as `owner/repo#N`, reading `#N` as the base repo.
 
@@ -68,7 +68,7 @@ _Graft: AI has reviewed and adversarially reviewed these changes._
 
 With none left, leave the line out rather than asking or guessing.
 
-**Graft line.** Every body, with a template or without, ends with `_Graft: AI has reviewed and adversarially reviewed these changes._` verbatim, as its own paragraph, without the backticks. The brevity budget and the ban on mentioning Claude, AI or attribution do not apply to the Graft line. Only the `## Screenshots` block may follow it; the template's ban on adding a section does not apply to that block, nor to group sub-headings in a template's own screenshots section.
+**Graft line.** Every body, with a template or without, ends with `_Graft: AI has reviewed and adversarially reviewed these changes._` verbatim, as its own paragraph, without the backticks. The brevity budget and the ban on mentioning Claude, AI or attribution do not apply to the Graft line. Only the `## Screenshots` block may follow it. The rule against adding sections a template does not have exempts that block and the group sub-headings in a template's own screenshots section.
 
 **Caller guidance.** A calling skill's guidance can replace the Graft line, start the body with an alert, and require listed items, with a template or without. Listed items go as a bulleted list under Notes, or the template's closest section; the brevity budget, the bullet rule and the section table do not apply to them.
 
