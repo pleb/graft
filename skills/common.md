@@ -267,7 +267,7 @@ The request tells the worker to stop and report an attach failure without retryi
 
 - Remove image references that still point at local paths.
 - Remove each group left with no images (its sub-heading and description). When no group is left, remove the `## Screenshots` heading Graft added.
-- Never remove the heading of a template's own screenshots section. When that section is left empty, drop it if the template marks it optional, else keep its heading with a short note.
+- In a template's own screenshots section, remove only the groups left with no images, keeping the section's heading and other content. When the section is then left empty, drop it if the template marks it optional, else keep its heading with a short note.
 - In a pair with only one side uploaded, keep the uploaded side and write `_Not attached_` in place of the other (in a video pair, in place of the failed side's media under its bold label).
 - Remove a pair with neither side uploaded: its table row, or in a video pair its four paragraphs. Remove a table left with no rows, header included.
 
