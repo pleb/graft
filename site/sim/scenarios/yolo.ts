@@ -41,6 +41,12 @@ An in-memory fixed window keeps it free of new dependencies. It assumes one inst
 
 _Graft: AI has reviewed and adversarially reviewed these changes._
 
+## Screenshots
+
+### Rate limit reply
+
+Shown after 100 requests a minute.
+
 ![GET /notes answering 429 after 100 requests](https://github.com/user-attachments/assets/3f6b1c2e-8a4d-4e0b-9c7a-2d5e1f0a7b64)`;
 
 const DRAFT = `---
@@ -492,7 +498,7 @@ const scenario: Scenario = {
     {
       type: "agent.done",
       id: "yolo-worker-shots",
-      report: `No before shots, so after shots only. Started the server from the working tree, sent 100 requests, then opened /notes in a browser and captured the 429 reply with its Retry-After. Wrote the after shot ${SHOT} and stopped the server.`,
+      report: `No before shots, so after shots only. Started the server from the working tree, sent 100 requests, then opened /notes in a browser and captured the 429 reply with its Retry-After. Wrote the after shot ${SHOT} (group: Rate limit reply; description: Shown after 100 requests a minute.) and stopped the server.`,
     },
     {
       type: "say",
@@ -543,7 +549,7 @@ const scenario: Scenario = {
     {
       type: "agent.done",
       id: "yolo-worker-pr",
-      report: `No PR template, so What, Why and How with the Graft line, and the screenshot reference below it. Pushed add-rate-limiting and opened ready PR #18 with --attach ${SHOT}.`,
+      report: `No PR template, so What, Why and How with the Graft line, and below it the screenshot under ## Screenshots with a Rate limit reply sub-heading. Pushed add-rate-limiting and opened ready PR #18 with --attach ${SHOT}.`,
     },
     {
       type: "pr.open",
