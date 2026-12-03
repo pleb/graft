@@ -87,7 +87,7 @@ function main(): void {
 
   const open = (): void => {
     const hash = window.location.hash;
-    startPath(playback, parseHash(hash, data.scenarios), !reduced);
+    startPath(playback, parseHash(hash, data.scenarios), false);
     if (hash !== "") writeHash();
     if (reduced) seek(playback, 1);
   };
