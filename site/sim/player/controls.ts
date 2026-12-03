@@ -185,7 +185,6 @@ export function engage(): void {
   if (controlsDom) fold(controlsDom, true);
 }
 
-// Opens the start dialog on the selected card, if there are starts to pick.
 export function openStart(): void {
   const dialog = controlsDom?.dialog;
   if (!dialog || dialog.childElementCount === 0) return;
@@ -193,7 +192,6 @@ export function openStart(): void {
   dialog.querySelector<HTMLElement>(".entry[aria-pressed=true]")?.focus();
 }
 
-// Fills the start dialog; picking closes it, and closing it focuses the selected inline entry.
 function initStart(
   dialog: HTMLDialogElement,
   starts: Scenario[],
@@ -331,7 +329,7 @@ export function initControls(
 
   document.addEventListener("keydown", (event) => {
     if (event.altKey || event.ctrlKey || event.metaKey || event.defaultPrevented) return;
-    if (editable(event.target)) return;
+    if (editable(event.target) || dialog.open) return;
     const position = Number(scrubber.value);
     if (event.key === " ") handlers.toggle();
     else if (event.key === "ArrowLeft") handlers.seek(position - 1);

@@ -93,15 +93,17 @@ function main(): void {
     { seek: handlers.seek, view: redrawWires, resize: redrawWires },
   );
 
-  // The first page load opens paused, and asks for a start when no hash names one.
-  // A later hash change plays.
+  // The first page load opens paused; a later hash change plays.
   const open = (play: boolean): void => {
     const hash = window.location.hash;
     startPath(playback, parseHash(hash, data.scenarios), play);
     if (hash !== "") writeHash();
     if (!play) seek(playback, 1);
   };
-  window.addEventListener("hashchange", () => open(!reduced));
+  window.addEventListener("hashchange", () => {
+    (document.getElementById("start") as HTMLDialogElement).close();
+    open(!reduced);
+  });
   open(false);
   fit();
   if (window.location.hash === "") openStart();
