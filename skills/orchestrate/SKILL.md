@@ -57,7 +57,7 @@ When issues were supplied, before Execute:
 
 ## Roadmap
 
-Applies when the work is a `roadmap.md` (a roadmap) or a plan beside one (a child). A roadmap's children are the plans its `## Children` lists, in run order. A child's branch is `<roadmap>/<child>`. After compaction, read this section again.
+Applies when the work is a `roadmap.md` (a roadmap) or a plan beside one (a child). A roadmap's children are the plans its `## Children` lists, in run order. A child's branch is `<roadmap>/<child>`. After compaction, read this section again; Status and the Progress block rebuild the run's durable state.
 
 ### Status
 
@@ -91,7 +91,7 @@ Then, taking the children in run order, find for each repo a child changes (its 
   - When it has an open PR, the checked commit is the PR's `headRefOid`.
   - With a stack parent, the stack parent is built and, when the repo counts for it, the branch contains its checked commit (`git merge-base --is-ancestor`).
 
-A child's checked commit is read from the generated block in `roadmap.md`'s `## Progress` section, between the `<!-- graft-progress:start -->` and `<!-- graft-progress:end -->` lines. Its table has one row per child with the columns Child, Branch, Stacked on, PR, Milestones, Checked commit and State. Checked commit holds the short sha of the branch tip that passed Final checks, as `<repo>: <short sha>` per repo, comma-separated, in workspace mode. A child with no checked commit for a repo is not built there.
+A child's checked commit is read from the Progress block (`### Progress`). A child with no checked commit for a repo is not built there.
 
 A child is built when a repo counts for it and it is built in each repo that counts. Its state is the first that holds:
 
@@ -109,6 +109,27 @@ A child has reached the base when its state is Reached base. For each such child
 For each child, when its open PR's base or its `gh-merge-base` names the branch of a child that has reached the base or is folded in that repo, retarget it to its parent branch without asking: `gh pr edit <url> --base <parent branch>`, and `git config branch.<branch>.gh-merge-base <parent branch>` when the local branch exists.
 
 A child is runnable when it is not built, not merged elsewhere, every child its `## Children` line names after `after` is built, and its stack parent in each repo it changes is built.
+
+### Progress
+
+The Progress block is the generated text in `roadmap.md`'s `## Progress` section, between the `<!-- graft-progress:start -->` and `<!-- graft-progress:end -->` lines. Rewrite everything between those lines each time you find Status, when a child is picked, when a milestone is committed, when a PR is raised or pushed, and when this run records a checked commit or `no PR`:
+
+- A line `Updated <date> by /graft:orchestrate`, with the date from `date '+%Y-%m-%d %H:%M'`.
+- A table with one row per child in run order and the columns Child, Branch, Stacked on, PR, Milestones, Checked commit and State:
+  - **Stacked on**: the stack parent, or the base when there is none.
+  - **PR**: the PR's URL, `no PR` when recorded, else empty.
+  - **Milestones**: `<marked> of <total>`, counting headings marked ` (done <short sha>)` or ` (retired)`, and for the running child each milestone committed this run.
+  - **Checked commit**: the short sha of the branch tip that passed Final checks.
+  - **State**: the child's state as `### Status` finds it, the running child's as `Running (<milestone heading>)`.
+  - In workspace mode, Stacked on, PR and Checked commit hold `<repo>: <value>` per repo, comma-separated.
+- Keep each child's Checked commit, and a PR cell reading `no PR`, as the block holds them, unless this run records new ones.
+
+When `roadmap.md`'s front matter records `issue: owner/repo#N`, mirror the rewrites made when finding Status, when a child is picked and when a PR is raised or pushed into the parent issue:
+
+- Straight before each write, read the body with `gh issue view <N> -R owner/repo --json body --jq .body`.
+- When the body holds exactly one `<!-- graft-roadmap:start -->` line and one `<!-- graft-roadmap:end -->` line, in that order, replace the progress block between them (a `<!-- graft-progress:start -->` line to a `<!-- graft-progress:end -->` line) with the new one, or append it at the end of that section when it has none. Keep the rest of the body as it is. Otherwise skip the mirror and report it.
+- Write the body to a new file outside the repo, send a `graft:publish-reader` with its absolute path, and only once it reports the file read in full with no findings run `gh issue edit <N> -R owner/repo --body-file <file>`.
+- When the reader has findings or a `gh` command fails, skip that mirror and report it.
 
 ### Merges
 
@@ -137,13 +158,29 @@ A `roadmap.md` with no generated progress block is migrated once:
 - Append ` (done <short sha>)` to each confirmed milestone's heading, with the short sha of its last commit on the branch, and ` (retired)` to each retired one's.
 - Move hand-written content under `roadmap.md`'s `## Progress` to a `## Run notes` section after it, adding `## Progress` after `## Children` when it is missing. Then put the empty generated block in `## Progress`: a `<!-- graft-progress:start -->` line followed by a `<!-- graft-progress:end -->` line.
 
+### Child loop
+
+Before `### Pick a child` asks, when a child is runnable, ask how to move between children: **Ask at each checkpoint**, **Continue automatically**, or **Agent decides batch sizes** (you stop at natural checkpoints, such as before a child with person-only Manual checks, or after a group of children worth testing together). Then run children in turn:
+
+- The first child is the one `### Pick a child` picks, or the work when it is a child. Each later one is the first runnable child in run order.
+- Each child runs as `### Run a child` says, from `## Find the work`'s plan checks through `## Raise a PR`, with fresh state: its own ranges, Manual check mode and screenshot run.
+- At a checkpoint, show the Progress table and ask **Continue** with the next runnable child, or **Stop**. Under Ask at each checkpoint, the end of every child's run is a checkpoint.
+- A stop, **Stop**, or no runnable child left ends the loop. Then run `### Every child built` when it applies, and go to `## Report`.
+
+Report is one for the whole run:
+
+- A section per child run, with `## Report`'s items for that child.
+- The Progress table.
+- When every child is built, the merge order: a child's cross-repo `after` prerequisites merge before it, and within a repo the stack merges bottom up. Merge each PR with a merge commit, deleting its branch (`gh pr merge <url> --merge --delete-branch`) so GitHub retargets the next PR. Repeat Status's note for each repo that disallows merge commits.
+- The next step, while a child has not reached the base: `/graft:orchestrate <roadmap>`.
+
 ### Pick a child
 
 When the work is a roadmap and not every child has reached the base, show each child's state with its stack parents and PR URLs, and:
 
 - For a merged-elsewhere child, name its PRs and the way out: revise the roadmap with `/graft:roadmap <roadmap>`, or retarget each PR to its recorded base and merge it there.
 - For each other child that is not runnable and not built, name the unbuilt children it waits on, among its `after` children and stack parents.
-- Ask which runnable child to run (routine), recommending the first runnable in run order, with **Stop**. With none runnable, stop.
+- Ask which runnable child to run (routine), recommending the first runnable in run order, with **Stop**. With none runnable, the loop does not start.
 
 The picked child is then the work, from `## Find the work`'s plan checks on. When the work is a child that is not runnable, say its state and what it waits on, and stop.
 
@@ -155,13 +192,13 @@ A child runs as a plan through the rest of this file, changed only as this list 
 - Before `## Branch` switches a repo to the branch, stop when any of the child's repos is not clean as `### Merges` says.
 - When a repo counts for the child and it has unmarked milestones, ask (routine) which of them it already holds, recommending those whose commits the branch has. Execute skips those and each milestone marked ` (done <short sha>)` or ` (retired)`.
 - Once `## Branch` has run, after any commit yolo's `## Start` makes then and before `## Before shots` and the first milestone, run `### Catch-up`.
-- When every milestone is marked, the child runs the push-and-recheck step in place of `## Execute` and `## Clean up`, and `## Before shots` only starts the run, with no before shots: run `## Final checks`, then `## Agent checks` with the plan's Manual checks sorted as `## Execute` sorts them, and once they have settled as the marks bullet below says, push each repo's branch with `git push origin <branch>` and write its tip as the child's checked commit in the Progress block. Then go through `## Screenshots` and `## Raise a PR` to `## Report`.
+- When every milestone is marked, the child runs the push-and-recheck step in place of `## Execute` and `## Clean up`, and `## Before shots` only starts the run, with no before shots: run `## Final checks`, then `## Agent checks` with the plan's Manual checks sorted as `## Execute` sorts them, and once they have settled as the marks bullet below says, push each repo's branch with `git push origin <branch>` and record its tip as the child's checked commit in the Progress block. Then go through `## Screenshots` and `## Raise a PR`.
 - In each repo, the commit Execute started from is its start as `### Status` finds it. Find it again after every catch-up, and leave the commits it holds out of every review range, the Clean up range and the Final checks rerun. After a catch-up merge into this child's branch, the next pass reviews `<merge>..HEAD`, plus `<previous pass end>..<merge>^1` when that holds commits not yet reviewed; when the merge had conflicts, its brief also gives `git show --remerge-diff <merge>`.
 - Each fix that `### Each pass`, `## Final checks`, `## Agent checks` or a pause-mode failed check calls for goes through `### Fix routing` before a worker makes it here. A routed fix, reviewed there, gets no further pass in this child. The ranges `## Final checks` and `## Agent checks` review from the commit before a fix cover only fixes committed on this child's branch.
-- Each time `## Final checks` passes after the final pass and `## Agent checks`, when it runs, has settled with no check failing but those the user chose **Go on** for, append ` (done <short sha>)` to each unmarked milestone heading in the child's plan, with the short sha of the commit that completed it, and write each repo's branch tip as the child's checked commit in the Progress block.
-- `## Before shots`, `## Screenshots` and `## Raise a PR` run as when `pr.mode` is `auto`, whatever it says. A new PR's base is the parent branch `## Branch` saved, and the pr worker's Context names the stack parent's PR in that repo, for the body to name. When the user says not to raise a PR, or the child's PR cell in the Progress block reads `no PR`, raise none, push each repo's branch with `git push origin <branch>`, and write `no PR` in that cell.
-- At the end of each child's run, **Stop** included, run `### Merge-up pass` before the child's `## Report` section.
-- Report adds the next step: `/graft:orchestrate <roadmap>` to run the next runnable child.
+- Each time `## Final checks` passes after the final pass and `## Agent checks`, when it runs, has settled with no check failing but those the user chose **Go on** for, append ` (done <short sha>)` to each unmarked milestone heading in the child's plan, with the short sha of the commit that completed it, and record each repo's branch tip as the child's checked commit in the Progress block.
+- `## Before shots`, `## Screenshots` and `## Raise a PR` run as when `pr.mode` is `auto`, whatever it says. A new PR's base is the parent branch `## Branch` saved, and the pr worker's Context names the stack parent's PR in that repo, for the body to name. When the user says not to raise a PR, or the child's PR cell in the Progress block reads `no PR`, raise none, push each repo's branch with `git push origin <branch>`, and record `no PR` in that cell.
+- When an agent check needs a built cross-repo prerequisite running, check that repo out at the prerequisite's branch tip in a temporary `git worktree`, set up as `## Final checks` sets up its rerun, say so in the worker's brief and Report, and remove the worktree after. A check that needs a deployment is person-only.
+- At the end of each child's run, **Stop** included, run `### Merge-up pass`, then find Status again.
 
 ### Catch-up
 
@@ -174,7 +211,7 @@ In each repo with a chain, start at the lowest branch that holds commits the bra
 - When the pass reaches the running child's branch, with the branches below it pushed and their checked commits written, judge whether the running child is built as `### Status` does. When it is not, the pass ends below it.
 - Merge each branch's parent branch into it, when it lacks the parent's tip, as `### Merges` says.
 - Before pushing a branch, read its PR state again as `### Status` reads it. When its child has now reached the base or is folded, push nothing to it and retarget the child above as Status does.
-- Push each branch with commits `origin/<branch>` lacks, with `git push origin <branch>`, once its checks pass, bottom up. Above the running child, push a branch only when the commits it holds that `origin/<branch>` and its parent branch both lack (`git rev-list <branch> ^origin/<branch> ^<parent branch>`) are all this pass's merges and fixes. When its child has every milestone marked, write the pushed tip as its checked commit in the Progress block.
+- Push each branch with commits `origin/<branch>` lacks, with `git push origin <branch>`, once its checks pass, bottom up. Above the running child, push a branch only when the commits it holds that `origin/<branch>` and its parent branch both lack (`git rev-list <branch> ^origin/<branch> ^<parent branch>`) are all this pass's merges and fixes. When its child has every milestone marked, record the pushed tip as its checked commit in the Progress block.
 - When a branch cannot be fixed, was found unfixable earlier in the run, or holds commits `origin/<branch>` lacks and is not pushed (other than one whose child has now reached the base or is folded), the pass stops there, after any merge into it, and pushes nothing above it.
 
 Report each branch the pass merged into, pushed or stopped at, with its checks. A child left unbuilt only by an unpushed merge or a stale checked commit gets the push-and-recheck step when it next runs.
@@ -190,6 +227,10 @@ Applies to the fixes `### Run a child` sends here, and to unmerged work `### Sta
 - **Making it**: on the owner's branch, where `### Merges` says, a `graft:worker` makes the fix, the owner's repo checks pass on it (with the `### Merges` pre-existing rule), and a `graft:reviewer` checks it before it is committed there, in the repo's commit style. Give each routed fix up to three attempts, a fix the reviewer rejects counting as one; after that, ask the user: **Go on** without it, or **Stop**. Make every fix routed in one review pass, or from one check run, before one `### Catch-up`.
 - **Unmerged work**: its owner is the child the merged child folded into, else the next active child above it in the repo's chain; ask when there is none. Apply each commit to the owner's branch with `git cherry-pick -x --no-commit <sha>` in place of the worker's fix, and once the checks and reviewer pass, commit it with `git commit --no-edit`.
 - **Record**: under a `## Run fixes` section of the owner's plan, added before its Graft footer when missing, append `- <date>: <subject> (<short sha>)`. Add a Report line naming the owner, the fix and its commit.
+
+### Every child built
+
+When the loop ends, or does not start, with every child built and some child not reached the base, ask (routine) whether to run the parent's `## End-to-end checks` on each repo's stack tip, recommending yes. Run them as `### Every child merged` step 1 runs them, with each repo at its stack tip in place of `origin/<base>`: the branch tip of the last child in run order that changes the repo and has neither reached the base nor folded there, else `origin/<base>`. Report each repo's commit checked and each check's result. On a failure, name `/graft:roadmap <roadmap>` to revise the child that owns the cause.
 
 ### Every child merged
 
