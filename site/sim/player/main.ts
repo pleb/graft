@@ -85,14 +85,15 @@ function main(): void {
     { seek: handlers.seek, view: redrawWires, resize: redrawWires },
   );
 
-  const open = (): void => {
+  // The first page load opens paused; a later hash change plays.
+  const open = (play: boolean): void => {
     const hash = window.location.hash;
-    startPath(playback, parseHash(hash, data.scenarios), false);
+    startPath(playback, parseHash(hash, data.scenarios), play);
     if (hash !== "") writeHash();
-    if (reduced) seek(playback, 1);
+    if (!play) seek(playback, 1);
   };
-  window.addEventListener("hashchange", open);
-  open();
+  window.addEventListener("hashchange", () => open(!reduced));
+  open(false);
   fit();
 }
 
