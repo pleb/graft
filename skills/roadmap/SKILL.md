@@ -23,14 +23,14 @@ You run plan's phase to write a roadmap: a parent plan and one child plan per fe
 - A new roadmap's name follows plan's naming. Each child's branch will be `<name>/<child>` in every repo it lists. The name is taken when `<root>/.claude/graft/plans/<name>.md`, `<root>/.claude/plans/<name>.md` or `<root>/.claude/graft/plans/<name>/` exists, or when, in any repo the roadmap lists, a branch `<name>` or `<name>/*` exists locally (`git branch --list '<name>' '<name>/*'`) or on `origin` (`git ls-remote --heads origin 'refs/heads/<name>' 'refs/heads/<name>/*'`), or a PR in any state has a head starting `<name>/` (`gh api --paginate "repos/<owner>/<repo>/pulls?state=all&per_page=100" --jq '.[].head.ref | select(startswith("<name>/"))'` prints any). Pick another name when it is taken, and tell the user why.
 - Write the parent to `<root>/.claude/graft/plans/<name>/roadmap.md` and each child beside it as `<child>.md`. Neither the folder nor a child's file is renamed once written; plan's rename rule does not apply.
 - The parent uses plan's template with these sections in place of `## Approach`, `## Screenshots` and `## Milestones`:
-  - `## Children`: one line per child in run order, `- <child>: <what it ships>`, followed by ` after <child>, ...` when it needs others built first (all milestones done and PRs raised). Every child comes after the children it needs.
+  - `## Children`: one line per child in run order, `- <child>: <what it ships>`, followed by ` after <child>, ...` when it needs others built first (all milestones done and checked, with PRs raised unless the user chose none). Every child comes after the children it needs.
   - `## Progress`: only a `<!-- graft-progress:start -->` line and a `<!-- graft-progress:end -->` line. Orchestrate owns this section; plan reviews and revisions do not edit it.
   - `## Integration`: each contract the children share, and the child that defines it.
   - `## End-to-end checks`: **Automated** and **Manual** checks, run once every child has merged.
 - Issues in the arguments belong to the parent, as Resolves, never to a child.
 - Each child is an ordinary plan, with no PR, push or merge-up milestones. It records the base of every repo it changes, the default branch included, on its `## Repos` lines in workspace mode, else as `base:` in its front matter.
 - Each repo keeps one recorded base, the final merge target, on every child that changes it. Children that change a repo stack in `## Children` run order, each on the previous child that changes that repo. Orchestrate finds that stack parent at run time; never write it into a plan.
-- When revising a roadmap whose children are built or in review:
+- When revising a roadmap whose children are built or in review, read `### Status` in `${CLAUDE_SKILL_DIR}/../orchestrate/SKILL.md` for what built, own range, reached the base and folded mean, then:
   - A refinement goes to the child that owns the code, as new milestones after its milestones marked ` (done <sha>)`. A researcher finds the owner: the child whose own range holds the commit `git blame` names for the lines. Ask when the lines span several children or no owner shows.
   - A known conflict the change will cause higher up goes in the receiving child's `## Merge notes` section.
   - A refinement that is a new feature becomes a new child at the end of its repo's chain.

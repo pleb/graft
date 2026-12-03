@@ -63,61 +63,70 @@ Applies when the work is a `roadmap.md` (a roadmap) or a plan beside one (a chil
 
 Once `## Find the work`'s checks pass, find each child's state from git, `gh` and the plan files, checking every repo under the root in workspace mode, else the repo:
 
-- Stop when `git -C <roadmap folder> ls-files <roadmap folder>` lists a file, saying the roadmap folder must be ignored or outside a repo. When it fails with `not a git repository`, the folder is untracked.
+- Stop when `git -C <roadmap folder's absolute path> ls-files .` lists a file, saying the roadmap folder must be ignored or outside a repo. When it fails with `not a git repository`, the folder is untracked.
 - Name each plan in the folder, other than `roadmap.md`, that `## Children` does not list. It is not a child.
 - A repo's base and base ref are found as `## Branch` finds them, from the children that record the repo. Run `git fetch origin <base>` for a recorded base.
 - A repo with no GitHub remote (as `## Raise a PR` detects it) is reported and never counts.
 - When `gh repo view --json mergeCommitAllowed --jq .mergeCommitAllowed` reads `false`, note that stacked merges in that repo will need rebases.
-- For each child, read `gh pr list --head <branch> --state all --json state,baseRefName,headRefOid,url`. The repo counts for the child when it has a PR from the branch, or when the local branch (`git branch --list <branch>`) or the `origin` one (`git ls-remote origin refs/heads/<branch>`, then `git fetch origin <branch>`) has commits beyond the base ref (`git rev-list --count <base ref>..<ref>` above 0).
-- A child changes a repo when its `## Repos` lists the repo (the repo, for a child without one) or the repo counts for it.
-- A branch's tip is `origin/<branch>` when `origin` has it, else the local branch.
+- For each child, read `gh pr list --head <branch> --state all --json state,baseRefName,headRefOid,url`, and run `git fetch origin <branch>` when `git ls-remote origin refs/heads/<branch>` lists it.
+- A branch's tip is the local branch when `git branch --list <branch>` lists it, else `origin/<branch>`.
 - When a `gh` command here fails, stop and report it. Never read a failure as no PR.
 - When `roadmap.md` has no `<!-- graft-progress:start -->` line, migrate it as `### In-flight roadmaps` says before finding built state.
 
-Then, taking the children in run order, find for each repo a child changes:
+Then, taking the children in run order, find for each repo a child changes (its `## Repos` lists the repo, the repo for a child without one, or the repo counts for it):
 
-- **Stack parent**: the previous child in run order that changes the repo, has not reached the repo's base, and is not folded. With none, the child starts from the base ref. The stack parent is never written into plans.
-- **Own range**: `<start>..<branch tip>`, where `<start>` is the stack parent's tip, or `git merge-base <base ref> <branch tip>` without a stack parent.
-- **Reached the base**: its own range has commits and `git rev-list --count <branch tip> ^<start> ^origin/<base>` is 0, or its PR merged into the base and `git merge-base --is-ancestor <branch tip> origin/<base>` succeeds.
-- **Folded**: its PR merged into its stack parent's branch. A folded child gets no further commits, and reaches the base when that parent does.
-- **Merged elsewhere**: its PR merged into any other branch.
-- **Unmerged work**: commits on a branch beyond a merged PR's head (`git rev-list --count <headRefOid>..<branch tip>` above 0). Name them. They go to an active child (one that has not reached the base, is not folded and is not merged elsewhere) before `### Run a child` excludes the repo.
+- **Stack parent**: the previous child in run order that changes the repo and has neither reached the base nor is folded there. The stack parent is never written into plans.
+- **Parent branch**: the stack parent's branch when the repo counts for the stack parent, else the base.
+- **Start**: the parent branch's tip, or `git merge-base <base ref> <branch tip>` when the parent branch is the base.
+- **Counts**: the repo counts for the child when it has a PR from the branch, or when the local branch or `origin/<branch>` has commits beyond its start (`git rev-list --count <start>..<ref>` above 0). The child is judged by the predicates below only in repos that count for it. A repo it changes that does not count is neutral: it blocks neither built nor reached the base.
+- **Own range**: `<start>..<branch tip>`.
+- **Folded**: a PR from the branch merged into the branch of an earlier child in run order that changes the repo. It folded into that child.
+- **Reached the base**: a PR from the branch has state `MERGED` and the base as its `baseRefName`; or, with no PR from the branch, its checked commit for the repo is an ancestor of `origin/<base>` (`git merge-base --is-ancestor`); or it folded into a child that has reached the base.
+- **Merged elsewhere**: a PR from the branch merged into a branch that is neither the base nor an earlier child's branch.
+- **Unmerged work**: for a merged PR, the commits the local branch or `origin/<branch>`, whichever exist, holds beyond the PR's `headRefOid` (`git rev-list --count <headRefOid>..<ref>` above 0). Name them. They are routed to an active child (one that has not reached the base, is not folded and is not merged elsewhere) as `### Fix routing` says.
 - **Built**: it has reached the base or is folded, or all of these hold:
   - Every milestone heading in its plan ends with ` (done <short sha>)` or ` (retired)`.
-  - Its checked commit for the repo (below) resolves (`git rev-parse`) to the `origin` branch tip, and the local branch, when there is one, has no commits beyond it.
+  - Its checked commit for the repo (below) resolves (`git rev-parse`) to the same commit as `origin/<branch>` and, when it exists, the local branch.
+  - A PR from the branch exists, open or merged, or the Progress block's PR column reads `no PR` for the child.
   - When it has an open PR, the checked commit is the PR's `headRefOid`.
-  - With a stack parent, the branch contains the parent's checked commit (`git merge-base --is-ancestor`).
+  - With a stack parent, the stack parent is built and, when the repo counts for it, the branch contains its checked commit (`git merge-base --is-ancestor`).
 
 A child's checked commit is read from the generated block in `roadmap.md`'s `## Progress` section, between the `<!-- graft-progress:start -->` and `<!-- graft-progress:end -->` lines. Its table has one row per child with the columns Child, Branch, Stacked on, PR, Milestones, Checked commit and State. Checked commit holds the short sha of the branch tip that passed Final checks, as `<repo>: <short sha>` per repo, comma-separated, in workspace mode. A child with no checked commit for a repo is not built there.
 
-A child is built when it is built in every repo it changes. Its state is the first that holds:
+A child is built when a repo counts for it and it is built in each repo that counts. Its state is the first that holds:
 
-1. **Merged elsewhere**: it is merged elsewhere in a repo.
-2. **Reached base**: it has reached the base in every repo it changes.
-3. **Folded**: it has reached the base or is folded in every repo it changes.
-4. **Not started**: no repo counts for it and no milestone is marked.
-5. **Running**: this run is running it, with the milestone it is on.
+1. **Running**: this run is running it, with the milestone it is on.
+2. **Not started**: no repo counts for it.
+3. **Merged elsewhere**: it is merged elsewhere in a repo.
+4. **Reached base**: it has reached the base in every repo that counts.
+5. **Folded**: it has reached the base or is folded in every repo that counts.
 6. **In review**: it is built and has an open PR.
 7. **Built**: it is built.
 8. **Started**: otherwise.
 
-For each child that has reached the base and whose `## Children` line names an issue, close it with `gh issue close <N> -R owner/repo --reason completed --comment "<PR URLs>"` when `gh issue view <N> -R owner/repo --json state --jq .state` reads `OPEN`.
+A child has reached the base when its state is Reached base. For each such child whose `## Children` line names an issue, close it with `gh issue close <N> -R owner/repo --reason completed --comment "<PR URLs>"` when `gh issue view <N> -R owner/repo --json state --jq .state` reads `OPEN`.
 
-When a child has no stack parent in a repo, and its open PR's base or its `gh-merge-base` names the branch of a child that has reached the base there, retarget it without asking: `gh pr edit <url> --base <base>`, and `git config branch.<branch>.gh-merge-base <base>` when the local branch exists.
+For each child, when its open PR's base or its `gh-merge-base` names the branch of a child that has reached the base or is folded in that repo, retarget it to its parent branch without asking: `gh pr edit <url> --base <parent branch>`, and `git config branch.<branch>.gh-merge-base <parent branch>` when the local branch exists.
 
 A child is runnable when it is not built, not merged elsewhere, every child its `## Children` line names after `after` is built, and its stack parent in each repo it changes is built.
 
 ### Base sync
 
-At the start of a roadmap run, for each repo, the chain's bottom child is the first child in run order that changes the repo, has a branch there, has no stack parent, has not reached the base, and is not folded or merged elsewhere. When `git rev-list --count <branch tip>..origin/<base>` is above 0, ask whether to merge `origin/<base>` into it. On yes, merge it with a merge commit (`git merge --no-ff origin/<base>`), never a rebase or force-push, in a temporary `git worktree` on the branch set up as `## Final checks` sets up its rerun, creating the local branch from `origin/<branch>` when it is missing, then remove the worktree. Stop and report a conflict.
+At the start of a roadmap run, for each repo, the chain's bottom child is the first child in run order for which the repo counts, that has no stack parent there, has not reached the base, and is not folded or merged elsewhere. When `git rev-list --count <branch tip>..origin/<base>` is above 0, ask whether to merge `origin/<base>` into it. On yes, merge it with `git merge --no-ff origin/<base>`, never a rebase or force-push:
+
+- When the branch is checked out in the repo's main tree, merge there when `git status --porcelain --untracked-files=all` lists nothing outside `.claude/graft/` and `.claude/plans/`; otherwise stop and report.
+- Otherwise merge in a temporary `git worktree` on the branch, set up as `## Final checks` sets up its rerun, creating the local branch from `origin/<branch>` when it is missing, then remove the worktree.
+- On a conflict, run `git merge --abort`, remove any temporary worktree with `git worktree remove --force`, then stop and report.
+
+After any base-sync merge, find Status again before `### Pick a child`.
 
 ### In-flight roadmaps
 
 A `roadmap.md` with no generated progress block is migrated once:
 
 - For each started child (a repo counts for it), propose as done each milestone whose commits the branch holds.
-- A milestone that only raises a PR, pushes, merges up the stack, or merges a newer base is retired, whether or not its effect exists. Its outstanding effect passes to the merge-up pass and base sync.
-- Ask once, covering every started child, listing the milestones proposed as done and those retired, recommending them as proposed.
+- In every child, started or not, a milestone that only raises a PR, pushes, merges up the stack, or merges a newer base is retired, whether or not its effect exists. Its outstanding effect passes to the merge-up pass and base sync.
+- Ask once, listing the milestones proposed as done in each started child and those retired in every child, recommending them as proposed.
 - Append ` (done <short sha>)` to each confirmed milestone's heading, with the short sha of its last commit on the branch, and ` (retired)` to each retired one's.
 - Move hand-written content under `roadmap.md`'s `## Progress` to a `## Run notes` section after it, adding `## Progress` after `## Children` when it is missing. Then put the empty generated block in `## Progress`: a `<!-- graft-progress:start -->` line followed by a `<!-- graft-progress:end -->` line.
 
@@ -137,9 +146,9 @@ A child runs as a plan through the rest of this file, changed only as this list 
 
 - Its repos are those it changes, less each repo where it has reached the base or is folded: that repo gets no commits, push or PR. When a milestone needs to change it, stop and name `/graft:roadmap <roadmap>` to plan a fix child. A counted repo this child does not record uses the base Status found for it.
 - Before `## Branch` switches a repo to the branch, stop when any of the child's repos has staged, unstaged or untracked changes (`git status --porcelain --untracked-files=all`), leaving out `.claude/graft/`, `.claude/plans/` and the paths yolo's `## Start` kept.
-- Execute skips each milestone marked ` (done <short sha>)` or ` (retired)`.
-- When every milestone is marked, the child runs the push-and-recheck step after `## Branch`, in place of `## Before shots`, `## Execute` and `## Clean up`: push each repo's branch with `git push origin <branch>`, run `## Final checks` on it, and record the branch tip as its checked commit in the Progress block. Then go to `## Report`.
-- In each repo, the commit Execute started from is its stack parent's tip (the local branch, else `origin/<branch>`), or `git merge-base <base ref> HEAD` without a stack parent. Find the tip again after every catch-up, and leave the commits it holds out of every review range, the Clean up range and the Final checks rerun.
+- When a repo counts for the child and it has unmarked milestones, ask (routine) which of them it already holds, recommending those whose commits the branch has. Execute skips those and each milestone marked ` (done <short sha>)` or ` (retired)`.
+- When every milestone is marked, the child runs the push-and-recheck step after `## Branch`, in place of `## Before shots`, `## Execute` and `## Clean up`: run `## Final checks`, and once they pass, push each repo's branch with `git push origin <branch>` and record its tip as the checked commit in the Progress block. Then go through `## Raise a PR` to `## Report`.
+- In each repo, the commit Execute started from is its start as `### Status` finds it. Find it again after every catch-up, and leave the commits it holds out of every review range, the Clean up range and the Final checks rerun.
 - Report adds the next step: `/clear`, then `/graft:orchestrate <roadmap>` once its PRs merge.
 
 ### Every child merged
@@ -158,10 +167,10 @@ Find the default branch with `gh repo view --json defaultBranchRef --jq .default
 
 With a recorded base, run `git fetch origin <base>` first.
 
-A roadmap child (`## Roadmap`) uses its branch. Its parent branch is its stack parent's branch, or the base without a stack parent.
+A roadmap child (`## Roadmap`) uses its branch, with its parent branch and start as `### Status` finds them.
 
 - First, for each branch in its chain, from the lowest whose child has not reached the base up to its own, run `git fetch origin <branch>` when `git ls-remote origin refs/heads/<branch>` lists it. Where a local branch exists too, fast-forward it to `origin/<branch>` when `git merge-base --is-ancestor <branch> origin/<branch>` succeeds (`git merge --ff-only origin/<branch>` on the checked-out branch, else `git branch -f <branch> origin/<branch>`), and stop, naming the branch, when neither that nor `git merge-base --is-ancestor origin/<branch> <branch>` succeeds (they have diverged).
-- When the branch exists locally, switch to it. Else, when `origin` has it, switch to it. Else create it from its stack parent's tip, or the base ref without one, with `git switch -c <branch> --no-track <tip or base ref>`.
+- When the branch exists locally, switch to it. Else, when `origin` has it, switch to it. Else create it from the parent branch's tip, or the base ref when the parent branch is the base, with `git switch -c <branch> --no-track <tip or base ref>`.
 - When `git config branch.<branch>.gh-merge-base` does not name the parent branch, set it with `git config branch.<branch>.gh-merge-base <parent branch>`. When the branch has an open PR whose base is not the parent branch, run `gh pr edit <url> --base <parent branch>`.
 
 Otherwise, on the default branch or the base, create a feature branch with `git switch -c <branch> --no-track <base ref>`; never commit on the base. On any other branch, stay on it, except that with a recorded base, when `git merge-base --is-ancestor <base ref> HEAD` fails, ask whether to **Stay and save the base** (Recommended), **Create a feature branch from the base ref**, or **Stay without saving the base**.
