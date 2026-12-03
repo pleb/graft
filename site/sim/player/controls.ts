@@ -37,6 +37,7 @@ const SPEED_KEY = "graft-sim-speed";
 // The known entry points in their order, each with when to start there.
 const HINTS: Record<string, string> = {
   research: "Question still open? Get the facts first.",
+  roadmap: "Too big for one plan? Split it into plans that merge on their own.",
   plan: "Know what you want? Plan it, then build.",
   execute: "Small, clear task? Plan and build in one go.",
   yolo: "Clear task, no questions? Build it through to a ready PR.",

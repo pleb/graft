@@ -97,7 +97,6 @@ type State = {
   prs: Set<number>;
   commits: Set<string>;
   chapters: Set<string>;
-  prEvent: boolean;
 };
 
 function cloneState(state: State): State {
@@ -107,7 +106,6 @@ function cloneState(state: State): State {
     prs: new Set(state.prs),
     commits: new Set(state.commits),
     chapters: new Set(state.chapters),
-    prEvent: state.prEvent,
   };
 }
 
@@ -234,14 +232,9 @@ export function check(scenarios: Scenario[], repo: Repo): string[] {
           for (const id of event.commits)
             if (!state.commits.has(id)) failHere(`commit ${id} is not a git.commit id`);
           state.prs.add(event.number);
-          state.prEvent = true;
           break;
         case "pr.comment":
           if (!state.prs.has(event.number)) failHere(`PR #${event.number} is not on stage`);
-          state.prEvent = true;
-          break;
-        case "end":
-          if (!state.prEvent) failHere("end follows no pr.open or pr.comment");
           break;
         case "handoff":
           if (position !== events.length - 1) failHere("handoff is not the last event");
@@ -285,7 +278,6 @@ export function check(scenarios: Scenario[], repo: Repo): string[] {
       prs: new Set(),
       commits: new Set(),
       chapters: new Set(),
-      prEvent: false,
     });
   }
   return [...failures];
