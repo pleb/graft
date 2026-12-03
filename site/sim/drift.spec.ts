@@ -17,6 +17,7 @@ const COMMON = readFileSync(join(ROOT, "skills", "common.md"), "utf8");
 const OWNER: Record<string, string> = {
   research: "research",
   plan: "plan",
+  roadmap: "roadmap",
   orchestrate: "orchestrate",
   pr: "pr",
   execute: "execute",
@@ -24,9 +25,10 @@ const OWNER: Record<string, string> = {
   review: "review",
 };
 
-// Skills whose SKILL.md a skill reads and follows: yolo's run of execute, execute's Plan phase and
-// Orchestrate phase, and orchestrate's Raise a PR worker.
+// Skills whose SKILL.md a skill reads and follows: roadmap's plan phase, yolo's run of execute,
+// execute's Plan phase and Orchestrate phase, and orchestrate's Raise a PR worker.
 const FOLLOWS: Record<string, string[]> = {
+  roadmap: ["plan"],
   yolo: ["execute"],
   execute: ["plan", "orchestrate"],
   orchestrate: ["pr"],

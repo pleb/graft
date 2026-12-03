@@ -270,6 +270,15 @@ describe("check", () => {
     ).toEqual([expect.stringMatching(/end follows no pr.open or pr.comment/)]);
   });
 
+  it("passes an end that follows no pr.open or pr.comment when its scenario sets endsWithoutPr", () => {
+    expect(
+      mutated(({ review }) => {
+        review.events.splice(4, 1);
+        review.endsWithoutPr = true;
+      }),
+    ).toEqual([]);
+  });
+
   it("fails when a pr.comment names a PR not on stage", () => {
     expect(
       mutated(({ review }) => {

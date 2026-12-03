@@ -241,7 +241,8 @@ export function check(scenarios: Scenario[], repo: Repo): string[] {
           state.prEvent = true;
           break;
         case "end":
-          if (!state.prEvent) failHere("end follows no pr.open or pr.comment");
+          if (!state.prEvent && !scenario.endsWithoutPr)
+            failHere("end follows no pr.open or pr.comment");
           break;
         case "handoff":
           if (position !== events.length - 1) failHere("handoff is not the last event");

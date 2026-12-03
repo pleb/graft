@@ -89,7 +89,7 @@ function recapSection(result: Finale): HTMLElement {
     : [
         count(result.questions, "question") + " answered",
         count(result.agents, "agent"),
-        count(result.commits, "commit"),
+        ...(result.commits > 0 ? [count(result.commits, "commit")] : []),
       ];
   const chips = element("ul", "finale-totals");
   chips.append(...totals.map((total) => element("li", undefined, total)));

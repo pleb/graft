@@ -1,4 +1,11 @@
-import { engage, initControls, loadSpeed, renderControls, saveSpeed } from "./controls.ts";
+import {
+  engage,
+  initControls,
+  loadSpeed,
+  openStart,
+  renderControls,
+  saveSpeed,
+} from "./controls.ts";
 import {
   choose,
   createPlayback,
@@ -58,6 +65,7 @@ function main(): void {
   const handlers = initControls(
     document.getElementById("entries")!,
     document.getElementById("controls")!,
+    document.getElementById("start") as HTMLDialogElement,
     data.scenarios,
     playback.speed,
     {
@@ -85,15 +93,20 @@ function main(): void {
     { seek: handlers.seek, view: redrawWires, resize: redrawWires },
   );
 
-  const open = (): void => {
+  // The first page load opens paused; a later hash change plays.
+  const open = (play: boolean): void => {
     const hash = window.location.hash;
-    startPath(playback, parseHash(hash, data.scenarios), !reduced);
+    startPath(playback, parseHash(hash, data.scenarios), play);
     if (hash !== "") writeHash();
-    if (reduced) seek(playback, 1);
+    if (!play) seek(playback, 1);
   };
-  window.addEventListener("hashchange", open);
-  open();
+  window.addEventListener("hashchange", () => {
+    (document.getElementById("start") as HTMLDialogElement).close();
+    open(!reduced);
+  });
+  open(false);
   fit();
+  if (window.location.hash === "") openStart();
 }
 
 function linkSite(repo: string): void {

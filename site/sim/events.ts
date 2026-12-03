@@ -67,6 +67,8 @@ export type Scenario = {
   kind: "start" | "helper" | "continue";
   settings: Record<string, string>;
   events: Event[];
+  // Lets this scenario's `end` follow no pr.open or pr.comment.
+  endsWithoutPr?: true;
 };
 
 // The default export of `<scenarios dir>/repo.ts`.

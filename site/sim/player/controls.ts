@@ -22,6 +22,7 @@ type ControlsDom = {
   ticks: HTMLElement;
   entries: HTMLElement;
   change: HTMLButtonElement;
+  dialog: HTMLDialogElement;
   // Whether a reader action folded the entry picker away on narrow screens.
   folded: boolean;
   // The path the trail and ticks were drawn for.
@@ -37,6 +38,7 @@ const SPEED_KEY = "graft-sim-speed";
 // The known entry points in their order, each with when to start there.
 const HINTS: Record<string, string> = {
   research: "Question still open? Get the facts first.",
+  roadmap: "Too big for one plan? Split it into plans that merge on their own.",
   plan: "Know what you want? Plan it, then build.",
   execute: "Small, clear task? Plan and build in one go.",
   yolo: "Clear task, no questions? Build it through to a ready PR.",
@@ -118,6 +120,14 @@ function entryCard(scenario: Scenario, onClick: () => void): HTMLButtonElement {
   return node;
 }
 
+function entryChip(scenario: Scenario, onClick: () => void): HTMLButtonElement {
+  const node = button("entry-chip", skillName(scenario), onClick);
+  node.dataset.id = scenario.id;
+  node.setAttribute("aria-label", `/graft:${skillName(scenario)}`);
+  node.title = HINTS[scenario.id] ?? scenario.title;
+  return node;
+}
+
 function helperLink(scenario: Scenario, onClick: () => void): HTMLButtonElement {
   const lead = HELPER_LEADS[scenario.id];
   const node = button(
@@ -175,10 +185,52 @@ export function engage(): void {
   if (controlsDom) fold(controlsDom, true);
 }
 
+export function openStart(): void {
+  const dialog = controlsDom?.dialog;
+  if (!dialog || dialog.childElementCount === 0) return;
+  dialog.showModal();
+  dialog.querySelector<HTMLElement>(".entry[aria-pressed=true]")?.focus();
+}
+
+function initStart(
+  dialog: HTMLDialogElement,
+  starts: Scenario[],
+  helpers: Scenario[],
+  start: (id: string) => void,
+): HTMLButtonElement[] {
+  if (starts.length === 0) {
+    dialog.replaceChildren();
+    return [];
+  }
+  const pick = (id: string): void => {
+    start(id);
+    dialog.close();
+  };
+  const title = element("h2", "start-title", "Pick where to start");
+  title.id = "start-title";
+  const close = button("start-close", "×", () => dialog.close());
+  close.setAttribute("aria-label", "Close");
+  const head = element("div", "start-head");
+  head.append(title, close);
+  const cards = starts.map((scenario) => entryCard(scenario, () => pick(scenario.id)));
+  const grid = element("div", "start-grid");
+  grid.append(...cards);
+  const links = helpers.map((scenario) => helperLink(scenario, () => pick(scenario.id)));
+  dialog.replaceChildren(head, grid, ...links.map(helperLine));
+  dialog.addEventListener("close", () => {
+    const dom = controlsDom!;
+    const selected = dom.entries.querySelector<HTMLElement>("[aria-pressed=true]");
+    const target = selected && selected.getClientRects().length > 0 ? selected : dom.change;
+    target.focus({ preventScroll: true });
+  });
+  return [...cards, ...links];
+}
+
 // Returns the handlers wrapped to fold the picker, for other controls that act the same way.
 export function initControls(
   entries: HTMLElement,
   root: HTMLElement,
+  dialog: HTMLDialogElement,
   scenarios: Scenario[],
   speed: Speed,
   given: ControlHandlers,
@@ -191,25 +243,33 @@ export function initControls(
     restart: () => (engage(), given.restart()),
     seek: (position) => (engage(), given.seek(position)),
   };
-  const primary = ordered(scenarios, "start", Object.keys(HINTS)).map((scenario) =>
-    entryCard(scenario, () => handlers.start(scenario.id)),
+  const startScenarios = ordered(scenarios, "start", Object.keys(HINTS));
+  const helperScenarios = ordered(scenarios, "helper", Object.keys(HELPER_LEADS));
+  const primary = startScenarios.map((scenario) =>
+    entryChip(scenario, () => handlers.start(scenario.id)),
   );
-  const helpers = ordered(scenarios, "helper", Object.keys(HELPER_LEADS)).map((scenario) =>
+  const helpers = helperScenarios.map((scenario) =>
     helperLink(scenario, () => handlers.start(scenario.id)),
   );
+  const head = element("div", "entry-head");
   const blocks: HTMLElement[] = [];
   if (primary.length > 0) {
     const label = element("span", "entry-label", "Pick where to start");
     label.id = "entry-label";
+    head.append(label);
     const row = element("div", "entry-row");
     row.setAttribute("role", "group");
     row.setAttribute("aria-labelledby", label.id);
-    row.append(...primary);
-    blocks.push(label, row);
+    const prefix = element("span", "entry-prefix", "/graft:");
+    prefix.setAttribute("aria-hidden", "true");
+    row.append(prefix, ...primary);
+    blocks.push(row);
   }
-  blocks.push(...helpers.map(helperLine));
+  head.append(...helpers.map(helperLine));
+  if (head.childElementCount > 0) blocks.unshift(head);
   entries.replaceChildren(...blocks);
   entries.hidden = blocks.length === 0;
+  const cards = initStart(dialog, startScenarios, helperScenarios, handlers.start);
 
   const speeds = (Object.keys(SPEED_LABELS) as Speed[]).map((value) => {
     const node = button("ctl-speed", "", () => handlers.speed(value));
@@ -254,7 +314,7 @@ export function initControls(
 
   root.replaceChildren(trail, change, scrub, playback);
   controlsDom = {
-    starts: [...primary, ...helpers],
+    starts: [...primary, ...helpers, ...cards],
     speeds,
     play,
     trail,
@@ -262,13 +322,14 @@ export function initControls(
     ticks,
     entries,
     change,
+    dialog,
     folded: false,
     handlers,
   };
 
   document.addEventListener("keydown", (event) => {
     if (event.altKey || event.ctrlKey || event.metaKey || event.defaultPrevented) return;
-    if (editable(event.target)) return;
+    if (editable(event.target) || dialog.open) return;
     const position = Number(scrubber.value);
     if (event.key === " ") handlers.toggle();
     else if (event.key === "ArrowLeft") handlers.seek(position - 1);

@@ -157,8 +157,9 @@
       #entries {
         display: grid;
         gap: 10px;
-        margin: 0 0 16px;
-        padding: 14px 16px 12px;
+        width: clamp(var(--term-min), 100% - 2 * var(--side-min), var(--term-max));
+        margin: 0 auto 16px;
+        padding: 12px 14px;
         border: 1px solid var(--border);
         border-radius: 12px;
         background: var(--surface);
@@ -173,11 +174,48 @@
         font-size: 16px;
         font-weight: 700;
       }
+      .entry-head {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: 4px 16px;
+      }
       .entry-row {
-        display: grid;
-        grid-auto-columns: minmax(0, 1fr);
-        grid-auto-flow: column;
-        gap: 10px;
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 6px;
+      }
+      .entry-prefix {
+        flex: none;
+        color: var(--muted);
+        font-family: var(--font-code);
+        font-size: 14px;
+      }
+      .entry-chip {
+        flex: none;
+        min-height: 36px;
+        padding: 4px 10px;
+        border: 1px solid var(--border);
+        border-radius: 6px;
+        background: var(--surface);
+        color: var(--accent);
+        font-family: var(--font-code);
+        font-size: 14px;
+        font-weight: 600;
+        white-space: nowrap;
+        transition:
+          border-color 150ms,
+          box-shadow 150ms;
+      }
+      .entry-chip:hover {
+        border-color: var(--info-border);
+      }
+      .entry-chip[aria-pressed="true"] {
+        border-color: var(--accent);
+        background: var(--info-bg);
+        box-shadow: 0 0 0 1px var(--accent);
       }
       .entry {
         position: relative;
@@ -229,6 +267,7 @@
         background: var(--accent);
       }
       .entry-more {
+        margin: 0;
         color: var(--muted);
         font-size: 14px;
       }
@@ -257,6 +296,54 @@
         margin: 0 6px 1px 0;
         border-radius: 50%;
         background: var(--accent);
+      }
+      #start {
+        width: min(760px, 100% - 32px);
+        max-height: calc(100% - 32px);
+        padding: 20px 24px;
+        border: 1px solid var(--border);
+        border-radius: 12px;
+        background: var(--surface);
+        color: var(--fg);
+        box-shadow: 0 12px 32px rgb(1 4 9 / 0.3);
+      }
+      #start[open] {
+        display: grid;
+        gap: 14px;
+      }
+      #start::backdrop {
+        background: rgb(1 4 9 / 0.55);
+      }
+      .start-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+      }
+      .start-title {
+        margin: 0;
+        font-size: 20px;
+        font-weight: 700;
+      }
+      .start-close {
+        flex: none;
+        width: 36px;
+        height: 36px;
+        border: 1px solid var(--border);
+        border-radius: 6px;
+        background: var(--surface);
+        color: var(--muted);
+        font-size: 20px;
+        line-height: 1;
+      }
+      .start-close:hover {
+        border-color: var(--accent);
+        color: var(--fg);
+      }
+      .start-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(min(200px, 100%), 1fr));
+        gap: 10px;
       }
       #controls {
         position: relative;
@@ -398,6 +485,9 @@
         display: none;
       }
       #stage {
+        --side-min: 180px;
+        --term-min: 440px;
+        --term-max: 800px;
         max-width: 1440px;
         margin: 0 auto;
         padding: 8px 16px 24px;
@@ -723,7 +813,9 @@
         --tuck: 28px;
         position: relative;
         display: grid;
-        grid-template-columns: minmax(180px, 1fr) minmax(440px, 800px) minmax(180px, 1fr);
+        grid-template-columns:
+          minmax(var(--side-min), 1fr) minmax(var(--term-min), var(--term-max))
+          minmax(var(--side-min), 1fr);
         grid-template-rows: auto auto 1fr;
         align-items: start;
       }
@@ -1338,6 +1430,7 @@
           grid-row: 1;
           grid-column: 1 / -1;
           gap: 8px;
+          width: auto;
           margin: 0 0 12px;
           padding: 12px 0 10px;
         }
@@ -1345,16 +1438,10 @@
           padding: 0 16px;
         }
         #entries > .entry-row {
-          grid-auto-columns: 200px;
           padding: 4px 16px;
-          overflow-x: auto;
-          scroll-snap-type: x proximity;
-          scroll-padding: 0 16px;
-          overscroll-behavior-x: contain;
-          scrollbar-width: thin;
         }
-        .entry {
-          scroll-snap-align: start;
+        .entry-prefix {
+          display: none;
         }
         #entries.entries-folded {
           display: none;
@@ -1621,7 +1708,8 @@
         }
       }
       @media (prefers-reduced-motion: reduce) {
-        .entry {
+        .entry,
+        .entry-chip {
           transition: none;
         }
         .spin,
@@ -1677,6 +1765,7 @@
       </div>
       <div id="timeline" class="cards" aria-label="Cards" role="region"></div>
     </main>
+    <dialog id="start" aria-labelledby="start-title"></dialog>
     <footer>
       <ul class="foot">
         <li>
