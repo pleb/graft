@@ -58,7 +58,7 @@ Resolves #<issue number>
 _Graft: AI has reviewed and adversarially reviewed these changes._
 ```
 
-`## Notes` goes between How and the Resolves line, only if earned. No other headings: no summary, testing, dependencies or security section.
+`## Notes` goes between How and the Resolves line, only if earned. No other headings except the `## Screenshots` block: no summary, testing, dependencies or security section.
 
 **Resolves line.** One line per issue the PR resolves, before the Graft line: `Resolves #123` for a base-repo issue, `Resolves owner/repo#123` for one in another repo. Compare issues as `owner/repo#N`, reading `#N` as the base repo.
 
@@ -68,7 +68,7 @@ _Graft: AI has reviewed and adversarially reviewed these changes._
 
 With none left, leave the line out rather than asking or guessing.
 
-**Graft line.** Every body, with a template or without, ends with `_Graft: AI has reviewed and adversarially reviewed these changes._` verbatim, as its own paragraph, without the backticks; only screenshot references may follow it. The brevity budget and the ban on mentioning Claude, AI or attribution do not apply to it.
+**Graft line.** Every body, with a template or without, ends with `_Graft: AI has reviewed and adversarially reviewed these changes._` verbatim, as its own paragraph, without the backticks. The brevity budget and the ban on mentioning Claude, AI or attribution do not apply to the Graft line. Only the `## Screenshots` block may follow it. The template's no-new-section rule exempts that block and group sub-headings in a template's screenshots section.
 
 **Caller guidance.** A calling skill's guidance can replace the Graft line, start the body with an alert, and require listed items, with a template or without. Listed items go as a bulleted list under Notes, or the template's closest section; the brevity budget, the bullet rule and the section table do not apply to them.
 
@@ -83,7 +83,7 @@ With none left, leave the line out rather than asking or guessing.
 
 Litmus for mechanism: a sentence with "by …ing", "so that it can", "because the X uses", or the name of an internal component, function or file belongs in How, and probably does not belong at all.
 
-**Brevity budget.** Ceilings, not targets: the whole body reads in under a minute, about 6 sentences and 900 characters of prose across every section. Splitting a section into two paragraphs buys no room. A single paragraph over 4 sentences or 600 characters is a wall of text. Prefer deleting a sentence to shortening it.
+**Brevity budget.** Ceilings, not targets: the whole body reads in under a minute, about 6 sentences and 900 characters of prose across every section. Splitting a section into two paragraphs buys no room. A single paragraph over 4 sentences or 600 characters is a wall of text. Prefer deleting a sentence to shortening it. Screenshot groups do not count.
 
 **Register.** Write like a commit message. Short declarative sentences, present tense, active voice. Cut "this change", "in order to", "it is worth noting", hedges and adverbs.
 
@@ -106,7 +106,7 @@ Match the repo's style. Read the last 10 commit subjects on the base (`git log -
 
 ## Screenshots
 
-Run this step only for a direct `/graft:pr`: not when a brief marks its Context as orchestrate's, and not when the caller sets `pr.mode` to `manual`. When `pr.mode` is `auto`, run common.md's after-shot step before Create, as a caller with no before state, attach the images it approves as if the arguments asked for screenshots, and follow its **Clean-up** once Create has run. On a branch that already has a PR, run it only when the arguments ask for screenshots.
+Run this step only for a direct `/graft:pr`: not when a brief marks its Context as orchestrate's, and not when the caller sets `pr.mode` to `manual`. When `pr.mode` is `auto`, run common.md's after-shot step before Create, as a caller with no before state, attach the images it approves, in the layout it reports, as if the arguments asked for screenshots, and follow its **Clean-up** once Create has run. On a branch that already has a PR, run it only when the arguments ask for screenshots.
 
 ## Create
 
@@ -117,4 +117,13 @@ gh pr create --draft --base <base> --title "<title>" --body "<body>"
 
 A new PR opens in the state from the arguments, else in `pr.state`; drop `--draft` for `ready-state` or `ready`. For an existing PR, only an explicit state changes it, after `gh pr edit`: `ready-state` runs `gh pr ready` and `draft` runs `gh pr ready --undo`. With no state, an existing PR keeps its state. Report the PR URL.
 
-**Screenshots.** When the arguments ask for screenshots, attach each image file with `--attach <path>` on `gh pr create`, or `gh pr edit` for an existing PR (gh 2.99.0+, github.com and GHE Cloud). Reference each one as `![<alt>](<path>)` with the same path string, at the very end of the body below the Graft line; gh uploads the file and rewrites the reference to its URL. An upload cannot be undone.
+**Screenshots.** When the arguments ask for screenshots, attach each image file with `--attach <path>` on `gh pr create`, or `gh pr edit` for an existing PR (gh 2.99.0+, github.com and GHE Cloud), and reference it as `![<alt>](<path>)` with the same path string, never as HTML `<img>`; gh uploads the file and rewrites the reference to its URL. An upload cannot be undone.
+
+Render common.md's **Attach request** layout as a `## Screenshots` block at the very end of the body, below the Graft line. Each group is a `###` sub-heading, its description, then its entries:
+
+- Its pairs of images form one `| Before | After |` table, one row per pair, with alt text `Before: <screen>` and `After: <screen>`, escaping `|` in alt text as `\|`.
+- Its other entries follow the table in reported order, each in its own paragraph. A single image's alt text is its screen or what it shows. A video (a file ending `.mp4`, `.mov` or `.webm`) goes alone in its paragraph, never in a table. A pair that includes a video is four paragraphs: `**Before**`, its media, `**After**`, its media.
+
+When the template has its own screenshots section (a heading naming screenshots, recordings or visuals), put the groups there instead, replacing the section's placeholder content (its comments, an empty table, example lines), with sub-headings one level below that heading, and nothing follows the Graft line.
+
+An entry with no group gets a sub-heading named after its screen. Paths with no layout (for example `/graft:pr attach ./a.png`) each get a sub-heading named from the file name.
