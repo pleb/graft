@@ -175,8 +175,7 @@
       }
       .entry-row {
         display: grid;
-        grid-auto-columns: minmax(0, 1fr);
-        grid-auto-flow: column;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
         gap: 10px;
       }
       .entry {
@@ -1320,6 +1319,11 @@
           line-clamp: 2;
         }
       }
+      @media (min-width: 1280px) {
+        .entry-row {
+          grid-template-columns: repeat(5, minmax(0, 1fr));
+        }
+      }
       @media (max-width: 899px) {
         .agent-ns,
         .agent-running {
@@ -1345,7 +1349,9 @@
           padding: 0 16px;
         }
         #entries > .entry-row {
+          grid-template-columns: none;
           grid-auto-columns: 200px;
+          grid-auto-flow: column;
           padding: 4px 16px;
           overflow-x: auto;
           scroll-snap-type: x proximity;
