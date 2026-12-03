@@ -262,10 +262,19 @@ describe("check", () => {
     ).toEqual([expect.stringMatching(/start › pr: the path does not end in end/)]);
   });
 
-  it("passes an end that follows no pr.open or pr.comment", () => {
+  it("fails when end follows no pr.open or pr.comment", () => {
     expect(
       mutated(({ review }) => {
         review.events.splice(4, 1);
+      }),
+    ).toEqual([expect.stringMatching(/end follows no pr.open or pr.comment/)]);
+  });
+
+  it("passes an end that follows no pr.open or pr.comment when its scenario sets endsWithoutPr", () => {
+    expect(
+      mutated(({ review }) => {
+        review.events.splice(4, 1);
+        review.endsWithoutPr = true;
       }),
     ).toEqual([]);
   });

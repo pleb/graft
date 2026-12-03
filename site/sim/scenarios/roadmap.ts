@@ -63,7 +63,13 @@ Let people sign in, keep their notes to themselves, and share a note with anyone
 Plan by Graft.
 `;
 
-function child(title: string, goal: string, milestone: string, files: string): string {
+function child(
+  title: string,
+  goal: string,
+  approach: string,
+  milestone: string,
+  files: string,
+): string {
   return `---
 status: draft
 base: main
@@ -75,9 +81,9 @@ base: main
 
 ${goal}
 
-## References
+## Approach
 
-- Related ${ROADMAP}
+${approach}
 
 ## Decisions
 
@@ -103,6 +109,7 @@ const scenario: Scenario = {
   id: "roadmap",
   title: "Roadmap",
   kind: "start",
+  endsWithoutPr: true,
   settings: {
     "common.reviewerModel": "opus",
     "plan.questionsPerRound": "3",
@@ -202,8 +209,9 @@ const scenario: Scenario = {
       content: child(
         "User accounts",
         "Sign up and log in with a session cookie.",
+        "Add express-session with its in-memory store, and user routes that hash passwords and start a session.",
         "Accounts and sessions",
-        "`src/routes/users.js`, `src/middleware/require-user.js`, `test/users.test.js`",
+        "`package.json`, `src/app.js`, `src/routes/users.js`, `src/middleware/require-user.js`, `test/users.test.js`",
       ),
     },
     {
@@ -212,6 +220,7 @@ const scenario: Scenario = {
       content: child(
         "Note ownership",
         "Each note belongs to the user who wrote it, and only they can read or change it.",
+        "Guard the note routes with requireUser and check the owner on every read and change.",
         "Owner on every note",
         "`src/routes/notes.js`, `test/notes.test.js`",
       ),
@@ -222,6 +231,7 @@ const scenario: Scenario = {
       content: child(
         "Share links",
         "A read-only link to one note that works without signing in.",
+        "Store a random token per shared note and serve it from a public route.",
         "Share tokens",
         "`src/routes/share.js`, `src/app.js`, `test/share.test.js`",
       ),
@@ -273,7 +283,7 @@ const scenario: Scenario = {
         {
           find: "`test/users.test.js`.\n",
           replace:
-            "`test/users.test.js`.\n\n- `POST /users` and `POST /sessions` set a session; `requireUser` sets `req.user` or answers 401.\n\nVerification:\n\n- **Automated**: `node --test test/users.test.js`.\n",
+            "`test/users.test.js`.\n\n- Add express-session to `package.json` and mount it with the user routes in `src/app.js`. `POST /users` and `POST /sessions` set a session; `requireUser` sets `req.user` or answers 401.\n\nVerification:\n\n- **Automated**: `node --test test/users.test.js`.\n",
         },
       ],
     },
