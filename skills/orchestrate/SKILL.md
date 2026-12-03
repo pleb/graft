@@ -57,7 +57,7 @@ When issues were supplied, before Execute:
 
 ## Roadmap
 
-Applies when the work is a `roadmap.md` (a roadmap) or a plan beside one (a child). A roadmap's children are the plans its `## Children` lists, in run order. A child's branch is `<roadmap>/<child>`. After compaction, read this section again and rebuild the run's state from Status and the Progress block.
+Applies when the work is a `roadmap.md` (a roadmap) or a plan beside one that its `## Children` lists (a child). A roadmap's children are the plans its `## Children` lists, in run order. A child given directly is one the arguments name as `<roadmap>/<child>` or as a path to its plan. A child's branch is `<roadmap>/<child>`. When the work is a plan beside a `roadmap.md` whose `## Children` does not list it, stop and name `/graft:roadmap <roadmap>` to add it as a child. After compaction, read this section again and rebuild the run's state from Status and the Progress block.
 
 ### Status
 
@@ -127,9 +127,9 @@ The Progress block is the generated text in `roadmap.md`'s `## Progress` section
 When `roadmap.md`'s front matter records `issue: owner/repo#N`, mirror each rewrite into the parent issue:
 
 - Straight before each write, read the body with `gh issue view <N> -R owner/repo --json body --jq .body`.
+- Skip that mirror and report it when the body does not hold exactly one `<!-- graft-roadmap:start -->` line and one `<!-- graft-roadmap:end -->` line, in that order, when the `graft:publish-reader` below has findings, or when a `gh` command fails.
 - Between its `<!-- graft-roadmap:start -->` and `<!-- graft-roadmap:end -->` lines, replace the progress block (a `<!-- graft-progress:start -->` line to a `<!-- graft-progress:end -->` line) with the new one, or append the new one at the end of that section when it has none. Keep the rest of the body as it is.
 - Write the body to a new file outside the repo and send a `graft:publish-reader` with its absolute path. Only once it reports the file read in full with no findings, run `gh issue edit <N> -R owner/repo --body-file <file>`.
-- Skip that mirror and report it when the body does not hold exactly one `<!-- graft-roadmap:start -->` line and one `<!-- graft-roadmap:end -->` line, in that order, when the reader has findings, or when a `gh` command fails.
 
 ### In-flight roadmaps
 
@@ -161,7 +161,7 @@ Applies to the fixes `### Run a child` sends here, and to unmerged work, which i
 - **Ask**: when the lines span several children or no owner shows, ask which child takes the fix, offering each candidate and this child.
 - **Owner merged**: before making the fix, read the owner's PR state again as `### Status` reads it. When its PR has merged since, the fix stays with this child.
 - **Making it**: on the owner's branch, where `### Merges` says, a `graft:worker` makes the fix, the repo's checks pass on it as `### Merges` judges them, and a `graft:reviewer` checks it before it is committed there, in the repo's commit style. Give each routed fix up to three attempts, a fix the reviewer rejects counting as one; after that, ask the user: **Go on** without it, or **Stop**. Make every fix routed from one review pass, or from one check run, before one `### Catch-up`.
-- **Unmerged work**: its owner is the child the merged child folded into, else the next active child above it in the repo's chain; ask when there is none. Apply each commit to the owner's branch with `git cherry-pick -x --no-commit <sha>` in place of the worker's fix, and once the checks and reviewer pass, commit it with `git commit --no-edit`.
+- **Unmerged work**: its owner is the first active child reached from the merged child by following folded-into links, else the next active child above it in the repo's chain. With none, or where an item above would keep it with this child or ask, ask the user which child takes it. Apply each commit to the owner's branch with `git cherry-pick -x --no-commit <sha>` in place of the worker's fix, and once the checks and reviewer pass, commit it with `git commit --no-edit`.
 - **Record**: under a `## Run fixes` section of the owner's plan, added before its Graft footer when missing, append `- <date>: <subject> (<short sha>)`, or `- <date>: declined <short sha> from <child>` for unmerged work the user chose **Go on** for. Add a Report line naming the owner, the fix and its commit, or the declined commit.
 
 ### Base sync
@@ -170,26 +170,25 @@ At the start of a roadmap run, in each repo, the bottom child is the first activ
 
 ### Pick a child
 
-Unless the arguments name a child (`<roadmap>/<child>`), when a child is runnable, first ask how to move between children (the pacing question): **Ask at each checkpoint**, **Continue automatically**, or **Agent decides batch sizes** (you stop at natural checkpoints, such as before a child with person-only Manual checks, or after a group of children worth testing together). After compaction, read the answer and the children this loop already ran from the Progress block's `Updated` line instead of asking again.
-
 When the work is a roadmap and not every child has reached the base, show each child's state with its stack parents and PR URLs, and:
 
 - For a merged-elsewhere child, name its PRs and the way out: revise the roadmap with `/graft:roadmap <roadmap>`, or retarget each PR to its recorded base and merge it there.
 - For each other child that is neither runnable nor built, name the unbuilt children it waits on among its `after` children and stack parents.
+- When a child is runnable, ask how to move between children (the pacing question): **Ask at each checkpoint**, **Continue automatically**, or **Agent decides batch sizes** (you stop at natural checkpoints, such as before a child with person-only Manual checks, or after a group of children worth testing together). After compaction, read the answer and the children this loop already ran from the Progress block's `Updated` line instead of asking again.
 - Ask which runnable child to run (routine), recommending the first runnable in run order, with **Stop**. With none runnable, the loop does not start.
 
-When the work is a child that is not runnable, say its state and what it waits on, and stop.
+When the work is a child given directly that is not runnable, say its state and what it waits on, and stop.
 
 ### Child loop
 
 Run children in turn:
 
-- The first child is the one `### Pick a child` picks, or the child the arguments name. Each later one is the first runnable child in run order; when this loop already ran it, no later child is left.
+- The first child is the one `### Pick a child` picks, or the child given directly. Each later one is the first runnable child in run order; when this loop already ran it, no later child is left.
 - Each child is the work, and runs as `### Run a child` says, from `## Find the work`'s plan checks through `## Raise a PR`, with fresh state: its own ranges, Manual check mode and screenshot run.
 - At a checkpoint, show the Progress table and ask **Continue** with the next runnable child, or **Stop**. Under **Ask at each checkpoint**, the end of every child's run is a checkpoint.
-- A stop, **Stop**, the end of a child the arguments name, or no later child left ends the loop.
+- A stop, **Stop**, the end of a child given directly, or no later child left ends the loop.
 
-When the loop ends, or does not start, run `### Every child built` when it applies, then go to `## Report`. Report is one for the whole run:
+When the loop ends, or does not start, run `### Every child merged` when it applies, else `### Every child built` when it applies, then go to `## Report`. Report is one for the whole run:
 
 - A section per child run, with `## Report`'s items for that child.
 - When the first runnable child is one this loop already ran, why it is not built.
@@ -222,10 +221,10 @@ In each of the child's repos, walk the chain from the lowest branch that lacks i
 
 In each repo with a chain, go from the lowest branch that holds commits the branch above it or `origin/<branch>` lacks up through the last child in run order that changes the repo and has a branch there:
 
+- On reaching the running child's branch, with the branches below it pushed and their checked commits written, judge whether the running child is built as `### Status` does. When it is not, the pass ends below it.
 - Before merging into a branch, and again before pushing it, read its PR state as `### Status` reads it. When its child has now reached the base or is folded, merge and push nothing to it, and retarget the child above as Status does.
 - Merge each branch's parent branch into it, when it lacks the parent branch's tip, as `### Merges` says.
 - Push each branch with commits `origin/<branch>` lacks, with `git push origin <branch>`, once its checks pass, bottom up. Above the running child, push a branch only when `origin/<branch>` exists and the commits it holds that `origin/<branch>` and its parent branch both lack (`git rev-list <branch> ^origin/<branch> ^<parent branch>`) are all this pass's merges and fixes. When its child has every milestone marked, record the pushed tip as its checked commit.
-- On reaching the running child's branch, with the branches below it pushed and their checked commits written, judge whether the running child is built as `### Status` does. When it is not, the pass ends below it.
 - The pass stops at a branch, after any merge into it, and pushes nothing above it, when the branch cannot be fixed (in this pass or earlier in the run), or holds commits `origin/<branch>` lacks and is not pushed (other than a branch whose child has now reached the base or is folded).
 
 Report each branch the pass merged into, pushed or stopped at, with its checks.

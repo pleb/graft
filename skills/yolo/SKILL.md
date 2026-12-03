@@ -68,7 +68,7 @@ Follow orchestrate as if `orchestrate.agentDoesManualChecks` were `true`, whatev
 When the work is a roadmap or a child of one (orchestrate's `## Roadmap`):
 
 - When the roadmap's `roadmap.md` has no `<!-- graft-progress:start -->` line, stop and name `/graft:orchestrate <roadmap>`.
-- When the arguments name the roadmap rather than a child, answer `### Child loop`'s pacing question with **Continue automatically**, and `### Pick a child`'s question with the first runnable child in run order.
+- When the work is a roadmap rather than a child given directly, answer `### Pick a child`'s pacing question with **Continue automatically**, and its child question with the first runnable child in run order.
 - Run only the Automated checks of the parent's `## End-to-end checks`, and list every Manual one in Report; `## Manual checks` does not apply to them.
 - In `### Every child merged`, close no issues and leave the roadmap's folder in place.
 
