@@ -65,9 +65,9 @@ Follow orchestrate as if `orchestrate.agentDoesManualChecks` were `true`, whatev
 
 ## Roadmap
 
-When the work is a roadmap (orchestrate's `## Roadmap`):
+When the work is a roadmap or a child of one (orchestrate's `## Roadmap`):
 
-- When `roadmap.md` has no `<!-- graft-progress:start -->` line, stop and name `/graft:orchestrate <roadmap>`.
+- When the roadmap's `roadmap.md` has no `<!-- graft-progress:start -->` line, stop and name `/graft:orchestrate <roadmap>`.
 - Answer the pacing question with **Continue automatically**, and pick the first runnable child in run order.
 - Whenever you run the parent's `## End-to-end checks`, run only the Automated ones; `## Manual checks` does not apply to them. List every Manual one in Report.
 - When every child has reached the base, leave the parent issue and the issues its `## References` resolves open, and leave the folder in place.
@@ -78,7 +78,7 @@ Add `ready-state` to the **Arguments** orchestrate passes the pr worker, unless 
 
 ## Restore the stash
 
-Once orchestrate's post-PR checks and pauses have settled, whether or not a PR was raised (for a roadmap, once the last child's merge-up pass and any end-to-end checks have finished), or at a stop when `git status --porcelain` prints nothing, run `git stash apply --index <sha>`. In workspace mode, do this per repo. When it fails for a reason other than a conflict, run `git stash apply <sha>`. Once applied, drop that entry (`git stash list --format='%gd %H'` names it). At a stop with a dirty tree, apply nothing.
+Once orchestrate's post-PR checks and pauses have settled, whether or not a PR was raised (for a roadmap or a child of one, instead once, at the end of the roadmap run, after the last merge-up pass and any end-to-end checks), or at a stop when `git status --porcelain` prints nothing, run `git stash apply --index <sha>`. In workspace mode, do this per repo. When it fails for a reason other than a conflict, run `git stash apply <sha>`. Once applied, drop that entry (`git stash list --format='%gd %H'` names it). At a stop with a dirty tree, apply nothing.
 
 On a conflict, run `git reset --merge`. When the stash holds untracked files, remove each file `git -C <root> ls-tree -r --name-only <sha>^3` lists that was not present before the apply, and keep the stash.
 
