@@ -83,7 +83,7 @@ Then, taking the children in run order, find for each repo a child changes (its 
 - **Folded**: a PR from the branch merged into the branch of an earlier child in run order that changes the repo. It folded into that child.
 - **Reached the base**: a PR from the branch has state `MERGED` and the base as its `baseRefName`; or, with no PR from the branch, its checked commit for the repo is an ancestor of `origin/<base>` (`git merge-base --is-ancestor`); or it folded into a child that has reached the base.
 - **Merged elsewhere**: a PR from the branch merged into a branch that is neither the base nor an earlier child's branch.
-- **Unmerged work**: for a merged PR, the commits the local branch or `origin/<branch>`, whichever exist, holds beyond the PR's `headRefOid` (`git rev-list --count <headRefOid>..<ref>` above 0). Name them. They are routed to an active child (one that has not reached the base, is not folded and is not merged elsewhere) as `### Fix routing` says.
+- **Unmerged work**: for a merged PR, the commits the local branch or `origin/<branch>`, whichever exist, holds beyond the PR's `headRefOid` (`git rev-list --count <headRefOid>..<ref>` above 0). Name each one its owner (as `### Fix routing` finds it) does not already hold: the commit is not an ancestor of the owner's branch tip (`git merge-base --is-ancestor`) and `git log --format=%H --grep "cherry picked from commit <sha>" <owner tip>` prints nothing. They are routed to an active child (one that has not reached the base, is not folded and is not merged elsewhere) as `### Fix routing` says.
 - **Built**: it has reached the base or is folded, or all of these hold:
   - Every milestone heading in its plan ends with ` (done <short sha>)` or ` (retired)`.
   - Its checked commit for the repo (below) resolves (`git rev-parse`) to the same commit as `origin/<branch>` and, when it exists, the local branch.
@@ -114,11 +114,12 @@ A child is runnable when it is not built, not merged elsewhere, every child its 
 
 Base sync, catch-up, the merge-up pass and fix routing change roadmap branches only with merge commits (`git merge --no-ff <ref>`) and new commits, never a rebase or force-push.
 
-- **Where**: a merge into the branch checked out in the repo's main tree (the running child's) happens there, when `git status --porcelain --untracked-files=all` lists nothing outside `.claude/graft/` and `.claude/plans/`; otherwise stop and report. Every other merge, and every routed fix, happens in one temporary `git worktree` per repo, kept for the run. Switch it to each branch in turn, creating the local branch from `origin/<branch>` when it is missing, and set it up as `## Final checks` sets up its rerun. Remove it with `git worktree remove --force` after the merge-up pass, or when the run stops before it.
-- **Checks**: before each merge, note the receiving branch's tip. After it, run the repo's checks, as `## Final checks` finds them, on the receiving branch. A failure is pre-existing when the same check fails the same way with the worktree detached at the noted tip (`git switch --detach <tip>`). A pre-existing failure goes to Report and does not stop the merges.
+- **Clean tree**: a repo's main tree is clean when `git status --porcelain --untracked-files=all` lists nothing outside `.claude/graft/`, `.claude/plans/` and the paths yolo's `## Start` kept.
+- **Where**: a merge or fix whose target branch is checked out in the repo's main tree happens there, when the tree is clean; otherwise stop and report. This includes a fix that stays with the running child, made in the current checkout. Every other merge and routed fix happens in one temporary `git worktree` per repo, kept for the run. Switch it to each branch in turn, creating the local branch from `origin/<branch>` when it is missing, set it up as `## Final checks` sets up its rerun, and run `git switch --detach` in it after each merge or fix sequence. Remove it with `git worktree remove --force` after the merge-up pass, or when the run stops before it.
+- **Checks**: before each merge, note the receiving branch's tip. After it, run the repo's checks, as `## Final checks` finds them, on the receiving branch. A failure is pre-existing when the same check fails the same way with the worktree detached at the noted tip (`git switch --detach <tip>`). A pre-existing failure goes to Report and does not stop the merges. A branch's checks pass when nothing fails but pre-existing failures.
 - **Conflicts**: follow each repo's instructions for conflicts and generated files, and the receiving child's `## Merge notes` for a conflict it names.
-- **Fixes**: a conflict in test files, a conflict you cannot resolve with confidence, or a failure the merge caused goes to a `graft:worker`, which fixes it on the first branch in the chain that needs the change. A `graft:reviewer` checks the fix before it is committed there, in the repo's commit style. The merges go on from that branch.
-- **Cannot be fixed**: when a branch cannot be fixed, run `git merge --abort`, or reset the branch to the noted tip when the merge was committed. Merge nothing into the branches above it, and report it.
+- **Fixes**: a conflict in test files, a conflict you cannot resolve with confidence, or a failure the merge caused goes to a `graft:worker`, which fixes it on the first branch in the chain that needs the change. When that is a lower branch, first undo the merge (`git merge --abort`, or reset the branch to the noted tip when the merge was committed), then switch to the lower branch, fix it there, and redo the merges from that branch up. A `graft:reviewer` checks the fix before it is committed, in the repo's commit style. Give each merge up to three fix attempts, a fix the reviewer rejects counting as one; after that, the branch cannot be fixed.
+- **Cannot be fixed**: when a branch cannot be fixed, undo the merge as above. Merge nothing into the branches above it, and report it.
 
 ### Base sync
 
@@ -151,15 +152,15 @@ The picked child is then the work, from `## Find the work`'s plan checks on. Whe
 A child runs as a plan through the rest of this file, changed only as this list says:
 
 - Its repos are those it changes, less each repo where it has reached the base or is folded: that repo gets no commits, push or PR. When a milestone needs to change it, stop and name `/graft:roadmap <roadmap>` to plan a fix child. A counted repo this child does not record uses the base Status found for it.
-- Before `## Branch` switches a repo to the branch, stop when any of the child's repos has staged, unstaged or untracked changes (`git status --porcelain --untracked-files=all`), leaving out `.claude/graft/`, `.claude/plans/` and the paths yolo's `## Start` kept.
+- Before `## Branch` switches a repo to the branch, stop when any of the child's repos is not clean as `### Merges` says.
 - When a repo counts for the child and it has unmarked milestones, ask (routine) which of them it already holds, recommending those whose commits the branch has. Execute skips those and each milestone marked ` (done <short sha>)` or ` (retired)`.
-- After `## Branch`, run `### Catch-up`.
-- When every milestone is marked, the child runs the push-and-recheck step in place of `## Execute` and `## Clean up`, and `## Before shots` only starts the run, with no before shots: run `## Final checks`, and once they pass, push each repo's branch with `git push origin <branch>` and write its tip as the child's checked commit in the Progress block. Then go through `## Screenshots` and `## Raise a PR` to `## Report`.
-- In each repo, the commit Execute started from is its start as `### Status` finds it. Find it again after every catch-up, and leave the commits it holds out of every review range, the Clean up range and the Final checks rerun.
-- Each fix that `### Each pass`, `## Final checks`, `## Agent checks` or a pause-mode failed check calls for goes through `### Fix routing` before a worker makes it here.
-- Each time `## Final checks` passes after the final pass, append ` (done <short sha>)` to each unmarked milestone heading in the child's plan, with the short sha of the commit that completed it, and write each repo's branch tip as the child's checked commit in the Progress block.
+- Once `## Branch` has run, after any commit yolo's `## Start` makes then and before `## Before shots` and the first milestone, run `### Catch-up`.
+- When every milestone is marked, the child runs the push-and-recheck step in place of `## Execute` and `## Clean up`, and `## Before shots` only starts the run, with no before shots: run `## Final checks`, then `## Agent checks` with the plan's Manual checks sorted as `## Execute` sorts them, and once they have settled as the marks bullet below says, push each repo's branch with `git push origin <branch>` and write its tip as the child's checked commit in the Progress block. Then go through `## Screenshots` and `## Raise a PR` to `## Report`.
+- In each repo, the commit Execute started from is its start as `### Status` finds it. Find it again after every catch-up, and leave the commits it holds out of every review range, the Clean up range and the Final checks rerun. After a catch-up merge into this child's branch, the next pass reviews `<merge>..HEAD`, plus `<previous pass end>..<merge>^1` when that holds commits not yet reviewed; when the merge had conflicts, its brief also gives `git show --remerge-diff <merge>`.
+- Each fix that `### Each pass`, `## Final checks`, `## Agent checks` or a pause-mode failed check calls for goes through `### Fix routing` before a worker makes it here. A routed fix, reviewed there, gets no further pass in this child. The ranges `## Final checks` and `## Agent checks` review from the commit before a fix cover only fixes committed on this child's branch.
+- Each time `## Final checks` passes after the final pass and `## Agent checks`, when it runs, has settled with no check failing but those the user chose **Go on** for, append ` (done <short sha>)` to each unmarked milestone heading in the child's plan, with the short sha of the commit that completed it, and write each repo's branch tip as the child's checked commit in the Progress block.
 - `## Before shots`, `## Screenshots` and `## Raise a PR` run as when `pr.mode` is `auto`, whatever it says. A new PR's base is the parent branch `## Branch` saved, and the pr worker's Context names the stack parent's PR in that repo, for the body to name. When the user says not to raise a PR, or the child's PR cell in the Progress block reads `no PR`, raise none, push each repo's branch with `git push origin <branch>`, and write `no PR` in that cell.
-- Before `## Report`, run `### Merge-up pass`.
+- At the end of each child's run, **Stop** included, run `### Merge-up pass` before the child's `## Report` section.
 - Report adds the next step: `/graft:orchestrate <roadmap>` to run the next runnable child.
 
 ### Catch-up
@@ -170,24 +171,24 @@ In each of the child's repos, walk the chain from the lowest branch that does no
 
 In each repo with a chain, start at the lowest branch that holds commits the branch above it lacks, or commits `origin/<branch>` lacks, and go up through the top of the chain (the last child in run order that changes the repo and has a branch there):
 
-- While the running child is not built, the pass ends at the branch below it.
+- When the pass reaches the running child's branch, with the branches below it pushed and their checked commits written, judge whether the running child is built as `### Status` does. When it is not, the pass ends below it.
 - Merge each branch's parent branch into it, when it lacks the parent's tip, as `### Merges` says.
 - Before pushing a branch, read its PR state again as `### Status` reads it. When its child has now reached the base or is folded, push nothing to it and retarget the child above as Status does.
-- Push each branch with commits `origin/<branch>` lacks, with `git push origin <branch>`, once its checks pass, bottom up. When its child has every milestone marked, write the pushed tip as its checked commit in the Progress block.
-- When a branch cannot be fixed, the pass stops there and pushes nothing above it.
+- Push each branch with commits `origin/<branch>` lacks, with `git push origin <branch>`, once its checks pass, bottom up. Above the running child, push a branch only when the commits it holds that `origin/<branch>` and its parent branch both lack (`git rev-list <branch> ^origin/<branch> ^<parent branch>`) are all this pass's merges and fixes. When its child has every milestone marked, write the pushed tip as its checked commit in the Progress block.
+- When a branch cannot be fixed, was found unfixable earlier in the run, or holds commits `origin/<branch>` lacks and is not pushed (other than one whose child has now reached the base or is folded), the pass stops there, after any merge into it, and pushes nothing above it.
 
 Report each branch the pass merged into, pushed or stopped at, with its checks. A child left unbuilt only by an unpushed merge or a stale checked commit gets the push-and-recheck step when it next runs.
 
 ### Fix routing
 
-Applies to the fixes `### Run a child` sends here, and to unmerged work `### Status` names, which is routed before `### Pick a child`.
+Applies to the fixes `### Run a child` sends here, and to unmerged work `### Status` names, which is routed before `### Pick a child`. After routing unmerged work, find Status again.
 
 - **Owner**: run `git blame` on the lines the cause lies in. The owner is the child in the repo's chain, up to this one, whose own range holds the commit blame names.
 - **Stays**: the fix stays with this child when the owner is this child, or the commit is base code: outside every active child's own range, or from a child that has reached the base (an ancestor of its merged PR's `headRefOid`, which holds after a squash merge too).
 - **Ask**: when the lines span several children or no owner shows, ask which child takes the fix, offering each candidate and this child.
 - **Owner merged**: before making the fix, read the owner's PR state again as `### Status` reads it. When its PR has merged since, the fix stays with this child.
-- **Making it**: in the `### Merges` worktree on the owner's branch, a `graft:worker` makes the fix, the owner's repo checks pass on it (with the `### Merges` pre-existing rule), and a `graft:reviewer` checks it before it is committed there, in the repo's commit style. Make every fix routed in one review pass, or from one check run, before one `### Catch-up`.
-- **Unmerged work**: its owner is the child the merged child folded into, else the next active child above it in the repo's chain; ask when there is none. Cherry-pick its commits onto the owner's branch with `git cherry-pick -x` in place of the worker's fix.
+- **Making it**: on the owner's branch, where `### Merges` says, a `graft:worker` makes the fix, the owner's repo checks pass on it (with the `### Merges` pre-existing rule), and a `graft:reviewer` checks it before it is committed there, in the repo's commit style. Give each routed fix up to three attempts, a fix the reviewer rejects counting as one; after that, ask the user: **Go on** without it, or **Stop**. Make every fix routed in one review pass, or from one check run, before one `### Catch-up`.
+- **Unmerged work**: its owner is the child the merged child folded into, else the next active child above it in the repo's chain; ask when there is none. Apply each commit to the owner's branch with `git cherry-pick -x --no-commit <sha>` in place of the worker's fix, and once the checks and reviewer pass, commit it with `git commit --no-edit`.
 - **Record**: under a `## Run fixes` section of the owner's plan, added before its Graft footer when missing, append `- <date>: <subject> (<short sha>)`. Add a Report line naming the owner, the fix and its commit.
 
 ### Every child merged
