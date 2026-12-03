@@ -61,7 +61,7 @@ Applies when the work is a `roadmap.md` (a roadmap) or a plan beside one (a chil
 
 ### Status
 
-Once `## Find the work`'s checks pass, find each child's state from git, `gh` and the plan files, checking every repo under the root in workspace mode, else the repo:
+Once `## Find the work`'s checks pass, find each child's state from git, `gh` and the plan files, checking every repo under the root in workspace mode, else the repo. Each time you find Status, run every `gh pr list`, `git ls-remote` and `git fetch` below again for every child, never reusing an earlier read:
 
 - Stop when `git -C <roadmap folder's absolute path> ls-files .` lists a file, saying the roadmap folder must be ignored or outside a repo. When it fails with `not a git repository`, the folder is untracked.
 - Name each plan in the folder, other than `roadmap.md`, that `## Children` does not list. It is not a child.
