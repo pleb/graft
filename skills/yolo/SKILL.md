@@ -49,7 +49,7 @@ Applies in common.md's workspace mode, and runs each command in a repo as common
 ## Recording decisions
 
 - Record each decision you make without asking in the plan's `## Decisions`, marked `(agent <run start>)`. Write decisions made before the plan exists once it does.
-- When `git ls-files --error-unmatch <plan>` succeeds, commit your plan edits (the plan phase's, `status: finalised` and the `(agent)` lines) in commits of their own, in the repo's commit style, never on the default branch: once orchestrate's `## Branch` has run, after Start's included-paths commit when there is one, and before the before-shot step's Record and the first milestone; before `## Final checks`; and once orchestrate's `## Screenshots` step has settled which repos get a pr worker, before the after-shot step's Record. Write decisions made during the before-shot step to the plan after its Restore. Commit and push decisions made after the PR is raised to the PR's branch.
+- When `git ls-files --error-unmatch <plan>` succeeds, commit your plan edits (the plan phase's, `status: finalised` and the `(agent)` lines) in commits of their own, in the repo's commit style, never on the default branch or a recorded base: once orchestrate's `## Branch` has run, after Start's included-paths commit when there is one, and before the before-shot step's Record and the first milestone; before `## Final checks`; and once orchestrate's `## Screenshots` step has settled which repos get a pr worker, before the after-shot step's Record. Write decisions made during the before-shot step to the plan after its Restore. Commit and push decisions made after the PR is raised to the PR's branch.
 
 ## Stops
 
@@ -63,13 +63,22 @@ Applies in common.md's workspace mode, and runs each command in a repo as common
 
 Follow orchestrate as if `orchestrate.agentDoesManualChecks` were `true`, whatever it says. The Manual check mode is Defer, whatever `orchestrate.manualChecks` says. Never answer a question that asks for a check's result.
 
+## Roadmap
+
+When the work is a roadmap or a child of one (orchestrate's `## Roadmap`):
+
+- When the roadmap's `roadmap.md` has no `<!-- graft-progress:start -->` line, stop and name `/graft:orchestrate <roadmap>`.
+- When the work is a roadmap rather than a child given directly, answer `### Pick a child`'s pacing question with **Continue automatically**, and its child question with the first runnable child in run order.
+- Run only the Automated checks of the parent's `## End-to-end checks`, and list every Manual one in Report; `## Manual checks` does not apply to them.
+- In `### Every child merged`, close no issues and leave the roadmap's folder in place.
+
 ## PR
 
 Add `ready-state` to the **Arguments** orchestrate passes the pr worker, unless the arguments name a state.
 
 ## Restore the stash
 
-Once orchestrate's post-PR checks and pauses have settled, whether or not a PR was raised, or at a stop when `git status --porcelain` prints nothing, run `git stash apply --index <sha>`. In workspace mode, do this per repo. When it fails for a reason other than a conflict, run `git stash apply <sha>`. Once applied, drop that entry (`git stash list --format='%gd %H'` names it). At a stop with a dirty tree, apply nothing.
+Once orchestrate's post-PR checks and pauses have settled, whether or not a PR was raised (for a roadmap or a child of one, instead once at the end of the run, after the last merge-up pass and any end-to-end checks), or at a stop when `git status --porcelain` prints nothing, run `git stash apply --index <sha>`. In workspace mode, do this per repo. When it fails for a reason other than a conflict, run `git stash apply <sha>`. Once applied, drop that entry (`git stash list --format='%gd %H'` names it). At a stop with a dirty tree, apply nothing.
 
 On a conflict, run `git reset --merge`. When the stash holds untracked files, remove each file `git -C <root> ls-tree -r --name-only <sha>^3` lists that was not present before the apply, and keep the stash.
 

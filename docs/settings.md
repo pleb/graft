@@ -70,6 +70,13 @@ Where `/graft:plan` and `/graft:research` save their files when you run them out
 - `here`: this folder's `.claude/graft/`, working across the repos under it ([Working across repos](../README.md#working-across-repos)). Set it in the folder's `.claude/graft-settings.json`.
 - `never`: stop.
 
+### `roadmap.publish`
+
+Whether `/graft:roadmap` also publishes its plans to GitHub when the command doesn't say.
+
+- `local` (default): plan files only.
+- `github`: also a parent GitHub issue with one sub-issue per child plan, as [`/graft:roadmap`](./commands.md#graftroadmap) describes.
+
 ### `research.steer`
 
 Choosing which leads `/graft:research` follows after each round of agents.
@@ -130,7 +137,7 @@ The state `/graft:pr` opens a new PR in when the command doesn't name one.
 
 ### `pr.mode`
 
-Whether Graft raises PRs and attaches screenshots without being asked.
+Whether Graft raises PRs and attaches screenshots without being asked. `/graft:orchestrate` raises PRs for a roadmap's children whatever this says, unless you say not to.
 
 - `manual` (default): `/graft:orchestrate` and `/graft:execute` raise a PR only when you ask, and `/graft:pr` captures no screenshots, attaching only image files you name.
 - `auto`: `/graft:orchestrate` and `/graft:execute` raise one PR per changed repo, and they and `/graft:pr` attach screenshots when the work changes a UI they can capture. For a UI fix, orchestrate and execute also take before shots when the work starts; other changes, and every direct `/graft:pr`, get after shots only. On a branch that already has a PR, a direct `/graft:pr` captures them only when you ask.

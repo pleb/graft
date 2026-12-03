@@ -10,6 +10,7 @@ Your clone is `~/.my-graft`, the local copy of your private `my-graft` repo that
 
 - [`/graft:research`](#graftresearch): investigate a question before planning
 - [`/graft:plan`](#graftplan): write a plan with you
+- [`/graft:roadmap`](#graftroadmap): plan work too big for one plan as a roadmap of child plans
 - [`/graft:orchestrate`](#graftorchestrate): build a plan with agents, reviewed as it goes
 - [`/graft:execute`](#graftexecute): plan and build in one run
 - [`/graft:yolo`](#graftyolo): plan, build and raise a PR, asking only when unclear
@@ -63,15 +64,39 @@ Works out a plan with you, starting from a one-line topic, a full spec or a rese
 /graft:plan deployment of the static site under /web to an azure static website using bicep
 ```
 
+### /graft:roadmap
+
+```text
+/graft:roadmap [roadmap name | plan path | plan name | research path | research name | topic] [issues] [reviewer model: sonnet | opus (default) | fable] [publish: local (default) | github]
+```
+
+Plans work too big for one plan, working with you as `/graft:plan` does. It never changes code. It writes a parent plan to `.claude/graft/plans/<name>/roadmap.md` and one plan per child beside it, each child able to merge and be tested on its own. The parent lists the children in run order, the contracts they share, and the end-to-end checks to run once every child has merged. Children that change the same repo stack on each other in run order.
+
+Ask it to research first and it runs `/graft:research` before planning. Across repos, run it from the folder that holds them, with [`plan.outsideRepoPlans`](./settings.md#planoutsiderepoplans) set to `here`.
+
+Name a roadmap, or one child as `<roadmap>/<child>`, to revise it. A change to a built child becomes new milestones on the child that owns the code. A new feature, or new work on a merged child, becomes a new child.
+
+With `github` in the arguments, or [`roadmap.publish`](./settings.md#roadmappublish) set to `github`, it also publishes the plans as a parent issue (the first issue you name, or a new one) with one sub-issue per child, linked by blocked-by. A parent issue you name keeps its text, with the roadmap in a marked section at its end. Each publish rewrites the issues from the plan files, so edit the plans, not the issues. Publishing needs `gh` 2.94.0 or later.
+
+```text
+/graft:roadmap align the mobile app with the new web designs #42 github
+```
+
 ### /graft:orchestrate
 
 ```text
 /graft:orchestrate [plan path | plan name | task] [issues] [reviewer model: sonnet | opus (default) | fable]
 ```
 
-Builds a finished plan, or a task list you give it, on a branch (a new feature branch when you start on the default branch). A worker agent implements each milestone and Graft commits it. A reviewer checks the commits as they build up, joined by an adversarial reviewer when a change is risky, and both check every milestone commit before the run ends. Comment and docs editors then tidy the branch, and the repo's tests and other checks run on the result.
+Builds a finished plan, or a task list you give it, on a branch (a new feature branch when you start on the default branch). When the plan records a base branch for a repo, the feature branch starts from that base and saves it, so `/graft:pr` opens the PR against it. A worker agent implements each milestone and Graft commits it. A reviewer checks the commits as they build up, joined by an adversarial reviewer when a change is risky, and both check every milestone commit before the run ends. Comment and docs editors then tidy the branch, and the repo's tests and other checks run on the result.
 
 To get a PR, ask in the arguments, such as `open a pr`. With [`pr.mode`](./settings.md#prmode) set to `auto` you don't need to ask: it raises one for each changed repo, with screenshots when the work changes a UI. Before and after shots of the same screen sit side by side in a table. Say so if you want no PR. When the branch already has a PR, it pushes the new commits or updates the PR, and asks when it can't tell which.
+
+Name a roadmap from [`/graft:roadmap`](#graftroadmap) and it builds the children as stacked PRs: each child's `<roadmap>/<child>` branch starts from the branch of the previous unmerged child that changes the same repo, so no child waits for a merge. A child runs once the children it needs are built (milestones done, checks passed, PRs raised). The roadmap's folder must be ignored by git or outside a repo. A Progress table in `roadmap.md`, and in the parent issue when the roadmap is published, shows each child's state.
+
+At the start it asks how to move between children: ask at each checkpoint, continue automatically, or let the agent choose where to stop. Name one child as `<roadmap>/<child>` to run only that child. A child you stopped part-way carries on from the milestones it already holds. It raises a PR for every child unless you say not to. A fix to code from a lower child is committed on that child's branch, then merged up the stack.
+
+Once every child is built, it offers to run the end-to-end checks on the top of each repo's stack, and its report lists the merge order. Merge the PRs bottom up, each with a merge commit, deleting its branch so GitHub retargets the next PR. Then run `/graft:orchestrate <roadmap>` again. It closes each merged child's issue. Once every child has merged, it runs the end-to-end checks on each repo's base, closes the roadmap's issue, and keeps or removes the roadmap's folder as [`orchestrate.finishedPlan`](./settings.md#orchestratefinishedplan) says.
 
 Run `/clear` between `/graft:plan` and `/graft:orchestrate`, so the build starts with an empty context:
 
@@ -93,7 +118,7 @@ Plans and then orchestrates in one session, with no `/clear` in between. Use it 
 /graft:yolo [plan path | plan name | research path | research name | topic] [issues] [reviewer model: sonnet | opus (default) | fable] [pr guidance]
 ```
 
-Runs `/graft:execute` and makes the calls you would usually make, asking only when the request is unclear. Each decision it makes without asking is recorded in the plan's `## Decisions`. It acts as [`pr.mode`](./settings.md#prmode) `auto` whatever the setting says, so it ends in a pull request, ready for review unless the arguments name a state, with screenshots when it can capture them. Before it starts, it commits uncommitted changes related to the work and stashes the unrelated ones. Once the run's PR work has settled, whether or not it raised a PR, it puts the stash back if it applies cleanly; otherwise its closing summary names the stash it left.
+Runs `/graft:execute` and makes the calls you would usually make, asking only when the request is unclear. Each decision it makes without asking is recorded in the plan's `## Decisions`. It acts as [`pr.mode`](./settings.md#prmode) `auto` whatever the setting says, so it ends in a pull request, ready for review unless the arguments name a state, with screenshots when it can capture them. Before it starts, it commits uncommitted changes related to the work and stashes the unrelated ones. Once the run's PR work has settled, whether or not it raised a PR, it puts the stash back if it applies cleanly; otherwise its closing summary names the stash it left. Given a roadmap, it runs each runnable child in turn without asking how to move between them. It runs only the automated end-to-end checks, and leaves the roadmap's parent issue and the issues it resolves open, and its folder in place.
 
 ## Review and ship
 
@@ -111,7 +136,7 @@ Publishes the current branch's changes against the default branch, uncommitted o
 /graft:pr [guidance] [state: draft (default) | ready-state (pr.state: ready)]
 ```
 
-Pushes the branch and opens a pull request, following the repo's PR template when it has one. A new PR opens in the state the arguments name, else in the state [`pr.state`](./settings.md#prstate) sets (draft by default). When the branch already has a PR, Graft rewrites its title and body instead, and changes its state only when the arguments name one. It stops if the working tree has uncommitted changes. Anything else you write is guidance for the description. With [`pr.mode`](./settings.md#prmode) set to `auto`, it attaches screenshots of the finished branch (never before shots) when the work changes a UI it can capture. Screenshots go under a Screenshots heading, grouped under sub-headings that say what they show. On a branch that already has a PR, it attaches them only when you ask.
+Pushes the branch and opens a pull request, following the repo's PR template when it has one. A new PR targets the base saved on the branch (as `/graft:orchestrate` saves a plan's recorded base), else the default branch. A new PR opens in the state the arguments name, else in the state [`pr.state`](./settings.md#prstate) sets (draft by default). When the branch already has a PR, Graft rewrites its title and body instead, and changes its state only when the arguments name one. It stops if the working tree has uncommitted changes. Anything else you write is guidance for the description. With [`pr.mode`](./settings.md#prmode) set to `auto`, it attaches screenshots of the finished branch (never before shots) when the work changes a UI it can capture. Screenshots go under a Screenshots heading, grouped under sub-headings that say what they show. On a branch that already has a PR, it attaches them only when you ask.
 
 ### /graft:review
 
@@ -149,7 +174,7 @@ Changes your copy of Graft, one mod at a time. Each mod is recorded with its int
 /graft:tune [guidance] [window: 14 days (default) | <n> days]
 ```
 
-Reads your `/graft:plan`, `/graft:orchestrate`, `/graft:execute` and `/graft:yolo` runs from the last 14 days (or the window you give) for corrections you keep making to how Graft works. A correction counts only when it shows up in at least two tasks across at least two sessions. You pick which findings to keep, and each one becomes a mod through `/graft:modify`.
+Reads your `/graft:plan`, `/graft:roadmap`, `/graft:orchestrate`, `/graft:execute` and `/graft:yolo` runs from the last 14 days (or the window you give) for corrections you keep making to how Graft works. A correction counts only when it shows up in at least two tasks across at least two sessions. You pick which findings to keep, and each one becomes a mod through `/graft:modify`.
 
 ## Settings and removal
 

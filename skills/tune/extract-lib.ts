@@ -20,19 +20,26 @@ const MIN_NODE_MAJOR = 24;
 const TEXT_LIMIT = 1500;
 const CONTEXT_LIMIT = 600;
 const INPUT_VALUE_LIMIT = 200;
-const SKILLS = new Set(["/graft:plan", "/graft:orchestrate", "/graft:execute", "/graft:yolo"]);
+const SKILLS = new Set([
+  "/graft:plan",
+  "/graft:roadmap",
+  "/graft:orchestrate",
+  "/graft:execute",
+  "/graft:yolo",
+]);
 export const KINDS = ["answer", "message", "rejection", "interrupt"] as const;
 const FILE_TOOLS = new Set(["Write", "Edit", "MultiEdit", "Read"]);
 const INTERRUPTS = new Set([
   "[Request interrupted by user]",
   "[Request interrupted by user for tool use]",
 ]);
-const PLAN_FILE = /[\\/]\.claude[\\/](?:graft[\\/])?plans[\\/][^\\/]+\.md$/;
+// A roadmap keeps its parent and children in a folder: `plans/<roadmap>/roadmap.md` and `plans/<roadmap>/<child>.md`.
+const PLAN_FILE = /[\\/]\.claude[\\/](?:graft[\\/])?plans[\\/](?:[^\\/]+[\\/])?[^\\/]+\.md$/;
 const PLAN_NAME = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const BASH_PLAN =
-  /(?:\b[A-Za-z]:)?(?:[\w.~@+-]*\/)*\.claude\/(?:graft\/)?plans\/[\w@+-][\w.@+-]*\.md(?![\w.@+-])/g;
+  /(?:\b[A-Za-z]:)?(?:[\w.~@+-]*\/)*\.claude\/(?:graft\/)?plans\/(?:[\w@+-][\w.@+-]*\/)?[\w@+-][\w.@+-]*\.md(?![\w.@+-])/g;
 const POWERSHELL_PLAN =
-  /(?:\b[A-Za-z]:)?(?:[\w.~@+-]*[\\/])*\.claude[\\/](?:graft[\\/])?plans[\\/][\w@+-][\w.@+-]*\.md(?![\w.@+-])/g;
+  /(?:\b[A-Za-z]:)?(?:[\w.~@+-]*[\\/])*\.claude[\\/](?:graft[\\/])?plans[\\/](?:[\w@+-][\w.@+-]*[\\/])?[\w@+-][\w.@+-]*\.md(?![\w.@+-])/g;
 const WINDOWS_PATH = /^(?:[A-Za-z]:[\\/]|\\\\)/;
 // A plan path after any other character is the tail of a word such as `$root/.claude/graft/plans/x.md`.
 const WORD_START = /[\s'"`=:;|&<>(]/;
@@ -409,6 +416,13 @@ export function planFromArgs(
   recorded: Set<string>,
 ): string | null | undefined {
   if (!root) return null;
+  const roadmapFile = (roadmap: string) =>
+    resolveIn(root, `.claude/graft/plans/${roadmap}/roadmap.md`);
+  // A recorded plan in a roadmap's folder shows the roadmap existed, even once it is gone.
+  const recordedIn = (roadmap: string) => {
+    const folder = roadmapFile(roadmap).slice(0, -"roadmap.md".length);
+    return [...recorded].some((path) => path.startsWith(folder));
+  };
   const candidates: { path: string; fallback: boolean }[] = [];
   for (const [index, word] of args.split(/\s+/).entries()) {
     const token = word
@@ -416,19 +430,33 @@ export function planFromArgs(
       .replace(/^@/, "")
       .replace(/[)"'`.,;:!?]+$/, "");
     const first = index === 0;
+    const hasExtension = token.endsWith(".md");
+    const name = token.replace(/\.md$/, "");
+    const [roadmap, child, ...rest] = name.split("/");
+    if (
+      child !== undefined &&
+      rest.length === 0 &&
+      PLAN_NAME.test(roadmap) &&
+      PLAN_NAME.test(child)
+    )
+      candidates.push({
+        path: resolveIn(root, `.claude/graft/plans/${roadmap}/${child}.md`),
+        fallback: first && (!hasExtension || recordedIn(roadmap)),
+      });
     if (token.includes("/") || (WINDOWS_PATH.test(root) && token.includes("\\"))) {
-      if (token.endsWith(".md"))
+      if (hasExtension)
         candidates.push({ path: resolveIn(root, expandHome(token)), fallback: first });
       continue;
     }
-    const name = token.replace(/\.md$/, "");
     if (!PLAN_NAME.test(name)) continue;
+    const inRoadmap = recordedIn(name);
     candidates.push(
       {
         path: resolveIn(root, `.claude/graft/plans/${name}.md`),
-        fallback: first && (name.includes("-") || token.endsWith(".md")),
+        fallback: first && (hasExtension || (!inRoadmap && name.includes("-"))),
       },
       { path: resolveIn(root, `.claude/plans/${name}.md`), fallback: false },
+      { path: roadmapFile(name), fallback: first && inRoadmap && !hasExtension },
     );
   }
   return (
@@ -463,12 +491,18 @@ export function powerShellPlanPaths(command: string, root: string | null): strin
   return commandPlanPaths(command, root, POWERSHELL_PLAN, POWERSHELL_WORD_START);
 }
 
-function addPlanFile(run: Run, path: string | null | undefined, action: string): void {
+function addPlanFile(
+  run: Run,
+  path: string | null | undefined,
+  action: string,
+  first = false,
+): void {
   if (!path) return;
   let entry = run.planFiles.find((plan) => plan.path === path);
   if (!entry) {
     entry = { path, actions: [] };
-    run.planFiles.push(entry);
+    if (first) run.planFiles.unshift(entry);
+    else run.planFiles.push(entry);
   }
   if (!entry.actions.includes(action)) entry.actions.push(action);
 }
@@ -856,12 +890,6 @@ class FileReader {
       agents: [],
       planFiles: [],
     };
-    if (skill === "/graft:orchestrate") {
-      const recorded = new Set(
-        this.runs.flatMap(({ planFiles }) => planFiles.map(({ path }) => path)),
-      );
-      addPlanFile(run, planFromArgs(args, repoRoot(run.cwd), recorded), "argument");
-    }
     this.run = run;
     this.runs.push(run);
   }
@@ -1050,6 +1078,7 @@ export async function buildReport(
 
   const found: { run: Run; bornMs: number }[] = [];
   const entries: CandidateEntry[] = [];
+  const allRuns: Run[] = [];
   let filesRead = 0;
   for (const file of files) {
     const reader = await readFile(file, cutoffMs, stats);
@@ -1058,11 +1087,18 @@ export async function buildReport(
       continue;
     }
     filesRead++;
+    allRuns.push(...reader.runs);
     for (const run of reader.runs) {
       if (Date.parse(String(run.endTime)) < cutoffMs) continue;
       found.push({ run, bornMs: file.bornMs });
     }
     entries.push(...reader.candidates);
+  }
+  // Arguments resolve against every transcript's plan files, since a finished plan may be gone.
+  const recorded = new Set(allRuns.flatMap(({ planFiles }) => planFiles.map(({ path }) => path)));
+  for (const run of allRuns) {
+    if (run.skill === "/graft:orchestrate")
+      addPlanFile(run, planFromArgs(run.args, repoRoot(run.cwd), recorded), "argument", true);
   }
   markCopies(found);
   const runs = found.map(({ run }) => run).sort((a, b) => byTime(a.startTime, b.startTime));
