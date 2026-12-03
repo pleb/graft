@@ -137,7 +137,7 @@ The state `/graft:pr` opens a new PR in when the command doesn't name one.
 
 ### `pr.mode`
 
-Whether Graft raises PRs and attaches screenshots without being asked. `/graft:orchestrate` raises PRs for a roadmap's children whatever this says.
+Whether Graft raises PRs and attaches screenshots without being asked. `/graft:orchestrate` raises PRs for a roadmap's children whatever this says, unless you say not to.
 
 - `manual` (default): `/graft:orchestrate` and `/graft:execute` raise a PR only when you ask, and `/graft:pr` captures no screenshots, attaching only image files you name.
 - `auto`: `/graft:orchestrate` and `/graft:execute` raise one PR per changed repo, and they and `/graft:pr` attach screenshots when the work changes a UI they can capture. For a UI fix, orchestrate and execute also take before shots when the work starts; other changes, and every direct `/graft:pr`, get after shots only. On a branch that already has a PR, a direct `/graft:pr` captures them only when you ask.
