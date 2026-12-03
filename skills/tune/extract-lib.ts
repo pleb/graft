@@ -416,6 +416,13 @@ export function planFromArgs(
   recorded: Set<string>,
 ): string | null | undefined {
   if (!root) return null;
+  const roadmapFile = (roadmap: string) =>
+    resolveIn(root, `.claude/graft/plans/${roadmap}/roadmap.md`);
+  // A recorded plan in a roadmap's folder shows the roadmap existed, even once it is gone.
+  const recordedIn = (roadmap: string) => {
+    const folder = roadmapFile(roadmap).slice(0, -"roadmap.md".length);
+    return [...recorded].some((path) => path.startsWith(folder));
+  };
   const candidates: { path: string; fallback: boolean }[] = [];
   for (const [index, word] of args.split(/\s+/).entries()) {
     const token = word
@@ -423,36 +430,33 @@ export function planFromArgs(
       .replace(/^@/, "")
       .replace(/[)"'`.,;:!?]+$/, "");
     const first = index === 0;
-    const child = token.replace(/\.md$/, "").split("/");
-    if (child.length === 2 && child.every((part) => PLAN_NAME.test(part))) {
-      const folder = resolveIn(root, `.claude/graft/plans/${child[0]}/roadmap.md`).slice(
-        0,
-        -"roadmap.md".length,
-      );
+    const hasExtension = token.endsWith(".md");
+    const name = token.replace(/\.md$/, "");
+    const [roadmap, child, ...rest] = name.split("/");
+    if (
+      child !== undefined &&
+      rest.length === 0 &&
+      PLAN_NAME.test(roadmap) &&
+      PLAN_NAME.test(child)
+    )
       candidates.push({
-        path: resolveIn(root, `.claude/graft/plans/${child[0]}/${child[1]}.md`),
-        fallback:
-          first &&
-          (!token.endsWith(".md") || [...recorded].some((path) => path.startsWith(folder))),
+        path: resolveIn(root, `.claude/graft/plans/${roadmap}/${child}.md`),
+        fallback: first && (!hasExtension || recordedIn(roadmap)),
       });
-    }
     if (token.includes("/") || (WINDOWS_PATH.test(root) && token.includes("\\"))) {
-      if (token.endsWith(".md"))
+      if (hasExtension)
         candidates.push({ path: resolveIn(root, expandHome(token)), fallback: first });
       continue;
     }
-    const name = token.replace(/\.md$/, "");
     if (!PLAN_NAME.test(name)) continue;
-    const roadmap = resolveIn(root, `.claude/graft/plans/${name}/roadmap.md`);
-    const folder = roadmap.slice(0, -"roadmap.md".length);
-    const inRoadmap = [...recorded].some((path) => path.startsWith(folder));
+    const inRoadmap = recordedIn(name);
     candidates.push(
       {
         path: resolveIn(root, `.claude/graft/plans/${name}.md`),
-        fallback: first && (token.endsWith(".md") || (!inRoadmap && name.includes("-"))),
+        fallback: first && (hasExtension || (!inRoadmap && name.includes("-"))),
       },
       { path: resolveIn(root, `.claude/plans/${name}.md`), fallback: false },
-      { path: roadmap, fallback: first && inRoadmap && !token.endsWith(".md") },
+      { path: roadmapFile(name), fallback: first && inRoadmap && !hasExtension },
     );
   }
   return (
@@ -1074,7 +1078,7 @@ export async function buildReport(
 
   const found: { run: Run; bornMs: number }[] = [];
   const entries: CandidateEntry[] = [];
-  const all: Run[] = [];
+  const allRuns: Run[] = [];
   let filesRead = 0;
   for (const file of files) {
     const reader = await readFile(file, cutoffMs, stats);
@@ -1083,7 +1087,7 @@ export async function buildReport(
       continue;
     }
     filesRead++;
-    all.push(...reader.runs);
+    allRuns.push(...reader.runs);
     for (const run of reader.runs) {
       if (Date.parse(String(run.endTime)) < cutoffMs) continue;
       found.push({ run, bornMs: file.bornMs });
@@ -1091,8 +1095,8 @@ export async function buildReport(
     entries.push(...reader.candidates);
   }
   // Arguments resolve against every transcript's plan files, since a finished plan may be gone.
-  const recorded = new Set(all.flatMap(({ planFiles }) => planFiles.map(({ path }) => path)));
-  for (const run of all) {
+  const recorded = new Set(allRuns.flatMap(({ planFiles }) => planFiles.map(({ path }) => path)));
+  for (const run of allRuns) {
     if (run.skill === "/graft:orchestrate")
       addPlanFile(run, planFromArgs(run.args, repoRoot(run.cwd), recorded), "argument", true);
   }

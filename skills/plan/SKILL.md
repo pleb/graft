@@ -76,9 +76,9 @@ Work in rounds. Each round is one `AskUserQuestion` call with up to `plan.questi
 
 Write the plan once the goal is clear, usually after the first round. Update it after every round and every review, and tell the user in a line what changed.
 
-A plan from Find the work is revised in place. For a new topic, write to `<root>/.claude/graft/plans/<name>.md`, where the name says what the plan does in kebab case (for example `add-plan-skill`), with no date prefix. If that file or `<root>/.claude/plans/<name>.md` exists, ask whether to revise it or pick a new name. When `<root>/.claude/graft/plans/<name>/` exists, pick a new name.
+A plan from Find the work is revised in place. For a new topic, write to `<root>/.claude/graft/plans/<name>.md`, where the name says what the plan does in kebab case (for example `add-plan-skill`), with no date prefix. If that file or `<root>/.claude/plans/<name>.md` exists, ask whether to revise it or pick a new name. Never take a name for which `<root>/.claude/graft/plans/<name>/` exists, here or when renaming.
 
-When the plan outgrows its name, rename it to a name that covers what it now is, and tell the user the old and new names. Ask first when either file above exists for the new name, and pick another name when `<root>/.claude/graft/plans/<name>/` exists. Rename with `mv`, never while a review pass is running. A plan given by file path keeps that path.
+When the plan outgrows its name, rename it to a name that covers what it now is, and tell the user the old and new names. Ask first when either file above exists for the new name. Rename with `mv`, never while a review pass is running. A plan given by file path keeps that path.
 
 ```markdown
 ---
@@ -120,7 +120,7 @@ Record every answer from a round, and every answer to a question a review raised
 
 Spend words on decisions, risks and contracts. Give routine changes a line.
 
-`## Repos` is written only in `## Workspace`. Outside it, record such a base as `base: <branch>` in the front matter.
+`## Repos` is written only in `## Workspace`. Outside it, record a base other than the default branch as `base: <branch>` in the front matter.
 
 `## Screenshots` is written only when the user describes how screenshots should be taken (which screens, how to launch, before shots or not, or none), in their terms.
 

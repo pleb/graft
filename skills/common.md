@@ -34,7 +34,7 @@ If GitHub issues are supplied, read them as `## GitHub issue reference handling`
 Take the first that applies:
 
 1. A path to a file with the `Research by Graft.` footer, or to its folder: that research is the work.
-2. A roadmap child: the arguments are `<roadmap>/<child>` (`.md` optional) and `<root>/.claude/graft/plans/<roadmap>/roadmap.md` exists. `<root>/.claude/graft/plans/<roadmap>/<child>.md` is the work. Otherwise, a file path: that plan file is the work.
+2. A roadmap child or a file path: when the arguments are `<roadmap>/<child>` (`.md` optional) and `<root>/.claude/graft/plans/<roadmap>/roadmap.md` exists, `<root>/.claude/graft/plans/<roadmap>/<child>.md` is the work. Otherwise that plan file is the work.
 3. A plan name: the arguments match `<root>/.claude/graft/plans/<name>.md`, else the legacy `<root>/.claude/plans/<name>.md` (`.md` optional), else the roadmap `<root>/.claude/graft/plans/<name>/roadmap.md`. That plan is the work.
 4. A research name: the arguments match `<root>/.claude/graft/research/<name>/report.md`. That research is the work.
 5. A single kebab-case word with no matching plan or research: list the top-level plans in `<root>/.claude/graft/plans/` and `<root>/.claude/plans/` and ask (routine) whether it names one of them or is the work, recommending the word as the work.
