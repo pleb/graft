@@ -53,7 +53,7 @@ A plan on its own builds nothing. Run `/clear` so the build starts with an empty
 
 Orchestrate works on a branch. A worker agent builds each milestone and Graft commits it, and both reviewers check its milestone commits before the run ends.
 
-A roadmap is built one child at a time. `/graft:orchestrate` with the roadmap's name shows each child's status and runs the one you pick once the children it needs have merged. After the last child merges, it runs the roadmap's end-to-end checks.
+A roadmap's children are built as a stack of PRs, each starting from the one before it, so nothing waits for a merge. `/graft:orchestrate` with the roadmap's name runs each child once the children it needs are built, and keeps a progress table as it goes. After the last child merges, it runs the roadmap's end-to-end checks.
 
 Once the branch is done, `/graft:diff` publishes its changes as a private claude.ai artifact you can comment on line by line, and Claude acts on your comments. `/graft:pr` pushes the branch and opens the pull request, or rewrites the title and body of the one it already has. `/graft:review` runs the two reviewers over a PR, or over your branch and its uncommitted changes, and can post the findings you pick to the PR.
 
