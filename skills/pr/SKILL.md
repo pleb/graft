@@ -30,7 +30,7 @@ The arguments are guidance and may set the state anywhere, such as `ready-state`
 
 - Working tree clean, every change committed. If not, stop and say what is uncommitted.
 - Branch is not the default branch (`defaultBranchRef.name` from `gh repo view --json defaultBranchRef,nameWithOwner`, whose `nameWithOwner` is the base repo). Base is the existing PR's `baseRefName` if the branch has one, else the base saved on the branch (`git config branch.<branch>.gh-merge-base`; exit 1 with no output means none), else the default branch.
-- The branch's existing PR is an open PR that `gh pr list --head <branch> --state open --limit 100 --json url,baseRefName,headRepositoryOwner` lists whose `headRepositoryOwner.login` matches, ignoring case, the owner in the `origin` URL (`git remote get-url origin`); with several, ask which. If one exists, do not create another: rewrite its title and body, and in place of Create's two commands push with `git push origin <branch>` and apply them with `gh pr edit <url> --title "<title>" --body-file <file>`. The rest of Create applies either way.
+- The branch's existing PR is an open PR in `gh pr list --head <branch> --state open --limit 100 --json url,baseRefName,headRepositoryOwner` whose `headRepositoryOwner.login` matches, ignoring case, the owner in the `origin` URL (`git remote get-url origin`); with several, ask which. If one exists, do not create another: rewrite its title and body, and in place of Create's two commands push with `git push origin <branch>` and apply them with `gh pr edit <url> --title "<title>" --body-file <file>`. The rest of Create applies either way.
 
 ## Body
 
