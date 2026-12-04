@@ -40,8 +40,8 @@ const scenario: Scenario = {
     {
       type: "tool",
       name: "Bash",
-      args: "gh pr view",
-      result: 'no pull requests found for branch "add-rate-limiting"',
+      args: "gh pr list --head add-rate-limiting --state open --limit 100 --json url,baseRefName,headRepositoryOwner",
+      result: "[]",
     },
     {
       type: "tool",
@@ -65,7 +65,7 @@ const scenario: Scenario = {
     {
       type: "tool",
       name: "Bash",
-      args: `gh pr create --draft --base main --title "${TITLE}" --body "## What ..."`,
+      args: `gh pr create --draft --base main --title "${TITLE}" --body-file <path>`,
       result: "https://github.com/acme/notes-api/pull/18",
     },
     {

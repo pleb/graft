@@ -55,7 +55,7 @@ Orchestrate works on a branch. A worker agent builds each milestone and Graft co
 
 `/graft:orchestrate` with a roadmap's name builds its children as stacked PRs: each child's branch starts from the previous child's branch in the same repo, so no child waits for a merge. It runs a child once the children it needs are built, and tracks each child's state in a progress table. Once every child has merged, running it again runs the roadmap's end-to-end checks.
 
-Once the branch is done, `/graft:diff` publishes its changes as a private claude.ai artifact you can comment on line by line, and Claude acts on your comments. `/graft:pr` pushes the branch and opens the pull request, or rewrites the title and body of the one it already has. `/graft:review` runs the two reviewers over a PR, or over your branch and its uncommitted changes, and can post the findings you pick to the PR.
+Once the branch is done, `/graft:diff` publishes its changes as a private claude.ai artifact you can comment on line by line, and Claude acts on your comments. `/graft:pr` pushes the branch and opens the pull request, or rewrites the title and body of the open one it already has. `/graft:review` runs the two reviewers over a PR, or over your branch and its uncommitted changes, and can post the findings you pick to the PR.
 
 Every command and its arguments are in [docs/commands.md](./docs/commands.md).
 

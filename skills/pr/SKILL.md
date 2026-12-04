@@ -1,6 +1,6 @@
 ---
 name: pr
-description: Raises a PR for the current branch, using the repo's PR template if it has one. Opens in the state pr.state sets, draft by default; ready-state in the arguments matches pr.state at ready. Rewrites the title and body if the branch already has a PR.
+description: Raises a PR for the current branch, using the repo's PR template if it has one. Opens in the state pr.state sets, draft by default; ready-state in the arguments matches pr.state at ready. Rewrites the title and body if the branch already has an open PR.
 argument-hint: "[guidance] [state: draft (default) | ready-state (pr.state: ready)]"
 disable-model-invocation: true
 allowed-tools: Bash(node ${CLAUDE_SKILL_DIR}/../settings.ts *)
@@ -29,8 +29,8 @@ The arguments are guidance and may set the state anywhere, such as `ready-state`
 ## Preconditions
 
 - Working tree clean, every change committed. If not, stop and say what is uncommitted.
-- Branch is not the default branch (`defaultBranchRef.name` from `gh repo view --json defaultBranchRef,nameWithOwner`, whose `nameWithOwner` is the base repo). Base is the existing PR's base (`gh pr view --json baseRefName --jq .baseRefName`) if the branch has one, else the base saved on the branch (`git config branch.<branch>.gh-merge-base`; exit 1 with no output means none), else the default branch.
-- `gh pr view` reports no PR for the branch. If one exists, do not create another: rewrite its title and body and apply them with `gh pr edit`.
+- Branch is not the default branch (`defaultBranchRef.name` from `gh repo view --json defaultBranchRef,nameWithOwner`, whose `nameWithOwner` is the base repo). Base is the existing PR's `baseRefName` if the branch has one, else the base saved on the branch (`git config branch.<branch>.gh-merge-base`; exit 1 with no output means none), else the default branch.
+- The branch's existing PR is an open PR in `gh pr list --head <branch> --state open --limit 100 --json url,baseRefName,headRepositoryOwner` whose `headRepositoryOwner.login` matches, ignoring case, the owner in the `origin` URL (`git remote get-url origin`); with several, ask which. If one exists, do not create another: rewrite its title and body, and in place of Create's two commands push with `git push origin <branch>` and apply them with `gh pr edit <url> --title "<title>" --body-file <file>`. The rest of Create applies either way.
 
 ## Body
 
@@ -106,18 +106,20 @@ Match the repo's style. Read the last 10 commit subjects on the base (`git log -
 
 ## Screenshots
 
-Run this step only for a direct `/graft:pr`: not when a brief marks its Context as orchestrate's, and not when the caller sets `pr.mode` to `manual`. When `pr.mode` is `auto`, run common.md's after-shot step before Create, as a caller with no before state, attach the images it approves, in the layout it reports, as if the arguments asked for screenshots, and follow its **Clean-up** once Create has run. On a branch that already has a PR, run it only when the arguments ask for screenshots.
+Run this step only for a direct `/graft:pr`: not when a brief marks its Context as orchestrate's, and not when the caller sets `pr.mode` to `manual`. When `pr.mode` is `auto`, run common.md's after-shot step before Create, as a caller with no before state, attach the images it approves, in the layout it reports, as if the arguments asked for screenshots, and follow its **Clean-up** once Create has run. On a branch that already has an open PR, run it only when the arguments ask for screenshots.
 
 ## Create
 
 ```bash
 git push -u origin <branch>
-gh pr create --draft --base <base> --title "<title>" --body "<body>"
+gh pr create --draft --base <base> --title "<title>" --body-file <file>
 ```
 
-A new PR opens in the state from the arguments, else in `pr.state`; drop `--draft` for `ready-state` or `ready`. For an existing PR, only an explicit state changes it, after `gh pr edit`: `ready-state` runs `gh pr ready` and `draft` runs `gh pr ready --undo`. With no state, an existing PR keeps its state. Report the PR URL.
+`<file>` holds the body, written to a new file outside the repo; never pass the body with `--body`.
 
-**Screenshots.** When the arguments ask for screenshots, attach each image file with `--attach <path>` on `gh pr create`, or `gh pr edit` for an existing PR (gh 2.99.0+, github.com and GHE Cloud), and reference it as `![<alt>](<path>)` with the same path string, never as HTML `<img>`; gh uploads the file and rewrites the reference to its URL. An upload cannot be undone.
+A new PR opens in the state from the arguments, else in `pr.state`; drop `--draft` for `ready-state` or `ready`. For an existing PR, only an explicit state changes it, after `gh pr edit`: `ready-state` runs `gh pr ready <url>` and `draft` runs `gh pr ready <url> --undo`. With no state, an existing PR keeps its state. Report the PR URL.
+
+**Screenshots.** When the arguments ask for screenshots, attach each image file with `--attach <path>` on `gh pr create`, or `gh pr edit <url>` for an existing PR (gh 2.99.0+, github.com and GHE Cloud), and reference it as `![<alt>](<path>)` with the same path string, never as HTML `<img>`; gh uploads the file and rewrites the reference to its URL. An upload cannot be undone.
 
 Render common.md's **Attach request** layout as a `## Screenshots` block at the very end of the body, below the Graft line. Each group is a `###` sub-heading, its description, then its entries:
 
