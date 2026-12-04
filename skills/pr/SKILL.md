@@ -30,7 +30,7 @@ The arguments are guidance and may set the state anywhere, such as `ready-state`
 
 - Working tree clean, every change committed. If not, stop and say what is uncommitted.
 - Branch is not the default branch (`defaultBranchRef.name` from `gh repo view --json defaultBranchRef,nameWithOwner`, whose `nameWithOwner` is the base repo). Base is the existing PR's `baseRefName` if the branch has one, else the base saved on the branch (`git config branch.<branch>.gh-merge-base`; exit 1 with no output means none), else the default branch.
-- The branch's existing PR is an open PR that `gh pr list --head <branch> --state open --limit 100 --json url,baseRefName,headRepositoryOwner` lists whose `headRepositoryOwner.login` is the owner of the repo `origin` points to; with several, ask which. If one exists, do not create another: rewrite its title and body, push with `git push origin <branch>`, and apply them with `gh pr edit <url>`. With none, Create runs.
+- The branch's existing PR is an open PR that `gh pr list --head <branch> --state open --limit 100 --json url,baseRefName,headRepositoryOwner` lists whose `headRepositoryOwner.login` matches, ignoring case, the owner in the `origin` URL (`git remote get-url origin`); with several, ask which. If one exists, do not create another: rewrite its title and body, and in place of Create's two commands push with `git push origin <branch>` and apply them with `gh pr edit <url>`. The rest of Create applies either way.
 
 ## Body
 
@@ -117,7 +117,7 @@ gh pr create --draft --base <base> --title "<title>" --body "<body>"
 
 A new PR opens in the state from the arguments, else in `pr.state`; drop `--draft` for `ready-state` or `ready`. For an existing PR, only an explicit state changes it, after `gh pr edit`: `ready-state` runs `gh pr ready <url>` and `draft` runs `gh pr ready <url> --undo`. With no state, an existing PR keeps its state. Report the PR URL.
 
-**Screenshots.** When the arguments ask for screenshots, attach each image file with `--attach <path>` on `gh pr create`, or `gh pr edit` for an existing PR (gh 2.99.0+, github.com and GHE Cloud), and reference it as `![<alt>](<path>)` with the same path string, never as HTML `<img>`; gh uploads the file and rewrites the reference to its URL. An upload cannot be undone.
+**Screenshots.** When the arguments ask for screenshots, attach each image file with `--attach <path>` on `gh pr create`, or `gh pr edit <url>` for an existing PR (gh 2.99.0+, github.com and GHE Cloud), and reference it as `![<alt>](<path>)` with the same path string, never as HTML `<img>`; gh uploads the file and rewrites the reference to its URL. An upload cannot be undone.
 
 Render common.md's **Attach request** layout as a `## Screenshots` block at the very end of the body, below the Graft line. Each group is a `###` sub-heading, its description, then its entries:
 
