@@ -30,7 +30,7 @@ The arguments are guidance and may set the state anywhere, such as `ready-state`
 
 - Working tree clean, every change committed. If not, stop and say what is uncommitted.
 - Branch is not the default branch (`defaultBranchRef.name` from `gh repo view --json defaultBranchRef,nameWithOwner`, whose `nameWithOwner` is the base repo). Base is the existing PR's `baseRefName` if the branch has one, else the base saved on the branch (`git config branch.<branch>.gh-merge-base`; exit 1 with no output means none), else the default branch.
-- The branch's existing PR is an open PR that `gh pr list --head <branch> --state open --limit 100 --json url,baseRefName,headRepositoryOwner` lists whose `headRepositoryOwner.login` matches, ignoring case, the owner in the `origin` URL (`git remote get-url origin`); with several, ask which. If one exists, do not create another: rewrite its title and body, and in place of Create's two commands push with `git push origin <branch>` and apply them with `gh pr edit <url>`. The rest of Create applies either way.
+- The branch's existing PR is an open PR that `gh pr list --head <branch> --state open --limit 100 --json url,baseRefName,headRepositoryOwner` lists whose `headRepositoryOwner.login` matches, ignoring case, the owner in the `origin` URL (`git remote get-url origin`); with several, ask which. If one exists, do not create another: rewrite its title and body, and in place of Create's two commands push with `git push origin <branch>` and apply them with `gh pr edit <url> --title "<title>" --body-file <file>`. The rest of Create applies either way.
 
 ## Body
 
@@ -112,8 +112,10 @@ Run this step only for a direct `/graft:pr`: not when a brief marks its Context 
 
 ```bash
 git push -u origin <branch>
-gh pr create --draft --base <base> --title "<title>" --body "<body>"
+gh pr create --draft --base <base> --title "<title>" --body-file <file>
 ```
+
+`<file>` holds the body, written to a new file outside the repo; never pass the body with `--body`.
 
 A new PR opens in the state from the arguments, else in `pr.state`; drop `--draft` for `ready-state` or `ready`. For an existing PR, only an explicit state changes it, after `gh pr edit`: `ready-state` runs `gh pr ready <url>` and `draft` runs `gh pr ready <url> --undo`. With no state, an existing PR keeps its state. Report the PR URL.
 

@@ -65,7 +65,7 @@ const scenario: Scenario = {
     {
       type: "tool",
       name: "Bash",
-      args: `gh pr create --draft --base main --title "${TITLE}" --body "## What ..."`,
+      args: `gh pr create --draft --base main --title "${TITLE}" --body-file <path>`,
       result: "https://github.com/acme/notes-api/pull/18",
     },
     {
