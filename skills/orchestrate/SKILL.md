@@ -258,7 +258,9 @@ A roadmap child (`## Roadmap`) uses its branch, with its parent branch as `### S
 
 Otherwise, on the default branch or the base, create a feature branch with `git switch -c <branch> --no-track <base ref>`; never commit on the base. On any other branch, stay on it, except that with a recorded base, when `git merge-base --is-ancestor <base ref> HEAD` fails, ask whether to **Stay and save the base** (Recommended), **Create a feature branch from the base ref**, or **Stay without saving the base**.
 
-For a branch other than a roadmap child's, with a recorded base, unless the user chose to stay without saving it, when the branch created, switched to or kept has no saved base (`git config branch.<branch>.gh-merge-base` exits 1 with no output), save it with `git config branch.<branch>.gh-merge-base <base>`.
+For a branch other than a roadmap child's, with a recorded base, the saved base conflicts when `git config branch.<branch>.gh-merge-base` or the base of the branch's open PR (looked up as pr's `## Preconditions` does) names another branch. Ask, naming the PR and the change: **Save the recorded base** (Recommended), **Keep the saved base**, or **Stop**. When the question above also applies, ask it alone, naming the conflict; its **Stay and save the base** saves the recorded base. Saving the recorded base also runs `gh pr edit <url> --base <base>` for an open PR. **Keep the saved base** and **Stay without saving the base** leave the saved base and the PR's base as they are. **Stop** ends the run before any work.
+
+For a branch other than a roadmap child's, with a recorded base, unless the user chose to keep the saved base or stay without saving it, when the branch created, switched to or kept has no saved base (`git config branch.<branch>.gh-merge-base` exits 1 with no output) or the user chose to save the recorded base, save it with `git config branch.<branch>.gh-merge-base <base>`.
 
 When there are issues (the plan's `## References` issue lines and those settled in `## Find the work`), save them on the branch.
 
