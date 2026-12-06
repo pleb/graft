@@ -65,7 +65,7 @@ Follow orchestrate as if `orchestrate.agentDoesManualChecks` were `true`, whatev
 
 ## Roadmap
 
-When the work is a roadmap or a child of one (orchestrate's `## Roadmap`):
+When the work is a roadmap or a child of one (`${CLAUDE_SKILL_DIR}/../orchestrate/roadmap.md`):
 
 - When the roadmap's `roadmap.md` has no `<!-- graft-progress:start -->` line, stop and name `/graft:orchestrate <roadmap>`.
 - When the work is a roadmap rather than a child given directly, answer `### Pick a child`'s pacing question with **Continue automatically**, and its child question with the first runnable child in run order.
