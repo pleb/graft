@@ -12,6 +12,10 @@ import type { Event, Scenario } from "./events.ts";
 
 const ROOT = fileURLToPath(new URL("../..", import.meta.url));
 const COMMON = readFileSync(join(ROOT, "skills", "common.md"), "utf8");
+// The shared files whose sections a skill follows by naming their `## Heading`.
+const SHARED = ["common.md", "common-screenshots.md", "common-clone.md"].map((file) =>
+  readFileSync(join(ROOT, "skills", file), "utf8"),
+);
 const CATALOG = readFileSync(join(ROOT, "skills", "settings-catalog.md"), "utf8");
 
 // The skill each scenario depicts.
@@ -41,8 +45,18 @@ const UNTOLD_HANDOFFS: Record<string, string[]> = { orchestrate: ["/graft:pr"] }
 
 const { scenarios } = await loadScenarios(join(ROOT, "site", "sim", "scenarios"));
 
+// A skill's SKILL.md plus each `.md` file it names by a `${CLAUDE_SKILL_DIR}/..` path, other than
+// common.md and other skills' SKILL.md, so the footer and hand-off checks see only the skill's own
+// text.
 function skillText(skill: string): string {
-  return readFileSync(join(ROOT, "skills", skill, "SKILL.md"), "utf8");
+  const dir = join(ROOT, "skills", skill);
+  const text = readFileSync(join(dir, "SKILL.md"), "utf8");
+  const named = [...text.matchAll(/\$\{CLAUDE_SKILL_DIR\}\/(\.\.\/[\w./-]+\.md)/g)]
+    .map((match) => match[1]!)
+    .filter((path) => path !== "../common.md" && !path.endsWith("/SKILL.md"));
+  return [text, ...[...new Set(named)].map((path) => readFileSync(join(dir, path), "utf8"))].join(
+    "\n",
+  );
 }
 
 function followed(skill: string): string[] {
@@ -58,9 +72,9 @@ function skillsText(scenario: Scenario): string {
   return followed(OWNER[scenario.id]!).map(skillText).join("\n");
 }
 
-// common.md's sections whose `## Heading` the given skill text names.
+// The shared files' sections whose `## Heading` the given skill text names.
 function delegatedSections(text: string): string {
-  return COMMON.split(/^(?=## )/m)
+  return SHARED.flatMap((file) => file.split(/^(?=## )/m))
     .filter((section) => {
       const heading = section.split("\n", 1)[0]!;
       return heading.startsWith("## ") && text.includes(`\`${heading}\``);

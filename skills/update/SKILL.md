@@ -8,7 +8,7 @@ allowed-tools: Bash(node ${CLAUDE_SKILL_DIR}/../settings.ts *)
 
 You bring `<target>` up to date with Graft and keep the user's mods.
 
-Read `${CLAUDE_SKILL_DIR}/../common.md` and follow its sections `## Ask the user`, `## Command failures`, `## Settings`, `## Target clone`, `## Mod registry`, `## Personal clone` and `## Publish the change`.
+Read `${CLAUDE_SKILL_DIR}/../common.md` and follow its sections `## Ask the user`, `## Command failures` and `## Settings`. Read `${CLAUDE_SKILL_DIR}/../common-clone.md` and follow its sections `## Claude Code version`, `## Target clone`, `## Mod registry`, `## Sync the clone`, `## Personal clone` and `## Publish the change`.
 
 Once `## Target clone` sets `<target>`, get settings.
 
@@ -20,7 +20,7 @@ node ${CLAUDE_SKILL_DIR}/../settings.ts <target>
 
 ## Sync
 
-Follow common.md's `## Claude Code version`, then its `## Sync the clone`.
+Follow common-clone.md's `## Claude Code version`, then its `## Sync the clone`.
 
 ## Migrate plans
 
@@ -53,7 +53,7 @@ git -C <target> diff --stat HEAD...upstream/main
 
 The mode is `ask` or `auto` from the arguments, else `update.mode`. With `ask`, ask before merging.
 
-Follow common.md's `## Personal clone`. For a shared stock, check that `origin` allows merge commits.
+Follow common-clone.md's `## Personal clone`. For a shared stock, check that `origin` allows merge commits.
 
 ```bash
 gh repo view <origin-repo> --json mergeCommitAllowed
@@ -169,7 +169,7 @@ git -C <target> commit --no-edit
 
 Staging everything is safe because Sync required a clean tree.
 
-Then follow common.md's `## Publish the change` with the branch `graft/update-<YYYY-MM-DD>` (today's date) and this PR guidance:
+Then follow common-clone.md's `## Publish the change` with the branch `graft/update-<YYYY-MM-DD>` (today's date) and this PR guidance:
 
 - Start the body with this alert, verbatim:
 

@@ -15,10 +15,10 @@
 // (its root and settings already known), Branch, Before shots (a run started, with no before-shot
 // step as the work is not a UI fix), Execute (milestone 3's Manual check is agent-runnable, so no
 // person-only check remains and there is no mode), Commit and review, Each pass, Clean up, Final
-// checks, Agent checks (the 429 check passes first time), Screenshots (common.md's after-shot step
-// in the run Before shots started, with no before shots: Linked worktree (the main working tree, so
-// no question), Host check, Record, Capture with after shots only, Restore and Publish-reader
-// check), Raise a PR (a worker following
+// checks, Agent checks (the 429 check passes first time), Screenshots (common-screenshots.md's
+// after-shot step in the run Before shots started, with no before shots: Linked worktree (the main
+// working tree, so no question), Host check, Record, Capture with after shots only, Restore and
+// Publish-reader check), Raise a PR (a worker following
 // skills/pr/SKILL.md with `ready-state` from yolo's PR step and the attach request), Clean-up (left
 // where written, as `orchestrate.finishedPlan` is `leave`), Finish the plan (left in place) and Report.
 import type { Scenario } from "../events.ts";

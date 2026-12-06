@@ -8,7 +8,7 @@ allowed-tools: Bash(node ${CLAUDE_SKILL_DIR}/../settings.ts *)
 
 You are the coordinator. Agents do the work. You order it, write the briefs, judge the results, and commit.
 
-Read `${CLAUDE_SKILL_DIR}/../common.md` and follow its sections `## Ask the user`, `## Reviewer model`, `## Find the work`, `## GitHub issue reference handling`, `## My Graft ignore probe`, `## Workspace`, `## Screenshots` and `## Settings`.
+Read `${CLAUDE_SKILL_DIR}/../common.md` and follow its sections `## Ask the user`, `## Reviewer model`, `## Find the work`, `## GitHub issue reference handling`, `## My Graft ignore probe`, `## Workspace` and `## Settings`.
 
 **Arguments:** $ARGUMENTS
 
@@ -270,7 +270,7 @@ Check the commit style once: read the last 10 commit subjects on the base ref (`
 
 ## Before shots
 
-When `pr.mode` is `auto`, once `## Branch` has run and before the first worker starts, start a run as common.md's **Run state** says, then decide whether to run common.md's before-shot step: the plan's `## Screenshots` section decides where it says; otherwise run it when the work fixes a UI. Run it for the repos you expect the work to change visibly, with the per-repo steps its **Workspace mode** paragraph names. A repo added later gets no before shots. Write to the run's subfolder whether the before-shot step ran.
+When `pr.mode` is `auto`, once `## Branch` has run and before the first worker starts, read `${CLAUDE_SKILL_DIR}/../common-screenshots.md`, start a run as its **Run state** says, then decide whether to run its before-shot step: the plan's `## Screenshots` section decides where it says; otherwise run it when the work fixes a UI. Run it for the repos you expect the work to change visibly, with the per-repo steps its **Workspace mode** paragraph names. A repo added later gets no before shots. Write to the run's subfolder whether the before-shot step ran.
 
 ## Execute
 
@@ -326,7 +326,7 @@ Run this step when `## Execute` sorted any check as agent-runnable. A PR milesto
 
 ## Screenshots
 
-When `pr.mode` is `auto`, settle which repos `## Raise a PR` sends a pr worker for, then run common.md's after-shot step once, covering those repos, with the per-repo steps its **Workspace mode** paragraph names, in the run `current` names. Read from that subfolder whether the before-shot step ran; when it did not, the step has no before shots. Clean up the images when its **Clean-up** says.
+When `pr.mode` is `auto`, settle which repos `## Raise a PR` sends a pr worker for, then run common-screenshots.md's after-shot step once, covering those repos, with the per-repo steps its **Workspace mode** paragraph names, in the run `current` names. Read from that subfolder whether the before-shot step ran; when it did not, the step has no before shots. Clean up the images when its **Clean-up** says.
 
 ## Raise a PR
 
@@ -336,15 +336,15 @@ When the plan or the user asks for a PR, or `pr.mode` is `auto`, raise it after 
 - Give a repo with no GitHub remote (`gh repo view --json url` reports that none of its remotes point to a GitHub host) no PR and a Report line instead of a question. Any other failure of it goes to common.md's `## Command failures`.
 - When no PR was asked for and the branch has an open PR (looked up as pr's `## Preconditions` does), decide whether to only push the new commits with `git push origin <branch>`, leaving the PR's title, body and images as they are, or to send the pr worker as below. Push only when no agent check is still failing and the body names each issue from this run; ask the user when it is unclear. After a push, put the PR in the state the **Arguments** below name, if any, with `gh pr ready <url>` or `gh pr ready <url> --undo`.
 
-Send a `graft:worker` to read `${CLAUDE_SKILL_DIR}/../pr/SKILL.md` and follow it, with its common.md at `${CLAUDE_SKILL_DIR}/../common.md`.
+Send a `graft:worker` to read `${CLAUDE_SKILL_DIR}/../pr/SKILL.md` and follow it, reading `CLAUDE_SKILL_DIR` in that file as `${CLAUDE_SKILL_DIR}/../pr`.
 
-- **Arguments**: the plan's PR request and the user's. The user's wins where they differ. With approved screenshots, add common.md's **Attach request**. On an attach failure, follow common.md's **Attach failure**.
+- **Arguments**: the plan's PR request and the user's. The user's wins where they differ. With approved screenshots, add common-screenshots.md's **Attach request**. On an attach failure, follow common-screenshots.md's **Attach failure**.
 - **Context**: the plan file or the work you were given, the motivation from this conversation, each issue from this run with its Resolves or Related split, the effective `pr.state` as the state to use when no argument names one, and each agent check still failing, for the PR body to flag. The brief marks these as orchestrate's context, not arguments.
 - **Questions**: the worker answers routine questions as common.md's `## Ask the user` describes. Where it would ask the user, it stops and reports the question. Ask the user, then send the worker again.
 
 In pause mode, a PR milestone's Manual checks pause as `### Commit and review` describes once the PR is raised, before `## Finish the plan`. Fix commits are pushed to the PR's branch.
 
-After any fix commit is pushed to the PR's branch, follow common.md's **Stale images**.
+After any fix commit is pushed to the PR's branch, follow common-screenshots.md's **Stale images**.
 
 If no PR is raised, say why in Report.
 
@@ -360,7 +360,7 @@ Run `git -C <plan's directory> ls-files --error-unmatch <plan's absolute path>`.
 
 Follow `orchestrate.finishedPlan`:
 
-- `archive`: move the plan to `~/.my-graft/.claude/graft/plans/<repo>/<plan>.md`, creating the folder. Follow `## My Graft ignore probe`, falling back to `~/.my-graft/.claude/plans/<repo>/<plan>.md`. `<repo>` follows common.md's **Repo name**, with the directory `## Start` found as the root. `<plan>` is the plan's file name without `.md`. When the target exists, use `<plan>-2.md`, `<plan>-3.md` and so on; never overwrite.
+- `archive`: move the plan to `~/.my-graft/.claude/graft/plans/<repo>/<plan>.md`, creating the folder. Follow `## My Graft ignore probe`, falling back to `~/.my-graft/.claude/plans/<repo>/<plan>.md`. `<repo>` follows common.md's `## Repo name`, with the directory `## Start` found as the root. `<plan>` is the plan's file name without `.md`. When the target exists, use `<plan>-2.md`, `<plan>-3.md` and so on; never overwrite.
 - `delete`: delete the plan file.
 - Otherwise, leave the plan in place.
 

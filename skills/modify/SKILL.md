@@ -8,7 +8,7 @@ allowed-tools: Bash(node ~/.my-graft/skills/settings.ts *)
 
 You change the user's Graft clone at `<target>`, one mod at a time.
 
-Read `~/.my-graft/skills/common.md` and follow its sections `## Ask the user`, `## Command failures`, `## Settings`, `## Target clone`, `## Mod registry`, `## Personal clone` and `## Publish the change`.
+Read `~/.my-graft/skills/common.md` and follow its sections `## Ask the user`, `## Command failures` and `## Settings`. Read `~/.my-graft/skills/common-clone.md` and follow its sections `## Claude Code version`, `## Target clone`, `## Mod registry`, `## Sync the clone`, `## Personal clone` and `## Publish the change`.
 
 Once `## Target clone` sets `<target>`, get settings with this command as written, without expanding `~`.
 
@@ -20,7 +20,7 @@ node ~/.my-graft/skills/settings.ts <target>
 
 ## Sync
 
-Follow common.md's `## Claude Code version`, then its `## Sync the clone`, then its `## Personal clone`.
+Follow common-clone.md's `## Claude Code version`, then its `## Sync the clone`, then its `## Personal clone`.
 
 ## Read the registry
 
@@ -85,7 +85,7 @@ git -C <target> add -A
 git -C <target> commit -m "<Change>"
 ```
 
-Then follow common.md's `## Publish the change` with the branch `graft/<Change name in kebab case>` and the registry row as PR guidance.
+Then follow common-clone.md's `## Publish the change` with the branch `graft/<Change name in kebab case>` and the registry row as PR guidance.
 
 A mod is done once `origin` has it, or its PR is raised.
 

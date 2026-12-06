@@ -36,7 +36,7 @@ Show the user the lines after `Wrote`, including any `Warning:` line (a likely t
 
 ## Analyse
 
-Send one `graft:researcher` the candidates file and the clone, with every path absolute (expand `~/.my-graft`): the clone's current `skills/common.md`, `skills/plan/SKILL.md`, `skills/roadmap/SKILL.md`, `skills/orchestrate/SKILL.md`, `skills/execute/SKILL.md`, `skills/yolo/SKILL.md`, `skills/pr/SKILL.md`, `agents/*.md` and, when they exist, `MODS.md` and `INTERSTOCK-MODS.md`. Its brief carries the user's guidance and these rules:
+Send one `graft:researcher` the candidates file and the clone, with every path absolute (expand `~/.my-graft`): the clone's current `skills/common.md`, `skills/common-screenshots.md`, `skills/common-clone.md`, `skills/plan/SKILL.md`, `skills/roadmap/SKILL.md`, `skills/orchestrate/SKILL.md`, `skills/execute/SKILL.md`, `skills/yolo/SKILL.md`, `skills/pr/SKILL.md`, `agents/*.md` and, when they exist, `MODS.md` and `INTERSTOCK-MODS.md`. Its brief carries the user's guidance and these rules:
 
 - **Guidance**: apply the user's guidance first (for example, skip the runs it excludes).
 - **Evidence**: the candidates file is the only evidence. Do not open transcripts.
@@ -48,11 +48,11 @@ Send one `graft:researcher` the candidates file and the clone, with every path a
   - A run with none of those belongs to the task of the plan it reads, when it reads one. When it reads several or none, it is a task of its own.
   - A run with `copyOf` counts as the run it copies.
 - **Recurrence**: keep a correction only when the same correction appears in at least 2 different tasks from at least 2 sessions. Each kept correction is a finding.
-- **Target file**: pick it from each run's agent launches, the correction's time and its `skill` (the skill typed most recently, when not the run's own). The target is `skills/common.md` (rules plan, orchestrate and pr share), `skills/plan/SKILL.md`, `skills/roadmap/SKILL.md`, `skills/orchestrate/SKILL.md`, `skills/execute/SKILL.md`, `skills/yolo/SKILL.md`, `skills/pr/SKILL.md` (the worker that raises a PR follows it) or an `agents/*.md` file. In an execute or yolo run, everything before the first question `skills/orchestrate/SKILL.md` asks or the first `graft:worker` launch, whichever comes first, is plan phase; a run with neither is all plan phase.
-- **Coverage**: read the history of the target file and of `skills/common.md`.
+- **Target file**: pick it from each run's agent launches, the correction's time and its `skill` (the skill typed most recently, when not the run's own). The target is `skills/common.md` (rules plan, orchestrate and pr share), `skills/common-screenshots.md` (screenshot rules orchestrate and pr share), `skills/common-clone.md` (clone rules update and modify share), `skills/plan/SKILL.md`, `skills/roadmap/SKILL.md`, `skills/orchestrate/SKILL.md`, `skills/execute/SKILL.md`, `skills/yolo/SKILL.md`, `skills/pr/SKILL.md` (the worker that raises a PR follows it) or an `agents/*.md` file. In an execute or yolo run, everything before the first question `skills/orchestrate/SKILL.md` asks or the first `graft:worker` launch, whichever comes first, is plan phase; a run with neither is all plan phase.
+- **Coverage**: read the history of the target file and of `skills/common.md`, `skills/common-screenshots.md` and `skills/common-clone.md` (a rule may first appear in the file it moved from).
 
   ```bash
-  git -C <clone> log --first-parent -p --format='%h %cI' -- <target file> skills/common.md
+  git -C <clone> log --first-parent -p --format='%h %cI' -- <target file> skills/common.md skills/common-screenshots.md skills/common-clone.md
   ```
 
   When the target is `skills/common.md`, also log `'skills/*/SKILL.md'`, where its rules lived before.
