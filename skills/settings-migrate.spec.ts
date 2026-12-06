@@ -17,8 +17,8 @@ const SETTINGS = `## Settings
 `;
 
 const ROWS = [
-  "| 1 | `plan.questionsPerRound` | added values | `5` | | |",
-  "| 2 | `pr.gone` | removed | `ask`, `on` | ask | |",
+  "| 1 | `plan.questionsPerRound` | added values | `5` | | Five. |",
+  "| 2 | `pr.gone` | removed | `ask`, `on` | ask | Gone. |",
   "| 2 | `research.artifact` | removed | `false`, `true` | false | |",
 ];
 
@@ -69,7 +69,7 @@ function run(args: string[]) {
 const read = (path: string) => readFileSync(path, "utf8");
 
 describe("settings-migrate.ts", () => {
-  it("gives a notice for added values and no-change for removed keys the file does not set", () => {
+  it("gives a notice for added values and no-change for removed keys the file does not set, with each Note", () => {
     const file = settingsFile({ pr: { state: "ready" } });
     const { status, reports } = run([target(), file]);
 
@@ -81,14 +81,28 @@ describe("settings-migrate.ts", () => {
         currentVersion: 2,
         status: "behind",
         rows: [
-          { version: 1, key: "plan.questionsPerRound", change: "added values", values: ["5"] },
-          { version: 2, key: "pr.gone", change: "removed", outcome: "no-change", behavesAs: "ask" },
+          {
+            version: 1,
+            key: "plan.questionsPerRound",
+            change: "added values",
+            values: ["5"],
+            note: "Five.",
+          },
+          {
+            version: 2,
+            key: "pr.gone",
+            change: "removed",
+            outcome: "no-change",
+            behavesAs: "ask",
+            note: "Gone.",
+          },
           {
             version: 2,
             key: "research.artifact",
             change: "removed",
             outcome: "no-change",
             behavesAs: "false",
+            note: "",
           },
         ],
       },
@@ -105,6 +119,7 @@ describe("settings-migrate.ts", () => {
       change: "removed",
       outcome: "change",
       behavesAs: "ask",
+      note: "Gone.",
       differs: [{ where: "~/work/*", value: "on" }],
     });
   });
@@ -135,11 +150,32 @@ describe("settings-migrate.ts", () => {
       change: "removed",
       outcome: "skipped",
       behavesAs: "ask",
+      note: "Gone.",
     });
     expect(run([dir, "--write", file]).status).toBe(0);
     expect(JSON.parse(read(file))).toEqual({
       graft: { settingsVersion: 2 },
       pr: { gone: "on" },
+    });
+  });
+
+  it("ignores and reports a --drop key that is back in the target's catalog", () => {
+    const readded = "| `pr.gone` | `on` | ask | Re-added by a mod. |\n";
+    const file = settingsFile({ pr: { gone: "on" }, "/a": { overrides: { pr: { gone: "on" } } } });
+    const { status, reports } = run([
+      target(catalog(ROWS, readded)),
+      "--write",
+      "--drop",
+      "pr.gone",
+      file,
+    ]);
+
+    expect(status).toBe(0);
+    expect(reports[0]).toMatchObject({ written: true, ignoredDrops: ["pr.gone"] });
+    expect(JSON.parse(read(file))).toEqual({
+      graft: { settingsVersion: 2 },
+      pr: { gone: "on" },
+      "/a": { overrides: { pr: { gone: "on" } } },
     });
   });
 
@@ -169,7 +205,7 @@ describe("settings-migrate.ts", () => {
   it("reports and skips an unknown Change kind", () => {
     const file = settingsFile({});
     const { status, reports } = run([
-      target(catalog([...ROWS, "| 3 | `pr.state` | renamed | `pr.status` | | |"])),
+      target(catalog([...ROWS, "| 3 | `pr.state` | renamed | `pr.status` | | Renamed. |"])),
       file,
     ]);
 
@@ -180,6 +216,7 @@ describe("settings-migrate.ts", () => {
       key: "pr.state",
       change: "renamed",
       outcome: "unknown",
+      note: "Renamed.",
     });
   });
 

@@ -7,7 +7,7 @@
 import { spawnSync } from "node:child_process";
 import { readFile } from "node:fs/promises";
 import { join, resolve } from "node:path";
-import { parseCatalog } from "./settings-catalog.ts";
+import { cells, parseCatalog } from "./settings-catalog.ts";
 
 const USAGE = "Usage: node catalog-diff.ts survival <target> <pre-merge OID>";
 const UPSTREAM = "upstream/main";
@@ -64,7 +64,7 @@ function rowOf(markdown: string, key: string): string {
   return (
     markdown
       .split(/\r?\n/)
-      .find((line) => line.trim().startsWith(`| \`${key}\``))
+      .find((line) => line.trim().startsWith("|") && cells(line)[0] === `\`${key}\``)
       ?.trim() ?? ""
   );
 }

@@ -218,11 +218,11 @@ The `## Migrations` table in `skills/settings-catalog.md` lists the settings tha
 - `~/.my-graft/graft-settings.json`, when it updates `~/.my-graft`
 - The current repo's `.claude/graft-settings.json` and `.claude/graft-settings.local.json`
 
-For each file, it:
+It:
 
 1. Tells you about each added value
 2. Drops each removed setting whose values change nothing, and tells you
-3. Asks whether to keep each removed setting whose values change what Graft does as a mod; if you say no, it drops the setting and tells you how Graft's behaviour changes
-4. Sets the file's version
+3. Asks once, across the files, whether to keep each removed setting whose values change what Graft does as a mod; if you say no, it drops the setting from every file and tells you how Graft's behaviour changes
+4. Sets each file's version
 
 It commits the migrated files that are inside the clone it updated and that git doesn't ignore: it pushes `~/.my-graft`'s, and adds an interstock's to its update PR. It names each file in another repo for you to commit. It leaves alone a file whose version is newer than your Graft or isn't a whole number of 0 or more. In a clone of `pleb/graft`, it only reports what migrating would do.

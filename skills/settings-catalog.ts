@@ -29,7 +29,7 @@ const TEXT = "text";
 // Must match GRAFT_KEY in settings-lib.ts, where settings files keep `settingsVersion`.
 const RESERVED_SKILL = "graft";
 
-function cells(line: string): string[] {
+export function cells(line: string): string[] {
   return line
     .trim()
     .replace(/^\|/, "")

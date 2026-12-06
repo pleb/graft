@@ -1,6 +1,6 @@
 ## Settings
 
-Code reads this file; skills and agents do not.
+Code reads this file; skills and agents only edit it.
 
 <!-- oxfmt-ignore -->
 | Key | Values | Default | Shown when | What it does |

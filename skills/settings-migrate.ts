@@ -24,13 +24,14 @@ const KEY = /^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/;
 type Setting = { where: string; value: string };
 
 type Row =
-  | { version: number; key: string; change: "added values"; values: string[] }
+  | { version: number; key: string; change: "added values"; values: string[]; note: string }
   | {
       version: number;
       key: string;
       change: "removed";
       outcome: "skipped" | "no-change";
       behavesAs: string;
+      note: string;
     }
   | {
       version: number;
@@ -38,9 +39,10 @@ type Row =
       change: "removed";
       outcome: "change";
       behavesAs: string;
+      note: string;
       differs: Setting[];
     }
-  | { version: number; key: string; change: string; outcome: "unknown" };
+  | { version: number; key: string; change: string; outcome: "unknown"; note: string };
 
 // `current`: at the current version, nothing to do. `behind`: `rows` apply.
 // `newer`, `malformed` and `unreadable` files are left alone.
@@ -52,6 +54,8 @@ type Report = {
   error?: string;
   rows: Row[];
   written?: boolean;
+  // --drop keys back in the target's catalog, which --write leaves in place.
+  ignoredDrops?: string[];
 };
 
 type Json = Record<string, unknown>;
@@ -100,22 +104,22 @@ function storedValues(file: SettingsFile, migration: Migration & { change: "remo
 }
 
 function classify(file: SettingsFile, migration: Migration, catalogKeys: Set<string>): Row {
-  const { version, key } = migration;
+  const { version, key, note } = migration;
   if (migration.change === "unknown") {
-    return { version, key, change: migration.kind, outcome: "unknown" };
+    return { version, key, change: migration.kind, outcome: "unknown", note };
   }
   if (migration.change === "added values") {
-    return { version, key, change: migration.change, values: migration.values };
+    return { version, key, change: migration.change, values: migration.values, note };
   }
-  const { behavesAs } = migration;
+  const { change, behavesAs } = migration;
   if (catalogKeys.has(key)) {
-    return { version, key, change: migration.change, outcome: "skipped", behavesAs };
+    return { version, key, change, outcome: "skipped", behavesAs, note };
   }
   const differs = storedValues(file, migration).filter(({ value }) => value !== behavesAs);
 
   return differs.length === 0
-    ? { version, key, change: migration.change, outcome: "no-change", behavesAs }
-    : { version, key, change: migration.change, outcome: "change", behavesAs, differs };
+    ? { version, key, change, outcome: "no-change", behavesAs, note }
+    : { version, key, change, outcome: "change", behavesAs, note, differs };
 }
 
 function withoutKey(values: unknown, key: string): unknown {
@@ -243,6 +247,8 @@ async function main(): Promise<void> {
         `not written: each changed setting must be back in the catalog or given with --drop: ${unresolved.join(", ")}`,
       );
     }
+    const ignoredDrops = drops.filter((key) => catalogKeys.has(key));
+    const dropped = drops.filter((key) => !catalogKeys.has(key));
     for (const { path, text, result } of found) {
       if (result.status !== "behind") {
         result.written = false;
@@ -253,11 +259,14 @@ async function main(): Promise<void> {
       );
       const next = migrated(
         JSON.parse(text) as Json,
-        [...noChange, ...drops],
+        [...noChange, ...dropped],
         guide.currentVersion,
       );
       await writeFile(path, `${JSON.stringify(next, null, 2)}\n`);
       result.written = true;
+      if (ignoredDrops.length > 0) {
+        result.ignoredDrops = ignoredDrops;
+      }
     }
   }
   console.log(JSON.stringify(reports, null, 2));

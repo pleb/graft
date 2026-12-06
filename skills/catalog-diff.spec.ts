@@ -127,6 +127,29 @@ describe("catalog-diff.ts survival", () => {
     expect(missing).toEqual([{ key: "d.mine", file: CATALOG, row: row("d.mine") }]);
   });
 
+  it("gives the row of a lost key whose row has no padding around its cells", () => {
+    const dir = repo();
+    const unpadded = "|`custom.mode`|`on`|off||Does something.|";
+    const base = commit(dir, { [CATALOG]: catalog(["a.one"]) });
+    const clone = commit(
+      dir,
+      {
+        [CATALOG]: catalog(["a.one"]).replace(
+          `${row("a.one")}\n`,
+          `${row("a.one")}\n${unpadded}\n`,
+        ),
+      },
+      [base],
+    );
+    setUpstream(dir, commit(dir, { [CATALOG]: catalog(["a.one", "e.new"]) }, [base]));
+    setWorkingTree(dir, { [CATALOG]: catalog(["a.one", "e.new"]) });
+
+    const { status, missing } = run(dir, clone);
+
+    expect(status).toBe(0);
+    expect(missing).toEqual([{ key: "custom.mode", file: CATALOG, row: unpadded }]);
+  });
+
   it("prints an empty list when every key survived", () => {
     const dir = repo();
     const base = commit(dir, { [CATALOG]: catalog(["a.one"]) });
