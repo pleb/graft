@@ -38,7 +38,6 @@ function commit(target: string, revision: string): string {
   return ran.stdout.trim();
 }
 
-// The catalog keys at `oid`, and the file and text they were read from.
 function catalogAt(
   target: string,
   oid: string,

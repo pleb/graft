@@ -359,7 +359,6 @@ Note.
 | 3 | \`d.four\` | renamed | \`e.five\` | | |
 `;
 
-// Walks the rows in version order against the catalog; returns each broken rule.
 function migrationErrors(migrations: Migration[], settings: CatalogSetting[]): string[] {
   const errors: string[] = [];
   migrations.forEach((migration, index) => {

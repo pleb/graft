@@ -162,7 +162,6 @@ function parseFile(text: string | undefined): ParsedJson {
 const readCatalog = ($: EngineInterface) =>
   readText($, `${$.plugin.root}/skills/settings-catalog.md`).catch(() => undefined);
 
-// The `graft` entry a new settings file starts with, or none when the migration guide cannot be read.
 async function versionEntry($: EngineInterface): Promise<Json> {
   const markdown = await readCatalog($);
   const guide = markdown === undefined ? undefined : parseMigrations(markdown);

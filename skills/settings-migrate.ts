@@ -75,7 +75,7 @@ async function readText(path: string): Promise<string | undefined> {
   }
 }
 
-// Each value the file sets for `key`, as a string, where it is set; values the row does not allow count as unset.
+// Values the row does not allow count as unset.
 function storedValues(file: SettingsFile, migration: Migration & { change: "removed" }): Setting[] {
   const [skill = "", name = ""] = migration.key.split(".");
   const setting: CatalogSetting = {
@@ -135,7 +135,7 @@ function withoutKey(values: unknown, key: string): unknown {
   return next;
 }
 
-// Deletes `keys` from the defaults and every scope, then sets the version, keeping key order.
+// Keeps the file's key order; a new `graft` entry goes first.
 function migrated(json: Json, keys: string[], version: number): Json {
   let next: Json = { ...json };
   for (const key of keys) {

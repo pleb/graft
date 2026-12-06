@@ -28,7 +28,11 @@ Code reads this file; skills and agents do not.
 
 ## Migrations
 
-Stock adds a row with the next Version in the same change that adds values to a setting (Values: the new values) or removes one (Values: every value it allowed, its default included, or `text`; Behaves as: its old default).
+A stock change that adds values to a setting or removes one adds a row with the next Version.
+
+- Added values: Values lists the new values, and Behaves as is empty.
+- Removed: Values lists every value the setting allowed, its default included, or is `text` for a free-text setting. Behaves as is its old default.
+- Note: what `/graft:update` tells the user about the change.
 
 <!-- oxfmt-ignore -->
 | Version | Key | Change | Values | Behaves as | Note |

@@ -45,9 +45,8 @@ const UNTOLD_HANDOFFS: Record<string, string[]> = { orchestrate: ["/graft:pr"] }
 
 const { scenarios } = await loadScenarios(join(ROOT, "site", "sim", "scenarios"));
 
-// A skill's SKILL.md plus each `.md` file it names by a `${CLAUDE_SKILL_DIR}/..` path, other than
-// common.md and other skills' SKILL.md, so the footer and hand-off checks see only the skill's own
-// text.
+// Leaves out common.md and other skills' SKILL.md so the footer and hand-off checks see only this
+// skill's own text.
 function skillText(skill: string): string {
   const dir = join(ROOT, "skills", skill);
   const text = readFileSync(join(dir, "SKILL.md"), "utf8");

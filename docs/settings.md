@@ -209,8 +209,20 @@ When `/graft:orchestrate` works across repos, it takes `common.reviewerModel` an
 
 ## Settings version
 
-Each settings file records its settings version at the top level as `"graft": { "settingsVersion": 1 }`. A file without it is at version 0. Older Graft versions ignore the `graft` key, and the settings pane hides it, keeps it when saving and adds it to a file it creates. Graft ignores a version that isn't a whole number of 0 or more.
+Each settings file records its settings version at the top level as `"graft": { "settingsVersion": 1 }`. A file without it is at version 0. The settings pane adds it to a file it creates.
 
-The `## Migrations` table in `skills/settings-catalog.md` is the migration guide. Each row gives the version that added values to a setting or removed it; the current settings version is the highest row's version. A removed setting keeps behaving as its old default, so a file that doesn't set it behaves the same.
+The `## Migrations` table in `skills/settings-catalog.md` lists the settings that gained values or were removed, by version. The current settings version is the highest version in the table. A removed setting behaves as its old default.
 
-`/graft:update` migrates your settings files after it merges, and also when Graft is already up to date. It migrates `~/.my-graft/graft-settings.json` when it updates `~/.my-graft`, and the current repo's `.claude/graft-settings.json` and `.claude/graft-settings.local.json`. It tells you about each added value. It drops each removed setting whose values in the file change nothing, and tells you about it. When your values for a removed setting do change what Graft does, it asks whether to keep the setting as a mod; if you say no, it drops the setting and tells you how Graft's behaviour changes. It then sets each file's version, and commits the files inside the clone it updated that git doesn't ignore (pushing `~/.my-graft`'s, or adding them to an interstock's update PR). It never commits a file in another repo; it names it so you can commit it. It leaves alone a file newer than your Graft, which is read as usual. In a clone of `pleb/graft`, it only reports what migrating would do.
+`/graft:update` migrates settings files after it merges, and when Graft is already up to date. It migrates:
+
+- `~/.my-graft/graft-settings.json`, when it updates `~/.my-graft`
+- The current repo's `.claude/graft-settings.json` and `.claude/graft-settings.local.json`
+
+For each file, it:
+
+1. Tells you about each added value
+2. Drops each removed setting whose values change nothing, and tells you
+3. Asks whether to keep each removed setting whose values change what Graft does as a mod; if you say no, it drops the setting and tells you how Graft's behaviour changes
+4. Sets the file's version
+
+It commits the migrated files that are inside the clone it updated and that git doesn't ignore: it pushes `~/.my-graft`'s, and adds an interstock's to its update PR. It names each file in another repo for you to commit. It leaves alone a file whose version is newer than your Graft or isn't a whole number of 0 or more. In a clone of `pleb/graft`, it only reports what migrating would do.

@@ -1,8 +1,7 @@
 // `parseCatalog` reads the `## Settings` table in settings-catalog.md, `parseMigrations` its
-// `## Migrations` table; `parseSettingsPage`
-// reads docs/settings.md and throws on an entry it cannot read. Keep this file
-// free of JSX and Node or claude-code imports: hooks/register.tsx and vitest both
-// load it.
+// `## Migrations` table; `parseSettingsPage` reads docs/settings.md and throws on an entry it
+// cannot read. Keep this file free of JSX and Node or claude-code imports: hooks/register.tsx and
+// vitest both load it.
 
 export type CatalogSetting = {
   key: string;
@@ -27,7 +26,7 @@ const KEY = /^`([A-Za-z0-9_-]+)\.([A-Za-z0-9_-]+)`$/;
 const CONDITION = /^`([A-Za-z0-9_-]+\.[A-Za-z0-9_-]+) = ([^`\s]+)`$/;
 const VALUE = /^`([^`]+)`$/;
 const TEXT = "text";
-// Settings files keep `graft.settingsVersion` under this key, so no setting can use it.
+// Must match GRAFT_KEY in settings-lib.ts, where settings files keep `settingsVersion`.
 const RESERVED_SKILL = "graft";
 
 function cells(line: string): string[] {
@@ -39,7 +38,7 @@ function cells(line: string): string[] {
     .map((cell) => cell.trim());
 }
 
-// The table rows of the `## <heading>` section, header and separator included.
+// Returns the section's table rows, header and separator included, or an error message.
 function sectionTable(lines: string[], heading: string): string[] | string {
   const start = lines.findIndex((line) => line.trim() === `## ${heading}`);
   if (start === -1) {
