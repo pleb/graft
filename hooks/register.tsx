@@ -1,10 +1,11 @@
 import { atom, read, update } from "claude-code";
 import type { Elements, EngineInterface, Register } from "claude-code";
 
-import { parseCatalog } from "../skills/settings-catalog";
+import { parseCatalog, parseMigrations } from "../skills/settings-catalog";
 import type { Catalog, CatalogSetting } from "../skills/settings-catalog";
 import {
   DEFAULT_SOURCE,
+  GRAFT_KEY,
   explainLayers,
   inheritedLayers,
   isSamePath,
@@ -158,10 +159,19 @@ function parseFile(text: string | undefined): ParsedJson {
   };
 }
 
+const readCatalog = ($: EngineInterface) =>
+  readText($, `${$.plugin.root}/skills/settings-catalog.md`).catch(() => undefined);
+
+// The `graft` entry a new settings file starts with, or none when the migration guide cannot be read.
+async function versionEntry($: EngineInterface): Promise<Json> {
+  const markdown = await readCatalog($);
+  const guide = markdown === undefined ? undefined : parseMigrations(markdown);
+
+  return guide?.isParsed ? { [GRAFT_KEY]: { settingsVersion: guide.currentVersion } } : {};
+}
+
 async function load($: EngineInterface): Promise<Loaded> {
-  const markdown = await readText($, `${$.plugin.root}/skills/settings-catalog.md`).catch(
-    () => undefined,
-  );
+  const markdown = await readCatalog($);
   const catalog: Catalog =
     markdown === undefined
       ? { isParsed: false, error: "skills/settings-catalog.md cannot be read" }
@@ -532,10 +542,10 @@ async function saveSetting(
   if (!edited.isEdited) {
     return `${notSaved} in ${FILE}, ${edited.error}. Fix it by hand.`;
   }
-  const next = edited.json;
-  if (JSON.stringify(next) === JSON.stringify(file.json)) {
+  if (JSON.stringify(edited.json) === JSON.stringify(file.json)) {
     return undefined;
   }
+  const next = before === undefined ? { ...(await versionEntry($)), ...edited.json } : edited.json;
   const message = `${target === undefined ? `Clear ${setting.key}` : `Set ${setting.key} to ${target}`}${scope === undefined ? "" : ` for ${scope}`}`;
 
   await $.fs.write(path, `${JSON.stringify(next, null, 2)}\n`);

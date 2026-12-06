@@ -357,6 +357,47 @@ test("a first save to a missing file creates, adds, commits and pushes it", asyn
   await ui.unmount();
 });
 
+const VERSIONED_CATALOG = `${CATALOG}
+## Migrations
+
+| Version | Key | Change | Values | Behaves as | Note |
+| --- | --- | --- | --- | --- | --- |
+| 1 | \`plan.outsideRepoPlans\` | added values | \`always\` | | |
+| 2 | \`orchestrate.gone\` | removed | \`ask\`, \`on\` | ask | |
+`;
+
+test("a file the pane creates starts at the current settings version", async ($, on) => {
+  const w = world(on, undefined, VERSIONED_CATALOG);
+  const ui = await mountOn($, "terminal");
+  await ui.select({ key: "orchestrate.deletePlan", value: "never" });
+  expect(w.files.get(SETTINGS)).toBe(
+    `${JSON.stringify({ graft: { settingsVersion: 2 }, orchestrate: { deletePlan: "never" } }, null, 2)}\n`,
+  );
+  await ui.unmount();
+});
+
+test("graft.settingsVersion is not listed and a save keeps it", async ($, on) => {
+  const w = world(
+    on,
+    '{"plan":{"outsideRepoPlans":"always"},"graft":{"settingsVersion":1}}',
+    VERSIONED_CATALOG,
+  );
+  for (const surface of SURFACES) {
+    const ui = await mountOn($, surface);
+    expect(await ui.find({ type: "Text", text: /settingsVersion/ })).toBeUndefined();
+    expect(await ui.find({ type: "Text", text: /Not in the catalog/ })).toBeUndefined();
+    await ui.unmount();
+  }
+  const ui = await mountOn($, "terminal");
+  await ui.select({ key: "orchestrate.deletePlan", value: "never" });
+  expect(JSON.parse(w.files.get(SETTINGS)!)).toEqual({
+    plan: { outsideRepoPlans: "always" },
+    graft: { settingsVersion: 1 },
+    orchestrate: { deletePlan: "never" },
+  });
+  await ui.unmount();
+});
+
 test("setting then clearing a key keeps the other keys and drops an emptied skill", async ($, on) => {
   const w = world(on, '{"plan":{"outsideRepoPlans":"always"}}');
   const ui = await mountOn($, "desktop");

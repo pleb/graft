@@ -1,4 +1,5 @@
-// `parseCatalog` reads the `## Settings` table in settings-catalog.md; `parseSettingsPage`
+// `parseCatalog` reads the `## Settings` table in settings-catalog.md, `parseMigrations` its
+// `## Migrations` table; `parseSettingsPage`
 // reads docs/settings.md and throws on an entry it cannot read. Keep this file
 // free of JSX and Node or claude-code imports: hooks/register.tsx and vitest both
 // load it.
@@ -26,6 +27,8 @@ const KEY = /^`([A-Za-z0-9_-]+)\.([A-Za-z0-9_-]+)`$/;
 const CONDITION = /^`([A-Za-z0-9_-]+\.[A-Za-z0-9_-]+) = ([^`\s]+)`$/;
 const VALUE = /^`([^`]+)`$/;
 const TEXT = "text";
+// Settings files keep `graft.settingsVersion` under this key, so no setting can use it.
+const RESERVED_SKILL = "graft";
 
 function cells(line: string): string[] {
   return line
@@ -36,17 +39,17 @@ function cells(line: string): string[] {
     .map((cell) => cell.trim());
 }
 
-export function parseCatalog(markdown: string): Catalog {
-  const lines = markdown.split(/\r?\n/);
-  const start = lines.findIndex((line) => line.trim() === "## Settings");
+// The table rows of the `## <heading>` section, header and separator included.
+function sectionTable(lines: string[], heading: string): string[] | string {
+  const start = lines.findIndex((line) => line.trim() === `## ${heading}`);
   if (start === -1) {
-    return { isParsed: false, error: "settings-catalog.md has no `## Settings` section" };
+    return `settings-catalog.md has no \`## ${heading}\` section`;
   }
   const end = lines.findIndex((line, i) => i > start && line.startsWith("## "));
   const section = lines.slice(start + 1, end === -1 ? undefined : end);
   const first = section.findIndex((line) => line.trim().startsWith("|"));
   if (first === -1) {
-    return { isParsed: false, error: "`## Settings` has no table" };
+    return `\`## ${heading}\` has no table`;
   }
   const rows: string[] = [];
   for (const line of section.slice(first)) {
@@ -57,7 +60,19 @@ export function parseCatalog(markdown: string): Catalog {
   }
   const after = section.slice(first + rows.length).find((line) => line.includes("|"));
   if (after !== undefined) {
-    return { isParsed: false, error: `cannot read the row: ${after.trim()}` };
+    return `cannot read the row: ${after.trim()}`;
+  }
+
+  return rows;
+}
+
+const isSeparator = (row: string | undefined) =>
+  row !== undefined && cells(row).every((cell) => /^:?-+:?$/.test(cell));
+
+export function parseCatalog(markdown: string): Catalog {
+  const rows = sectionTable(markdown.split(/\r?\n/), "Settings");
+  if (typeof rows === "string") {
+    return { isParsed: false, error: rows };
   }
   const [header, separator, ...body] = rows;
   const columns = header === undefined ? "" : cells(header).join("|");
@@ -65,7 +80,7 @@ export function parseCatalog(markdown: string): Catalog {
   if (!hasShownWhen && columns !== HEADER.join("|")) {
     return { isParsed: false, error: `the table's columns are not ${HEADER.join(", ")}` };
   }
-  if (separator === undefined || !cells(separator).every((cell) => /^:?-+:?$/.test(cell))) {
+  if (!isSeparator(separator)) {
     return { isParsed: false, error: "the table has no separator row" };
   }
 
@@ -78,6 +93,9 @@ export function parseCatalog(markdown: string): Catalog {
     const conditionMatch = shownWhen ? CONDITION.exec(shownWhen) : undefined;
     if (rest.length > 0 || keyMatch === null || conditionMatch === null) {
       return { isParsed: false, error: `cannot read the row: ${row.trim()}` };
+    }
+    if (keyMatch[1] === RESERVED_SKILL) {
+      return { isParsed: false, error: `the skill ${RESERVED_SKILL} is reserved: ${key}` };
     }
     const isText = values === TEXT;
     const parsedValues = isText ? [] : values.split(", ").map((value) => VALUE.exec(value)?.[1]);
@@ -115,6 +133,96 @@ export function parseCatalog(markdown: string): Catalog {
   }
 
   return { isParsed: true, settings };
+}
+
+export type Migration =
+  | { version: number; key: string; change: "added values"; values: string[]; note: string }
+  | {
+      version: number;
+      key: string;
+      change: "removed";
+      values: string[];
+      isText?: true;
+      behavesAs: string;
+      note: string;
+    }
+  // A Change this version does not know, kept as written so callers can report and skip it.
+  | { version: number; key: string; change: "unknown"; kind: string; note: string };
+
+export type Migrations =
+  | { isParsed: true; migrations: Migration[]; currentVersion: number }
+  | { isParsed: false; error: string };
+
+const MIGRATIONS_HEADER = ["Version", "Key", "Change", "Values", "Behaves as", "Note"];
+const VERSION = /^[1-9][0-9]*$/;
+const ADDED = "added values";
+const REMOVED = "removed";
+
+// The settings version is the highest row's Version, 0 when the table is empty.
+export function parseMigrations(markdown: string): Migrations {
+  const rows = sectionTable(markdown.split(/\r?\n/), "Migrations");
+  if (typeof rows === "string") {
+    return { isParsed: false, error: rows };
+  }
+  const [header, separator, ...body] = rows;
+  if (header === undefined || cells(header).join("|") !== MIGRATIONS_HEADER.join("|")) {
+    return {
+      isParsed: false,
+      error: `the Migrations table's columns are not ${MIGRATIONS_HEADER.join(", ")}`,
+    };
+  }
+  if (!isSeparator(separator)) {
+    return { isParsed: false, error: "the Migrations table has no separator row" };
+  }
+  const migrations: Migration[] = [];
+  let currentVersion = 0;
+  for (const row of body) {
+    const unreadable = { isParsed: false as const, error: `cannot read the row: ${row.trim()}` };
+    const [
+      versionCell = "",
+      key = "",
+      change = "",
+      values = "",
+      behavesAs = "",
+      note = "",
+      ...rest
+    ] = cells(row);
+    if (rest.length > 0 || !VERSION.test(versionCell)) {
+      return unreadable;
+    }
+    const version = Number(versionCell);
+    if (version < currentVersion) {
+      return { isParsed: false, error: `the row is out of version order: ${row.trim()}` };
+    }
+    currentVersion = version;
+    const keyMatch = KEY.exec(key);
+    if (change !== ADDED && change !== REMOVED) {
+      const shownKey = keyMatch === null ? key : `${keyMatch[1]}.${keyMatch[2]}`;
+      migrations.push({ version, key: shownKey, change: "unknown", kind: change, note });
+      continue;
+    }
+    const isText = change === REMOVED && values === TEXT;
+    const parsedValues = isText ? [] : values.split(", ").map((value) => VALUE.exec(value)?.[1]);
+    const hasBehavesAs = change === REMOVED ? behavesAs !== "" : behavesAs === "";
+    if (keyMatch === null || parsedValues.some((value) => value === undefined) || !hasBehavesAs) {
+      return unreadable;
+    }
+    const base = { version, key: `${keyMatch[1]}.${keyMatch[2]}` };
+    migrations.push(
+      change === ADDED
+        ? { ...base, change, values: parsedValues as string[], note }
+        : {
+            ...base,
+            change,
+            values: parsedValues as string[],
+            ...(isText ? { isText: true as const } : {}),
+            behavesAs,
+            note,
+          },
+    );
+  }
+
+  return { isParsed: true, migrations, currentVersion };
 }
 
 function conditionError(settings: CatalogSetting[]): string | undefined {

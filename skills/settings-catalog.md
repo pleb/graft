@@ -25,3 +25,11 @@ Code reads this file; skills and agents do not.
 | `pr.mode` | `auto` | manual | | Whether Graft raises PRs and attaches screenshots without being asked. With `auto`, `/graft:orchestrate` and `/graft:execute` raise one PR per changed repo, and they and `/graft:pr` attach screenshots when the work changes a UI they can capture. `/graft:yolo` always acts as `auto`. |
 | `update.mode` | `auto` | ask | | Whether `/graft:update` asks before merging when the command doesn't name a mode. With `auto`, it merges straight away. |
 | `update.notify` | `daily`, `sha`, `persistent`, `off` | session | | When Graft tells you your clone is behind upstream. `daily` tells you at most once a day, `sha` once per new upstream commit, `persistent` as a status line until you update, and `off` never, with no check. Only the top-level value counts; per-repo and path overrides don't apply. |
+
+## Migrations
+
+Stock adds a row with the next Version in the same change that adds values to a setting (Values: the new values) or removes one (Values: every value it allowed, its default included, or `text`; Behaves as: its old default).
+
+<!-- oxfmt-ignore -->
+| Version | Key | Change | Values | Behaves as | Note |
+| --- | --- | --- | --- | --- | --- |

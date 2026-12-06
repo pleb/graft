@@ -206,3 +206,13 @@ An invalid value is ignored, and the next valid one up the list applies. A file 
 When `/graft:orchestrate` works across repos, it takes `common.reviewerModel` and `pr.state` from each repo and the rest from the folder.
 
 `/graft:yolo` overrides several settings. It answers its own questions, asking only when the request is unclear. It has an agent run the manual checks it can, defers the rest, acts as `pr.mode: auto`, and opens PRs as ready unless you name a state.
+
+## Settings version
+
+Each settings file records its settings version at the top level as `"graft": { "settingsVersion": 1 }`. A file without it is at version 0. Older Graft versions ignore the `graft` key, and the settings pane hides it, keeps it when saving and adds it to a file it creates. Graft ignores a version that isn't a whole number of 0 or more.
+
+The `## Migrations` table in `skills/settings-catalog.md` is the migration guide. Each row gives the version that added values to a setting or removed it; the current settings version is the highest row's version. A removed setting keeps behaving as its old default, so a file that doesn't set it behaves the same. Migrating a file gives a notice for each added value, drops a removed setting whose values change nothing, flags one whose values do, and sets the file's version. A file newer than your Graft is read as usual and left alone. To see what migrating would do:
+
+```bash
+node ~/.my-graft/skills/settings-migrate.ts ~/.my-graft ~/.my-graft/graft-settings.json --project <repo path>
+```
