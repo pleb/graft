@@ -40,7 +40,7 @@ Once execute's `## Start` has found the repo, and before anything else reads the
 
 ## Workspace mode
 
-Applies in common.md's workspace mode, and runs each command in a repo as common.md's `## Workspace` says. This section changes each section it names. After compaction, read this section again.
+Applies in common.md's workspace mode, and runs each command in a repo as common.md's `## Workspace` says. This section changes each section it names.
 
 - **Start**: skip step 2; the plan lives at the root. Run steps 3 and 4 in each repo under the root that exists at Start, and in a repo added later once it is added, before its Branch step. Keep one stash SHA per repo.
 - **Restore the stash**: per repo, applying each repo's stash in that repo.
@@ -96,4 +96,4 @@ In workspace mode, list the stashes and paths per repo.
 
 ## After compaction
 
-When this file's text or execute's is no longer in context, read the missing file again. Execute's `## After compaction` still applies.
+After compaction, Read `${CLAUDE_SKILL_DIR}/SKILL.md` and `${CLAUDE_SKILL_DIR}/../execute/SKILL.md` again. Execute's `## After compaction` still applies.

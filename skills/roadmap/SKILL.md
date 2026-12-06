@@ -60,4 +60,4 @@ Runs when the publish choice is `github`. Plans are never read back from GitHub.
 
 ## After compaction
 
-When this file's text or plan's is no longer in context, read the missing file again.
+After compaction, Read `${CLAUDE_SKILL_DIR}/SKILL.md` and `${CLAUDE_SKILL_DIR}/../plan/SKILL.md` again. Read `${CLAUDE_SKILL_DIR}/../common.md` again, and `${CLAUDE_SKILL_DIR}/../orchestrate/roadmap.md` when this run has read it.
