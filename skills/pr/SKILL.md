@@ -74,12 +74,13 @@ With none left, leave the line out rather than asking or guessing.
 
 **One section, one question.**
 
-| Section | Answers                                                                                                | Never contains                                     |
-| ------- | ------------------------------------------------------------------------------------------------------ | -------------------------------------------------- |
-| What    | What is observably different for a member or caller                                                    | Function, file or component names; how it is built |
-| Why     | The problem that made the change worth doing                                                           | Mechanism                                          |
-| How     | A non-obvious decision the diff cannot explain: a trade-off, a workaround, a rejected obvious approach | A walkthrough of the diff; a restatement of What   |
-| Notes   | Things seen and deliberately left alone; follow-ups                                                    | Anything already in the sections above             |
+<!-- oxfmt-ignore -->
+| Section | Answers | Never contains |
+| --- | --- | --- |
+| What | What is observably different for a member or caller | Function, file or component names; how it is built |
+| Why | The problem that made the change worth doing | Mechanism |
+| How | A non-obvious decision the diff cannot explain: a trade-off, a workaround, a rejected obvious approach | A walkthrough of the diff; a restatement of What |
+| Notes | Things seen and deliberately left alone; follow-ups | Anything already in the sections above |
 
 Litmus for mechanism: a sentence with "by …ing", "so that it can", "because the X uses", or the name of an internal component, function or file belongs in How, and probably does not belong at all.
 

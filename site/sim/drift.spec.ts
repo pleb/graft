@@ -12,6 +12,7 @@ import type { Event, Scenario } from "./events.ts";
 
 const ROOT = fileURLToPath(new URL("../..", import.meta.url));
 const COMMON = readFileSync(join(ROOT, "skills", "common.md"), "utf8");
+const CATALOG = readFileSync(join(ROOT, "skills", "settings-catalog.md"), "utf8");
 
 // The skill each scenario depicts.
 const OWNER: Record<string, string> = {
@@ -165,7 +166,7 @@ describe("scenario drift", () => {
     });
 
     it("declares only settings the catalog lists", () => {
-      const catalog = parseCatalog(COMMON);
+      const catalog = parseCatalog(CATALOG);
       if (!catalog.isParsed) throw new Error(catalog.error);
       const problems: string[] = [];
       for (const [key, value] of Object.entries(scenario.settings)) {

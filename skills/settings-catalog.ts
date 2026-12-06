@@ -1,4 +1,4 @@
-// `parseCatalog` reads the `## Settings` table in common.md; `parseSettingsPage`
+// `parseCatalog` reads the `## Settings` table in settings-catalog.md; `parseSettingsPage`
 // reads docs/settings.md and throws on an entry it cannot read. Keep this file
 // free of JSX and Node or claude-code imports: hooks/register.tsx and vitest both
 // load it.
@@ -40,7 +40,7 @@ export function parseCatalog(markdown: string): Catalog {
   const lines = markdown.split(/\r?\n/);
   const start = lines.findIndex((line) => line.trim() === "## Settings");
   if (start === -1) {
-    return { isParsed: false, error: "common.md has no `## Settings` section" };
+    return { isParsed: false, error: "settings-catalog.md has no `## Settings` section" };
   }
   const end = lines.findIndex((line, i) => i > start && line.startsWith("## "));
   const section = lines.slice(start + 1, end === -1 ? undefined : end);

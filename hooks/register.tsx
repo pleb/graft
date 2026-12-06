@@ -159,11 +159,13 @@ function parseFile(text: string | undefined): ParsedJson {
 }
 
 async function load($: EngineInterface): Promise<Loaded> {
-  const common = await readText($, `${$.plugin.root}/skills/common.md`).catch(() => undefined);
+  const markdown = await readText($, `${$.plugin.root}/skills/settings-catalog.md`).catch(
+    () => undefined,
+  );
   const catalog: Catalog =
-    common === undefined
-      ? { isParsed: false, error: "skills/common.md cannot be read" }
-      : parseCatalog(common);
+    markdown === undefined
+      ? { isParsed: false, error: "skills/settings-catalog.md cannot be read" }
+      : parseCatalog(markdown);
   const home = await homeOf($);
   if (home === undefined) {
     return { catalog, file: { isParsed: false, error: "HOME and USERPROFILE are not set" } };
@@ -223,7 +225,7 @@ function describe({ catalog, file }: Loaded): string[] {
   const { defaults, scopes } = file.file;
   const settings = catalog.isParsed ? catalog.settings : [];
   if (!catalog.isParsed) {
-    lines.push(`The settings catalog in common.md does not parse: ${catalog.error}`);
+    lines.push(`The settings catalog in settings-catalog.md does not parse: ${catalog.error}`);
     if (flatten(defaults).length === 0 && scopes.length === 0) {
       lines.push("No settings are set.");
     }

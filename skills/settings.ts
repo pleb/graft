@@ -73,11 +73,11 @@ async function main(): Promise<void> {
     fail(USAGE);
   }
   const home = homeDirectory();
-  const common = await readText(fileURLToPath(new URL("./common.md", import.meta.url)));
+  const markdown = await readText(fileURLToPath(new URL("./settings-catalog.md", import.meta.url)));
   const catalog =
-    common === undefined
-      ? { isParsed: false as const, error: "common.md cannot be read" }
-      : parseCatalog(common);
+    markdown === undefined
+      ? { isParsed: false as const, error: "settings-catalog.md cannot be read" }
+      : parseCatalog(markdown);
   const isHomeRelative =
     root === "~" ||
     root.startsWith("~/") ||

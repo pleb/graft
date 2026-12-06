@@ -21,8 +21,8 @@ const TWO_ROWS = TABLE.replace(
 );
 
 describe("parseCatalog", () => {
-  it("reads every setting in the real common.md", () => {
-    const markdown = readFileSync(new URL("./common.md", import.meta.url), "utf8");
+  it("reads every setting in the real settings-catalog.md", () => {
+    const markdown = readFileSync(new URL("./settings-catalog.md", import.meta.url), "utf8");
     const catalog = parseCatalog(markdown);
 
     expect(catalog).toMatchObject({ isParsed: true });
@@ -456,20 +456,22 @@ describe("parseSettingsPage", () => {
     expect(() => parseSettingsPage("# Settings\n")).toThrow("no settings");
   });
 
-  it("matches docs/settings.md to common.md", () => {
-    const common = parseCatalog(readFileSync(new URL("./common.md", import.meta.url), "utf8"));
+  it("matches docs/settings.md to settings-catalog.md", () => {
+    const catalog = parseCatalog(
+      readFileSync(new URL("./settings-catalog.md", import.meta.url), "utf8"),
+    );
     const docs = parseSettingsPage(
       readFileSync(new URL("../docs/settings.md", import.meta.url), "utf8"),
     );
 
-    expect(common).toMatchObject({ isParsed: true });
-    if (!common.isParsed) {
+    expect(catalog).toMatchObject({ isParsed: true });
+    if (!catalog.isParsed) {
       return;
     }
     expect(new Set(docs.map(({ key }) => key))).toEqual(
-      new Set(common.settings.map(({ key }) => key)),
+      new Set(catalog.settings.map(({ key }) => key)),
     );
-    for (const expected of common.settings) {
+    for (const expected of catalog.settings) {
       const setting = docs.find(({ key }) => key === expected.key)!;
       expect(setting.defaultValue, expected.key).toBe(expected.defaultValue);
       expect(new Set(setting.values), expected.key).toEqual(new Set(expected.values));

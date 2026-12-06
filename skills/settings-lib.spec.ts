@@ -1160,7 +1160,7 @@ describe("settings.ts", () => {
       copyFileSync(fileURLToPath(new URL(`./${name}`, import.meta.url)), join(dir, name));
     }
     writeFileSync(join(dir, "package.json"), '{"type": "module"}');
-    writeFileSync(join(dir, "common.md"), "# Rules\n");
+    writeFileSync(join(dir, "settings-catalog.md"), "## Settings\n\nNo table.\n");
     const result = run([dir], undefined, { script: join(dir, "settings.ts") });
     expect(result.status).toBe(1);
     expect(result.stderr).toContain("the settings catalog does not parse");
