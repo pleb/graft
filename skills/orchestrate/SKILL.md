@@ -104,7 +104,7 @@ A risky change is one that changes a contract, a schema, stored data, security, 
 - Run the repo's checks (tests, typecheck, lint, build, whichever exist) on the whole branch. When the repo has none, note it in Report.
 - Report or ask (routine) about a check the environment cannot run (no database, credentials or network), recommending report. Never send it to a worker to fix.
 - For every other failure, rerun the failing check at the commit Execute started from, in a temporary `git worktree` set up like the main tree (dependencies installed, same setup), then remove the worktree. The cause predates this run only when that rerun fails the same way (same test, same error). Otherwise, including when the worktree cannot run the check, the cause is the branch's.
-- When the cause predates this run, look for an open PR or a newer commit on the base ref that fixes it. When there is one, ask the user whether to fix it here or rely on it: record the failure and the PR or commit in Report, and go on.
+- When the cause predates this run, look for an open PR or a newer commit on the base ref that fixes it. When there is one, ask the user whether to fix it here or rely on it. To rely on it, record the failure and the PR or commit in Report and go on.
 - Send every failure you do not rely on an upstream fix for to a worker, and commit the fix.
 - When the fix is risky by `### Commit and review`'s test, run a pass as `### Each pass` describes, from the commit before this fix to HEAD, with the failing check as its intent; otherwise check the fix yourself. That pass's fixes get no further pass.
 - Then run the checks again. Ask the user about any fixed failure that still fails.
@@ -116,7 +116,7 @@ Run this step when `## Execute` sorted any check as agent-runnable; a PR milesto
 
 - Send one `graft:worker` with every agent-runnable check and its milestone. Its brief: run each check on the branch as committed and report pass or fail with what it observed; report any check it cannot run as person-only; stop every process it starts; leave the tree as it found it; never commit.
 - Send each failing check, with what the worker observed, to a fix worker, and commit the fix. Run a pass over the fixes as `### Each pass` describes, from the commit before the first fix to HEAD, with the failing checks as its intent. That pass's fixes get no further pass. Then run `## Final checks` and every agent check again.
-- Give each check up to three fix attempts, then ask the user: **Go on** with it failing, or **Stop** (to Report).
+- Give each check up to three fix attempts. When it still fails, ask the user: **Go on** with it failing, or **Stop** (to Report).
 - A check the worker reports as person-only goes to Report as deferred, whatever the mode.
 - Run this step again before pushing or going on after any later fix commit, such as a pause fix or a fix pushed to the PR's branch.
 - Once the PR is raised, push this step's fix commits to the PR's branch. When the checks still failing then differ from those the PR body flags, edit the body to flag exactly those: read it with `gh pr view <url> --json body`, and set it with `gh pr edit <url> --body-file <file>`, `<file>` being a new file outside the repo holding the whole body.
@@ -134,7 +134,7 @@ When the plan or the user asks for a PR, or `pr.mode` is `auto`, raise it after 
 - A repo with no GitHub remote (`gh repo view --json url` reports none of its remotes point to a GitHub host) gets no PR and a Report line, not a question; any other failure of it goes to common.md's `## Command failures`.
 - When no PR was asked for and the branch has an open PR (looked up as pr's `## Preconditions` does), decide whether to send the pr worker as below or only push the new commits with `git push origin <branch>`, leaving the PR's title, body and images as they are. Push only when no agent check is still failing and the body names each issue from this run, asking the user when unclear. After a push, set any state the **Arguments** below name with `gh pr ready <url>` or `gh pr ready <url> --undo`.
 
-Send a `graft:worker` to read `${CLAUDE_SKILL_DIR}/../pr/SKILL.md` and follow it, reading `CLAUDE_SKILL_DIR` in that file as `${CLAUDE_SKILL_DIR}/../pr`.
+Send a `graft:worker` to read `${CLAUDE_SKILL_DIR}/../pr/SKILL.md` and follow it, reading `CLAUDE_SKILL_DIR` in that file as `${CLAUDE_SKILL_DIR}/../pr`. Read `${CLAUDE_SKILL_DIR}/../common-screenshots.md` before following its rules below, if this run has not.
 
 - **Arguments**: the plan's PR request and the user's, the user's winning where they differ, plus common-screenshots.md's **Attach request** with approved screenshots. On an attach failure, follow common-screenshots.md's **Attach failure**.
 - **Context**: the plan file or the work you were given, the motivation from this conversation, each issue from this run with its Resolves or Related split, the effective `pr.state` as the state to use when no argument names one, and each agent check still failing, for the PR body to flag. The brief marks these as orchestrate's context, not arguments.
