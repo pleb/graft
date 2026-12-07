@@ -206,3 +206,23 @@ An invalid value is ignored, and the next valid one up the list applies. A file 
 When `/graft:orchestrate` works across repos, it takes `common.reviewerModel` and `pr.state` from each repo and the rest from the folder.
 
 `/graft:yolo` overrides several settings. It answers its own questions, asking only when the request is unclear. It has an agent run the manual checks it can, defers the rest, acts as `pr.mode: auto`, and opens PRs as ready unless you name a state.
+
+## Settings version
+
+Each settings file records its settings version at the top level as `"graft": { "settingsVersion": 1 }`. A file without it is at version 0. The settings pane adds it to a file it creates.
+
+The `## Migrations` table in `skills/settings-catalog.md` lists the settings that gained values or were removed, by version. The current settings version is the highest version in the table. A removed setting behaves as its old default.
+
+`/graft:update` migrates settings files after it merges, and when Graft is already up to date. It migrates:
+
+- `~/.my-graft/graft-settings.json`, when it updates `~/.my-graft`
+- The current repo's `.claude/graft-settings.json` and `.claude/graft-settings.local.json`
+
+It:
+
+1. Tells you about each added value
+2. Drops each removed setting whose values change nothing, and tells you
+3. Asks once, across the files, whether to keep each removed setting whose values change what Graft does as a mod; if you say no, it drops the setting from every file and tells you how Graft's behaviour changes
+4. Sets each file's version
+
+It commits the migrated files that are inside the clone it updated and that git doesn't ignore: it pushes `~/.my-graft`'s, and adds an interstock's to its update PR. It names each file in another repo for you to commit. It leaves alone a file whose version is newer than your Graft or isn't a whole number of 0 or more. In a clone of `pleb/graft`, it only reports what migrating would do.

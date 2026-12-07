@@ -1,10 +1,11 @@
 import { atom, read, update } from "claude-code";
 import type { Elements, EngineInterface, Register } from "claude-code";
 
-import { parseCatalog } from "../skills/settings-catalog";
+import { parseCatalog, parseMigrations } from "../skills/settings-catalog";
 import type { Catalog, CatalogSetting } from "../skills/settings-catalog";
 import {
   DEFAULT_SOURCE,
+  GRAFT_KEY,
   explainLayers,
   inheritedLayers,
   isSamePath,
@@ -158,12 +159,22 @@ function parseFile(text: string | undefined): ParsedJson {
   };
 }
 
+const readCatalog = ($: EngineInterface) =>
+  readText($, `${$.plugin.root}/skills/settings-catalog.md`).catch(() => undefined);
+
+async function versionEntry($: EngineInterface): Promise<Json> {
+  const markdown = await readCatalog($);
+  const guide = markdown === undefined ? undefined : parseMigrations(markdown);
+
+  return guide?.isParsed ? { [GRAFT_KEY]: { settingsVersion: guide.currentVersion } } : {};
+}
+
 async function load($: EngineInterface): Promise<Loaded> {
-  const common = await readText($, `${$.plugin.root}/skills/common.md`).catch(() => undefined);
+  const markdown = await readCatalog($);
   const catalog: Catalog =
-    common === undefined
-      ? { isParsed: false, error: "skills/common.md cannot be read" }
-      : parseCatalog(common);
+    markdown === undefined
+      ? { isParsed: false, error: "skills/settings-catalog.md cannot be read" }
+      : parseCatalog(markdown);
   const home = await homeOf($);
   if (home === undefined) {
     return { catalog, file: { isParsed: false, error: "HOME and USERPROFILE are not set" } };
@@ -223,7 +234,7 @@ function describe({ catalog, file }: Loaded): string[] {
   const { defaults, scopes } = file.file;
   const settings = catalog.isParsed ? catalog.settings : [];
   if (!catalog.isParsed) {
-    lines.push(`The settings catalog in common.md does not parse: ${catalog.error}`);
+    lines.push(`The settings catalog in settings-catalog.md does not parse: ${catalog.error}`);
     if (flatten(defaults).length === 0 && scopes.length === 0) {
       lines.push("No settings are set.");
     }
@@ -530,10 +541,10 @@ async function saveSetting(
   if (!edited.isEdited) {
     return `${notSaved} in ${FILE}, ${edited.error}. Fix it by hand.`;
   }
-  const next = edited.json;
-  if (JSON.stringify(next) === JSON.stringify(file.json)) {
+  if (JSON.stringify(edited.json) === JSON.stringify(file.json)) {
     return undefined;
   }
+  const next = before === undefined ? { ...(await versionEntry($)), ...edited.json } : edited.json;
   const message = `${target === undefined ? `Clear ${setting.key}` : `Set ${setting.key} to ${target}`}${scope === undefined ? "" : ` for ${scope}`}`;
 
   await $.fs.write(path, `${JSON.stringify(next, null, 2)}\n`);

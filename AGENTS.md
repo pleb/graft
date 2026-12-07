@@ -16,6 +16,8 @@ Name Vitest tests `*.spec.ts`. `*.test.ts` and `*.test.tsx` are for `claude plug
 
 When this clone's `origin` is `pleb/graft` (`git remote get-url origin`), test changes to skills and agents as `CONTRIBUTING.md` describes.
 
+When this clone's `origin` is `pleb/graft`, a change that adds values to a setting or removes one adds a `## Migrations` row in `skills/settings-catalog.md`, as that section describes, in the same change. A removal never changes what stock does by default.
+
 When a change alters what a scenario in `site/sim/scenarios/` shows, update the scenario in the same change and make `npm run test:site` pass. This applies when this clone's `origin` is `pleb/graft`, or is the `owner/repo` that `INTERSTOCK-MODS.md` names and `gh variable get GRAFT_SIMULATOR -R <owner>/<repo>` reads `publish`.
 
 When merging, move settings and commands a clone added to the README:
@@ -24,3 +26,5 @@ When merging, move settings and commands a clone added to the README:
 - If the setting only applies when another is set, the summary's last sentence is ``Applies only when `other.key` is `value`.`` in that wording.
 - A free-text setting has the single bullet ``- Any text (default: `<value>`)``.
 - A command from the README's command list goes in `docs/commands.md` as a `### /graft:name` section under the `##` group it belongs to, with a link to it under the same group in the list at the top.
+
+When merging, a row a clone added to `skills/common.md`'s settings table goes in `skills/settings-catalog.md`.

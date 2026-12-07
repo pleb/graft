@@ -14,9 +14,9 @@ You run execute, making the calls the user would usually make. Read `${CLAUDE_SK
 
 - Plan's clarify step asks only its question restating your reading of the request, and only when the request is unclear. When alternate paths exist, pick the one you would recommend.
 - Execute's **Go** or **Plan more** question is not asked.
-- Answer yourself every other question plan, execute, orchestrate, pr or common.md say to ask, with the option you would recommend, except these fixed answers:
+- Answer yourself every other question plan, execute, orchestrate, pr, common.md or common-screenshots.md say to ask, with the option you would recommend, except these fixed answers:
   - Common.md's legacy plans question: **Leave them**.
-  - Common.md's linked-worktree question: **Capture here anyway**.
+  - Common-screenshots.md's linked-worktree question: **Capture here anyway**.
   - A plan name that already exists for a new topic: pick a new name. Never revise the existing plan.
   - Common.md's `## Find the work` rule 5: the word is the work.
   - A draft plan given as the work with no revision named: answer its open questions and finalise.
@@ -40,7 +40,7 @@ Once execute's `## Start` has found the repo, and before anything else reads the
 
 ## Workspace mode
 
-Applies in common.md's workspace mode, and runs each command in a repo as common.md's `## Workspace` says. This section changes each section it names. After compaction, read this section again.
+Applies in common.md's workspace mode, and runs each command in a repo as common.md's `## Workspace` says. This section changes each section it names.
 
 - **Start**: skip step 2; the plan lives at the root. Run steps 3 and 4 in each repo under the root that exists at Start, and in a repo added later once it is added, before its Branch step. Keep one stash SHA per repo.
 - **Restore the stash**: per repo, applying each repo's stash in that repo.
@@ -65,7 +65,7 @@ Follow orchestrate as if `orchestrate.agentDoesManualChecks` were `true`, whatev
 
 ## Roadmap
 
-When the work is a roadmap or a child of one (orchestrate's `## Roadmap`):
+When the work is a roadmap or a child of one (`${CLAUDE_SKILL_DIR}/../orchestrate/roadmap.md`):
 
 - When the roadmap's `roadmap.md` has no `<!-- graft-progress:start -->` line, stop and name `/graft:orchestrate <roadmap>`.
 - When the work is a roadmap rather than a child given directly, answer `### Pick a child`'s pacing question with **Continue automatically**, and its child question with the first runnable child in run order.
@@ -96,4 +96,4 @@ In workspace mode, list the stashes and paths per repo.
 
 ## After compaction
 
-When this file's text or execute's is no longer in context, read the missing file again. Execute's `## After compaction` still applies.
+After compaction, Read `${CLAUDE_SKILL_DIR}/SKILL.md` and `${CLAUDE_SKILL_DIR}/../execute/SKILL.md` again. Execute's `## After compaction` still applies.

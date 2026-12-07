@@ -123,7 +123,7 @@ describe("parseSettingsFile", () => {
   it("reads today's file as defaults", () => {
     expect(parseSettingsFile('{"plan": {"questionsPerRound": "2"}}')).toEqual({
       isParsed: true,
-      file: { defaults: { plan: { questionsPerRound: "2" } }, scopes: [] },
+      file: { defaults: { plan: { questionsPerRound: "2" } }, scopes: [], version: 0 },
     });
   });
 
@@ -147,6 +147,7 @@ describe("parseSettingsFile", () => {
           { key: "/oss/empty", overrides: {} },
           { key: "/oss/noted", overrides: {} },
         ],
+        version: 0,
       },
     });
   });
@@ -172,8 +173,43 @@ describe("parseSettingsFile", () => {
   it("reads a missing file as no settings", () => {
     expect(parseSettingsFile(undefined)).toEqual({
       isParsed: true,
-      file: { defaults: {}, scopes: [] },
+      file: { defaults: {}, scopes: [], version: 0 },
     });
+  });
+
+  it("reads graft.settingsVersion as the version, not as a skill", () => {
+    expect(
+      parseSettingsFile('{"graft": {"settingsVersion": 3}, "plan": {"questionsPerRound": "2"}}'),
+    ).toEqual({
+      isParsed: true,
+      file: { defaults: { plan: { questionsPerRound: "2" } }, scopes: [], version: 3 },
+    });
+  });
+
+  it("reads a graft entry without settingsVersion as version 0", () => {
+    expect(parseSettingsFile('{"graft": {}}')).toEqual({
+      isParsed: true,
+      file: { defaults: {}, scopes: [], version: 0 },
+    });
+  });
+
+  it.each([
+    ["a negative version", '{"graft": {"settingsVersion": -1}}'],
+    ["a fractional version", '{"graft": {"settingsVersion": 1.5}}'],
+    ["a string version", '{"graft": {"settingsVersion": "1"}}'],
+    ["a non-object graft entry", '{"graft": 1}'],
+  ])("reports %s as an error and reads the rest at version 0", (_, text) => {
+    const parsed = parseSettingsFile(text);
+    expect(parsed).toMatchObject({
+      isParsed: true,
+      file: { defaults: {}, scopes: [], version: 0, versionError: expect.any(String) },
+    });
+  });
+
+  it("refuses graft in a scope's overrides", () => {
+    expect(
+      parseSettingsFile('{"/a": {"overrides": {"graft": {"settingsVersion": 1}}}}'),
+    ).toMatchObject({ isParsed: false, error: expect.stringContaining('"graft"') });
   });
 
   it.each([
@@ -681,6 +717,23 @@ describe("resolveSettings", () => {
     });
   });
 
+  it("ignores the version, and a malformed one, when resolving", async () => {
+    expect(await values({ graft: { settingsVersion: 99 }, pr: { state: "ready" } }, "/r")).toEqual({
+      plan: { questionsPerRound: "3" },
+      pr: { state: "ready" },
+    });
+    expect(
+      await values({ graft: { settingsVersion: "two" }, pr: { state: "ready" } }, "/r"),
+    ).toEqual({ plan: { questionsPerRound: "3" }, pr: { state: "ready" } });
+    const result = await resolveSettings(undefined, CATALOG, "/r", env(), [
+      { source: "shared", text: '{"graft": {"settingsVersion": -1}, "pr": {"state": "ready"}}' },
+    ]);
+    expect(result.isResolved && effectiveValues(result.settings)).toEqual({
+      plan: { questionsPerRound: "3" },
+      pr: { state: "ready" },
+    });
+  });
+
   it("refuses a catalog that does not parse", async () => {
     expect(
       await resolveSettings(undefined, { isParsed: false, error: "bad" }, "/r", env()),
@@ -1160,7 +1213,7 @@ describe("settings.ts", () => {
       copyFileSync(fileURLToPath(new URL(`./${name}`, import.meta.url)), join(dir, name));
     }
     writeFileSync(join(dir, "package.json"), '{"type": "module"}');
-    writeFileSync(join(dir, "common.md"), "# Rules\n");
+    writeFileSync(join(dir, "settings-catalog.md"), "## Settings\n\nNo table.\n");
     const result = run([dir], undefined, { script: join(dir, "settings.ts") });
     expect(result.status).toBe(1);
     expect(result.stderr).toContain("the settings catalog does not parse");

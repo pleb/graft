@@ -34,7 +34,7 @@ You run plan's phase to write a roadmap: a parent plan and one child plan per fe
 - Each child is an ordinary plan with no PR, push or merge-up milestones.
 - Each child records the base of every repo it changes, the default branch included: on its `## Repos` lines in workspace mode, else as `base:` in its front matter. A repo's base is its final merge target, and every child that changes the repo records the same one.
 - Children that change a repo stack in run order, each on its stack parent, which orchestrate finds at run time. Never write a stack parent into a plan.
-- When revising a roadmap with a child built or in review, read `### Status` in `${CLAUDE_SKILL_DIR}/../orchestrate/SKILL.md` for the terms below, then:
+- When revising a roadmap with a child built or in review, read `### Status` in `${CLAUDE_SKILL_DIR}/../orchestrate/roadmap.md` for the terms below, then:
   - A refinement goes to the child that owns the code, as new milestones after its milestones marked ` (done <short sha>)`. A `graft:researcher` finds the owner: the child whose own range holds the commit `git blame` names for the lines. Ask when the lines span several children or no owner shows.
   - A known conflict the change will cause higher up the stack goes in the receiving child's `## Merge notes` section.
   - A refinement that is a new feature becomes a new child at the end of its repo's chain.
@@ -60,4 +60,4 @@ Runs when the publish choice is `github`. Plans are never read back from GitHub.
 
 ## After compaction
 
-When this file's text or plan's is no longer in context, read the missing file again.
+After compaction, Read `${CLAUDE_SKILL_DIR}/SKILL.md` and `${CLAUDE_SKILL_DIR}/../plan/SKILL.md` again. Read `${CLAUDE_SKILL_DIR}/../common.md` again, and `${CLAUDE_SKILL_DIR}/../orchestrate/roadmap.md` when this run has read it.
