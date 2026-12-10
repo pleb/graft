@@ -1,8 +1,10 @@
 // Classifies settings files against the target clone's `## Migrations` table in
 // skills/settings-catalog.md, and with --write applies it. Prints a JSON array, one entry per existing file
 // and one for the --user file, which is at version 0 when missing and which --write then creates.
+// A positional path to ~/.my-graft/graft-settings.json is classified as the user file.
 
 import { readFile, writeFile } from "node:fs/promises";
+import { homedir } from "node:os";
 import { join, resolve } from "node:path";
 import { parseArgs } from "node:util";
 import { parseCatalog, parseMigrations } from "./settings-catalog.ts";
@@ -243,19 +245,23 @@ async function main(): Promise<void> {
   }
   const catalogKeys = new Set(catalog.settings.map(({ key }) => key));
   const { user, project } = parsed.values;
+  const userFile = resolve(homedir(), ".my-graft", "graft-settings.json");
   const paths = [
-    ...(user === undefined ? [] : [user]),
-    ...files,
-    ...(project === undefined ? [] : projectFilePaths(project)),
+    ...(user === undefined ? [] : [{ path: user, isUser: true, isCreated: true }]),
+    ...files.map((path) => ({ path, isUser: resolve(path) === userFile, isCreated: false })),
+    ...(project === undefined ? [] : projectFilePaths(project)).map((path) => ({
+      path,
+      isUser: false,
+      isCreated: false,
+    })),
   ];
-  const found: { path: string; text: string | undefined; result: Report }[] = [];
-  for (const [index, path] of paths.entries()) {
-    const isUser = user !== undefined && index === 0;
+  const found: { path: string; text: string | undefined; isUser: boolean; result: Report }[] = [];
+  for (const { path, isUser, isCreated } of paths) {
     const text = await readText(path);
-    if (text !== undefined || isUser) {
+    if (text !== undefined || isCreated) {
       const { migrations, currentVersion } = guide;
       const result = report(path, text, migrations, currentVersion, catalogKeys, isUser);
-      found.push({ path, text, result });
+      found.push({ path, text, isUser, result });
     }
   }
   const reports = found.map(({ result }) => result);
@@ -273,7 +279,12 @@ async function main(): Promise<void> {
     }
     const ignoredDrops = drops.filter((key) => catalogKeys.has(key));
     const dropped = drops.filter((key) => !catalogKeys.has(key));
-    for (const { path, text, result } of found) {
+    // So a failed write leaves the user file unwritten.
+    const userLast = [
+      ...found.filter(({ isUser }) => !isUser),
+      ...found.filter(({ isUser }) => isUser),
+    ];
+    for (const { path, text, result } of userLast) {
       if (result.status !== "behind") {
         result.written = false;
         continue;

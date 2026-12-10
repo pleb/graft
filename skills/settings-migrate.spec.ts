@@ -1,5 +1,13 @@
 import { spawnSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  realpathSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -59,8 +67,9 @@ function settingsFile(content: object | string): string {
   return path;
 }
 
-function run(args: string[]) {
-  const result = spawnSync(process.execPath, [SCRIPT, ...args], { encoding: "utf8" });
+function run(args: string[], home?: string) {
+  const env = home === undefined ? process.env : { ...process.env, HOME: home, USERPROFILE: home };
+  const result = spawnSync(process.execPath, [SCRIPT, ...args], { encoding: "utf8", env });
   return {
     status: result.status,
     stderr: result.stderr,
@@ -389,6 +398,29 @@ describe("settings-migrate.ts", () => {
       differs: [{ where: "Defaults", value: "flat", isUnset: true }],
     });
     expect(run([dir, "--user", set]).reports[0].rows[3]).toMatchObject({ outcome: "no-change" });
+  });
+
+  it("classifies a positional ~/.my-graft/graft-settings.json as the user file, and skips it when missing", () => {
+    const home = tempDir();
+    const file = join(home, ".my-graft", "graft-settings.json");
+    const dir = target(catalog([...ROWS, FILE_LIST_ROW]));
+
+    expect(run([dir, "--write", file], home).reports).toEqual([]);
+    expect(existsSync(file)).toBe(false);
+
+    mkdirSync(join(home, ".my-graft"));
+    writeFileSync(file, "{}");
+    const { reports } = run(
+      [dir, join(home, ".my-graft", "..", ".my-graft", "graft-settings.json")],
+      home,
+    );
+
+    expect(reports[0].rows[3]).toMatchObject({
+      outcome: "change",
+      differs: [{ where: "Defaults", value: "flat", isUnset: true }],
+    });
+    expect(run([dir, "--write", file], home).status).not.toBe(0);
+    expect(read(file)).toBe("{}");
   });
 
   it("does not report a key a project file leaves unset", () => {
