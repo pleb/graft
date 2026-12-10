@@ -171,9 +171,9 @@ When `/graft:orchestrate` works across repos, it takes `common.reviewerModel` an
 
 ## Settings version
 
-Each settings file records its settings version at the top level as `"graft": { "settingsVersion": 1 }`. A file without it is at version 0, and so is a missing `~/.my-graft/graft-settings.json`. Only `/graft:update` sets it; the settings pane doesn't add it to a file it creates.
+Each settings file records its settings version at the top level as `"graft": { "settingsVersion": 1 }`. A file without it is at version 0, and so is a missing `~/.my-graft/graft-settings.json`. Only `/graft:update` sets it.
 
-The `## Migrations` table in `skills/settings-catalog.md` lists the settings that gained values or were removed, by version. The current settings version is the highest version in the table. A removed setting's row records its old default and the value whose behaviour Graft now has. In `~/.my-graft/graft-settings.json`, a removed setting the file doesn't set counts as its old default.
+The `## Migrations` table in `skills/settings-catalog.md` lists the settings that gained values or were removed, by version. The current settings version is the highest version in the table. In `~/.my-graft/graft-settings.json`, a removed setting the file doesn't set counts as its old default.
 
 While `~/.my-graft/graft-settings.json` is at a lower version than `~/.my-graft`'s catalog, each interactive session starts with a notice to run `/graft:update` outside a Graft checkout, whatever `update.notify` is set to.
 

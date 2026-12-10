@@ -454,7 +454,6 @@ async function checkForUpdate($: EngineInterface) {
   }
 }
 
-// Tells the user once a session when ~/.my-graft's settings file is behind its catalog's settings version.
 async function checkSettingsVersion($: EngineInterface) {
   const clone = await clonePath($);
   const notified = await $.state.get({ plugin: "graft", key: "hasNotifiedSettings" } as const);

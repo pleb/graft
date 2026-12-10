@@ -1,6 +1,8 @@
 # Customise Graft
 
-`/graft:modify` changes your copy of Graft from a description in plain words. Each section below is a change you can make, with a prompt to paste into Claude Code. Edit a prompt to fit before you run it.
+Prompts for common changes to your copy of Graft. Each section says what Graft does now and gives a [`/graft:modify`](./commands.md#graftmodify) prompt that changes it. Edit the prompt to fit, then paste it into Claude Code.
+
+Manual checks are the hands-on checks a plan lists, such as trying a page in a browser.
 
 ## Raise PRs automatically only in yolo
 
@@ -12,7 +14,7 @@ Graft raises a PR at the end of orchestrate and execute unless you say not to.
 
 ## Never run Manual checks
 
-The agent runs every Manual check it can and lists the rest in Report.
+The agent runs every Manual check it can and lists the rest in its report.
 
 ```text
 /graft:modify The agent never runs a plan's Manual checks. It runs only Automated checks, such as tests, and lists every Manual check in Report.
@@ -31,7 +33,7 @@ The agent runs every Manual check it can, including ones you may want to do your
 
 ## Pause for Manual checks
 
-Graft carries on to the next milestone and lists the Manual checks left for you in Report.
+Graft doesn't pause for Manual checks. It lists the ones left for you in its report.
 
 ```text
 /graft:modify After each milestone with Manual checks left for me, pause until I report the result.

@@ -1,5 +1,5 @@
-// Follows skills/execute/SKILL.md: Start (no PR request in the arguments), Plan phase
-// (plan's rounds, then in Finish's place the full pass Review and finalise runs, no Go or Plan more
+// Follows skills/execute/SKILL.md: Start (no PR request in the arguments), Plan phase (plan's
+// rounds, then in Finish's place the full pass Review and finalise runs, no Go or Plan more
 // question as rounds reached the user, finalised, no finalise report or hand-off) and Orchestrate
 // phase.
 // Plan phase follows skills/plan/SKILL.md: Start, Find the work (research found or a new topic),
@@ -10,8 +10,9 @@
 // (its root and settings already known), Branch, Before shots (a run started, with no before-shot
 // step as the work is not a UI fix), Execute (milestone 3's Manual check is agent-runnable, so no
 // person-only check remains), Commit and review, Each pass, Clean up, Final checks, Agent checks
-// (the 429 check passes first time), Screenshots (after shots only, condensed as orchestrate.ts condenses them), Raise a PR (a worker
-// following skills/pr/SKILL.md with the attach request), Finish the plan (left in place) and Report.
+// (the 429 check passes first time), Screenshots (after shots only, condensed as orchestrate.ts
+// condenses them), Raise a PR (a worker following skills/pr/SKILL.md with the attach request),
+// Finish the plan (left in place) and Report.
 import type { Scenario } from "../events.ts";
 
 const PLAN = ".claude/graft/plans/add-rate-limiting.md";

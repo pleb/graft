@@ -2,9 +2,10 @@
 // Branch, Before shots (a run started, with no before-shot step as the work is not a UI fix),
 // Execute (milestone 3's Manual check is agent-runnable, so no person-only check remains), Commit
 // and review (go on past milestones 1 and 2, then one final pass after Clean up), Each pass, Clean
-// up, Final checks, Agent checks (the 429 check passes first time), Screenshots (common-screenshots.md's after-shot step, condensed,
-// with after shots only), Raise a PR (a worker following skills/pr/SKILL.md with the attach request,
-// draft from pr.state), Finish the plan (left in place) and Report.
+// up, Final checks, Agent checks (the 429 check passes first time), Screenshots
+// (common-screenshots.md's after-shot step, condensed, with after shots only), Raise a PR (a worker
+// following skills/pr/SKILL.md with the attach request, draft from pr.state), Finish the plan (left
+// in place) and Report.
 import type { Scenario } from "../events.ts";
 
 const PLAN = ".claude/graft/plans/add-rate-limiting.md";

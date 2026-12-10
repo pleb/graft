@@ -1,7 +1,7 @@
 // Classifies settings files against the target clone's `## Migrations` table in
-// skills/settings-catalog.md, and with --write applies it. Prints a JSON array, one entry per existing file
-// and one for the --user file, which is at version 0 when missing and which --write then creates.
-// A positional path to ~/.my-graft/graft-settings.json is classified as the user file.
+// skills/settings-catalog.md, and with --write applies it. Prints a JSON array with one entry per
+// existing file, plus one for the --user file, which is version 0 when missing and --write creates.
+// A positional path to ~/.my-graft/graft-settings.json counts as the user file.
 
 import { readFile, writeFile } from "node:fs/promises";
 import { homedir } from "node:os";
@@ -279,7 +279,7 @@ async function main(): Promise<void> {
     }
     const ignoredDrops = drops.filter((key) => catalogKeys.has(key));
     const dropped = drops.filter((key) => !catalogKeys.has(key));
-    // So a failed write leaves the user file unwritten.
+    // The user file is written last, so a failed write leaves it unwritten.
     const userLast = [
       ...found.filter(({ isUser }) => !isUser),
       ...found.filter(({ isUser }) => isUser),
