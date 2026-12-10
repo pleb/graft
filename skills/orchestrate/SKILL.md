@@ -14,7 +14,7 @@ Read `${CLAUDE_SKILL_DIR}/../common.md` and follow its sections `## Ask the user
 
 ## Start
 
-The arguments may also ask for a PR, such as `open a pr` or `raise a ready pr that resolves #42`. The whole request, including any guidance for the PR and any issue it names, is for `## Raise a PR`, not the work.
+The arguments may also guide the PR, such as `raise a ready pr that resolves #42`, or say not to raise one. That request, including any issue it names, is for `## Raise a PR`, not the work.
 
 Find the root with `git rev-parse --show-toplevel`, then get settings. When it exits non-zero, follow common.md's `## Workspace`. In workspace mode, Read `${CLAUDE_SKILL_DIR}/../orchestrate/workspace.md` and follow it, and get settings for each repo too (`node ${CLAUDE_SKILL_DIR}/../settings.ts <repo>`): `common.reviewerModel` and `pr.state` come from the repo, the rest from the root.
 
@@ -68,7 +68,7 @@ Check the commit style once: read the last 10 commit subjects on the base ref (`
 
 ## Before shots
 
-When `pr.mode` is `auto`, once `## Branch` has run and before the first worker starts, read `${CLAUDE_SKILL_DIR}/../common-screenshots.md`, start a run as its **Run state** says, then decide whether to run its before-shot step: the plan's `## Screenshots` section decides where it says; otherwise run it when the work fixes a UI. Run it for the repos you expect the work to change visibly, with the per-repo steps its **Workspace mode** paragraph names. A repo added later gets no before shots. Write to the run's subfolder whether the before-shot step ran.
+Once `## Branch` has run and before the first worker starts, read `${CLAUDE_SKILL_DIR}/../common-screenshots.md`, start a run as its **Run state** says, then decide whether to run its before-shot step: the plan's `## Screenshots` section decides where it says; otherwise run it when the work fixes a UI. Run it for the repos you expect the work to change visibly, with the per-repo steps its **Workspace mode** paragraph names. A repo added later gets no before shots. Write to the run's subfolder whether the before-shot step ran.
 
 ## Execute
 
@@ -124,11 +124,11 @@ Run this step when `## Execute` sorted any check as agent-runnable; a PR milesto
 
 ## Screenshots
 
-When `pr.mode` is `auto`, settle which repos `## Raise a PR` sends a pr worker for, then run common-screenshots.md's after-shot step once, covering those repos, with the per-repo steps its **Workspace mode** paragraph names, in the run `current` names. Read from that subfolder whether the before-shot step ran; when it did not, the step has no before shots. Clean up the images when its **Clean-up** says.
+Settle which repos `## Raise a PR` sends a pr worker for, then run common-screenshots.md's after-shot step once, covering those repos, with the per-repo steps its **Workspace mode** paragraph names, in the run `current` names. Read from that subfolder whether the before-shot step ran; when it did not, the step has no before shots. Clean up the images when its **Clean-up** says.
 
 ## Raise a PR
 
-When the plan or the user asks for a PR, or `pr.mode` is `auto`, raise it after Screenshots, not during Execute. In auto mode:
+Raise one PR per changed repo after Screenshots, not during Execute.
 
 - Raise none when the user says not to raise a PR.
 - A repo with no GitHub remote (`gh repo view --json url` reports none of its remotes point to a GitHub host) gets no PR and a Report line, not a question; any other failure of it goes to common.md's `## Command failures`.
@@ -152,7 +152,7 @@ Ask the user when something is ambiguous, needs more than a straightforward deci
 
 ## Finish the plan
 
-Run this step only when the work is a plan file with the Graft footer, not a roadmap or a roadmap child (`## Roadmap`), and every milestone is done, including each PR asked for or that `## Raise a PR` sends a pr worker for in auto mode.
+Run this step only when the work is a plan file with the Graft footer, not a roadmap or a roadmap child (`## Roadmap`), and every milestone is done, including each PR that `## Raise a PR` sends a pr worker for.
 
 Run `git -C <plan's directory> ls-files --error-unmatch <plan's absolute path>`. Go on only when it fails with `did not match any file(s) known to git` and the plan is not in a subfolder of `~/.my-graft/.claude/graft/plans/` or `~/.my-graft/.claude/plans/`.
 

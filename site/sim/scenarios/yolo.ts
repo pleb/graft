@@ -2,8 +2,7 @@
 // question, no Go or Plan more question, and the agent answers every round itself), Start (run
 // start, the ignore probe, a clean tree with nothing to sort), Recording decisions
 // (`(agent <run start>)` lines, no plan commits as the plan is untracked), Manual checks (the agent
-// runs the agent-runnable check, and Defer needs no question), `pr.mode` read as `auto`, PR (a ready
-// PR), Restore the stash (nothing stashed) and Report.
+// runs the agent-runnable check, and Defer needs no question), PR (a ready PR), Restore the stash (nothing stashed) and Report.
 // Execute's part follows skills/execute/SKILL.md: Start (no PR request in the arguments), Plan
 // phase (plan's rounds answered by the agent, then in Finish's place the full pass Review and
 // finalise runs, finalised, no finalise report or hand-off) and Orchestrate phase.
@@ -108,7 +107,6 @@ const scenario: Scenario = {
     "orchestrate.manualChecks": "ask",
     "orchestrate.finishedPlan": "leave",
     "pr.state": "draft",
-    "pr.mode": "manual",
   },
   events: [
     { type: "prompt", text: "/graft:yolo add rate limiting to the notes API" },
@@ -137,7 +135,7 @@ const scenario: Scenario = {
     },
     {
       type: "say",
-      text: `Run started ${RUN}. .claude/graft/ is ignored and the tree is clean, so nothing to include or stash. No PR request in the arguments; yolo reads pr.mode as auto, so it raises a ready PR anyway.`,
+      text: `Run started ${RUN}. .claude/graft/ is ignored and the tree is clean, so nothing to include or stash. No PR guidance in the arguments, so the PR it raises opens as ready.`,
     },
     { type: "chapter", id: "yolo-plan", title: "Plan phase" },
     {
@@ -145,7 +143,7 @@ const scenario: Scenario = {
       name: "Bash",
       args: "node ${CLAUDE_SKILL_DIR}/../settings.ts /home/acme/notes-api",
       result:
-        "Defaults: reviewer model opus, 3 questions per round, manual checks ask, pr.state draft, pr.mode manual",
+        "Defaults: reviewer model opus, 3 questions per round, manual checks ask, pr.state draft",
     },
     {
       type: "tool",

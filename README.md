@@ -31,7 +31,7 @@ On another machine, or after `/graft:uninstall`, run the same line. It clones yo
 
 ## Using it
 
-![Graft's flow: /graft:roadmap, /graft:research, /graft:plan and /graft:execute are where you begin. /graft:roadmap works with you and plan's agents to write a roadmap with its child plans. It runs plan's phase and can run research's, shown with a dotted arrow for optional. /graft:research works with you, a researcher, an experimenter and an adversarial reviewer to write a research report, which /graft:plan takes as context. /graft:plan works with you, a researcher and two reviewers to write a plan file. /graft:orchestrate has a worker implement each milestone and commits it, with two reviewers alongside, then comment-editor and docs-editor clean up, leaving commits on a branch. /graft:execute runs plan and then orchestrate in one session with you deciding. /graft:yolo runs the same with the agent deciding, ending in a ready PR with screenshots. /graft:diff publishes a claude.ai artifact for you to review the changes and comment on, then Claude acts on your feedback. /graft:pr pushes the branch and opens a PR.](./docs/assets/flow.svg)
+![Graft's flow: /graft:roadmap, /graft:research, /graft:plan and /graft:execute are where you begin. /graft:roadmap works with you and plan's agents to write a roadmap with its child plans. It runs plan's phase and can run research's, shown with a dotted arrow for optional. /graft:research works with you, a researcher, an experimenter and an adversarial reviewer to write a research report, which /graft:plan takes as context. /graft:plan works with you, a researcher and two reviewers to write a plan file. /graft:orchestrate has a worker implement each milestone and commits it, with two reviewers alongside, then comment-editor and docs-editor clean up, leaving commits on a branch, and it raises a PR through /graft:pr, which pushes the branch and opens a PR with screenshots. /graft:execute runs plan and then orchestrate in one session with you deciding, ending in a PR with screenshots. /graft:yolo runs the same with the agent deciding, ending in a ready PR with screenshots. /graft:diff publishes a claude.ai artifact for you to review the changes and comment on, then Claude acts on your feedback.](./docs/assets/flow.svg)
 
 Start from what you know:
 
@@ -40,7 +40,7 @@ Start from what you know:
 | `/graft:research` | You need facts before deciding                           | A report to plan from                           |
 | `/graft:roadmap`  | The work is too big for one plan                         | A roadmap of plans that each merge on their own |
 | `/graft:plan`     | You know what you want built                             | A plan file                                     |
-| `/graft:execute`  | The job is small enough to plan and build in one session | Commits on a branch                             |
+| `/graft:execute`  | The job is small enough to plan and build in one session | A pull request                                  |
 | `/graft:yolo`     | You want Graft to decide for you                         | A pull request ready for review                 |
 
 A plan on its own builds nothing. Run `/clear` so the build starts with an empty context, then `/graft:orchestrate` with the plan's name:
@@ -51,7 +51,7 @@ A plan on its own builds nothing. Run `/clear` so the build starts with an empty
 /graft:orchestrate deploy-static-site-to-azure
 ```
 
-Orchestrate works on a branch. A worker agent builds each milestone and Graft commits it, and both reviewers check its milestone commits before the run ends.
+Orchestrate works on a branch. A worker agent builds each milestone and Graft commits it, and both reviewers check its milestone commits before the run ends. It ends in a pull request, with screenshots when the work changes a UI it can capture, unless you say not to raise one.
 
 `/graft:orchestrate` with a roadmap's name builds its children as stacked PRs: each child's branch starts from the previous child's branch in the same repo, so no child waits for a merge. It runs a child once the children it needs are built, and tracks each child's state in a progress table. Once every child has merged, running it again runs the roadmap's end-to-end checks.
 
@@ -83,7 +83,7 @@ Research, plan, roadmap, execute, orchestrate and yolo can also run from a folde
 
 When the work needs a repo that isn't in the folder yet, Graft adds it with the command the folder's `CLAUDE.md` (or a parent's) gives, and asks if there isn't one. A brand new repo needs a command that creates it with at least one commit and an `origin` to push to.
 
-The plan's `## Repos` section lists each repo the work changes. Ask orchestrate for a PR and it raises one per changed repo, linked to each other.
+The plan's `## Repos` section lists each repo the work changes. Orchestrate raises a PR for each changed repo, linked to each other.
 
 ## Interstocks
 

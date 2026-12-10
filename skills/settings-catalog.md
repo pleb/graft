@@ -22,7 +22,6 @@ Code reads this file; skills and agents only edit it.
 | `diff.comments` | `auto` | batch | | How `/graft:diff` handles your comments when the command doesn't name a mode. With `auto`, it applies each comment as it arrives and republishes. |
 | `diff.fileList` | `tree` | flat | | The file list layout a new `/graft:diff` page starts in, until the viewer picks one. |
 | `pr.state` | `ready` | draft | | The state `/graft:pr` opens a new PR in when the command doesn't name one. |
-| `pr.mode` | `auto` | manual | | Whether Graft raises PRs and attaches screenshots without being asked. With `auto`, `/graft:orchestrate` and `/graft:execute` raise one PR per changed repo, and they and `/graft:pr` attach screenshots when the work changes a UI they can capture. `/graft:yolo` always acts as `auto`. |
 | `update.mode` | `auto` | ask | | Whether `/graft:update` asks before merging when the command doesn't name a mode. With `auto`, it merges straight away. |
 | `update.notify` | `daily`, `sha`, `persistent`, `off` | session | | When Graft tells you your clone is behind upstream. `daily` tells you at most once a day, `sha` once per new upstream commit, `persistent` as a status line until you update, and `off` never, with no check. Only the top-level value counts; per-repo and path overrides don't apply. |
 
@@ -37,3 +36,4 @@ A stock change that adds values to a setting or removes one adds a row with the 
 <!-- oxfmt-ignore -->
 | Version | Key | Change | Values | Default | Behaves as | Note |
 | --- | --- | --- | --- | --- | --- | --- |
+| 1 | `pr.mode` | removed | `auto`, `manual` | manual | auto | `/graft:orchestrate` and `/graft:execute` now raise one PR per changed repo unless you tell them not to, and they and `/graft:pr` attach screenshots when the work changes a UI they can capture. |

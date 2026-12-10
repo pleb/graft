@@ -1,10 +1,35 @@
 // Follows skills/orchestrate/SKILL.md: Start, Find the work (a finalised plan with the footer),
-// Branch, Execute, Commit and review (go on past milestones 1 and 2, then one final pass after
-// Clean up), Each pass, Clean up, Final checks, Finish the plan (left in place) and Report. The plan
-// asks for no PR.
+// Branch, Before shots (a run started, with no before-shot step as the work is not a UI fix),
+// Execute, Commit and review (go on past milestones 1 and 2, then one final pass after Clean up),
+// Each pass, Clean up, Final checks, Screenshots (common-screenshots.md's after-shot step, condensed,
+// with after shots only), Raise a PR (a worker following skills/pr/SKILL.md with the attach request,
+// draft from pr.state), Finish the plan (left in place) and Report.
 import type { Scenario } from "../events.ts";
 
 const PLAN = ".claude/graft/plans/add-rate-limiting.md";
+const SHOT = "/tmp/notes-api-shots/after-notes-429.png";
+const TITLE = "Add rate limiting to the notes API";
+const BODY = `## What
+
+Each client can make 100 requests a minute to the notes API by default. Past that, requests get 429 with a \`Retry-After\` in seconds.
+
+## Why
+
+One busy client could slow the API for everyone.
+
+## How
+
+An in-memory fixed window keeps it free of new dependencies. It assumes one instance; counts reset on restart.
+
+_Graft: AI has reviewed and adversarially reviewed these changes._
+
+## Screenshots
+
+### Rate limit reply
+
+Shown after 100 requests a minute.
+
+![GET /notes answering 429 after 100 requests](https://github.com/user-attachments/assets/3f6b1c2e-8a4d-4e0b-9c7a-2d5e1f0a7b64)`;
 
 const scenario: Scenario = {
   id: "orchestrate",
@@ -14,6 +39,7 @@ const scenario: Scenario = {
     "common.reviewerModel": "opus",
     "orchestrate.manualChecks": "ask",
     "orchestrate.finishedPlan": "leave",
+    "pr.state": "draft",
   },
   events: [
     { type: "prompt", text: "/graft:orchestrate add-rate-limiting" },
@@ -31,7 +57,7 @@ const scenario: Scenario = {
       type: "tool",
       name: "Bash",
       args: "node ${CLAUDE_SKILL_DIR}/../settings.ts /home/acme/notes-api",
-      result: "Defaults: manual checks ask, finished plan leave",
+      result: "Defaults: manual checks ask, finished plan leave, pr.state draft",
     },
     {
       type: "tool",
@@ -51,6 +77,10 @@ const scenario: Scenario = {
       name: "Bash",
       args: "git log -10 --format=%s main",
       result: "Add note search\nReject empty note titles\n... (plain imperative subjects)",
+    },
+    {
+      type: "say",
+      text: "Before shots: started a screenshot run. The work adds a 429 reply, not a UI fix, so no before-shot step, and the run records that.",
     },
     { type: "chapter", id: "orchestrate-execute", title: "Execute" },
     {
@@ -221,20 +251,87 @@ const scenario: Scenario = {
     { type: "tool", name: "Bash", args: "npm test", result: "# tests 18\n# pass 18\n# fail 0" },
     { type: "tool", name: "Bash", args: "npm run lint", result: "No problems found" },
     { type: "tool", name: "Bash", args: "git status --porcelain", result: "(no output)" },
+    { type: "chapter", id: "orchestrate-screenshots", title: "Screenshots" },
+    {
+      type: "say",
+      text: "notes-api gets a PR, so the after-shot step covers it, in the run Before shots started, which records no before-shot step: after shots only. It is the main working tree, so no question.",
+    },
+    {
+      type: "tool",
+      name: "Bash",
+      args: "gh --version",
+      result: "gh version 2.99.1 (2026-10-02)",
+    },
+    {
+      type: "tool",
+      name: "Bash",
+      args: "gh repo view --json url",
+      result: '{"url":"https://github.com/acme/notes-api"}',
+    },
+    { type: "tool", name: "Bash", args: "git status --porcelain", result: "(no output)" },
+    {
+      type: "agent.start",
+      id: "worker-shots",
+      agent: "graft:worker",
+      description: "Capture: after shots of the changed screens on the branch",
+    },
+    {
+      type: "agent.done",
+      id: "worker-shots",
+      report: `No before shots, so after shots only. Started the server from the working tree, sent 100 requests, then opened /notes in a browser and captured the 429 reply with its Retry-After. Wrote the after shot ${SHOT} (group: Rate limit reply; description: Shown after 100 requests a minute.) and stopped the server.`,
+    },
+    {
+      type: "say",
+      text: "The branch, tree, HEAD and worktrees match the record, so there is nothing to restore.",
+    },
+    {
+      type: "agent.start",
+      id: "publish-reader",
+      agent: "graft:publish-reader",
+      description: "Read the screenshot before it is published",
+    },
+    {
+      type: "agent.done",
+      id: "publish-reader",
+      report: `Read ${SHOT} in full: a JSON 429 body and its headers on localhost. No findings.`,
+    },
+    {
+      type: "say",
+      text: "The screenshot is approved, and goes in the pr worker's arguments with a request to attach it.",
+    },
+    { type: "chapter", id: "orchestrate-pr", title: "Raise a PR" },
+    {
+      type: "agent.start",
+      id: "worker-pr",
+      agent: "graft:worker",
+      description:
+        "Raise the PR as skills/pr/SKILL.md describes, attaching the approved screenshot",
+    },
+    {
+      type: "agent.done",
+      id: "worker-pr",
+      report: `No PR template, so What, Why and How with the Graft line, and below it the screenshot under ## Screenshots with a Rate limit reply sub-heading. Pushed add-rate-limiting and opened draft PR #18 with --attach ${SHOT}.`,
+    },
+    {
+      type: "pr.open",
+      number: 18,
+      title: TITLE,
+      branch: "add-rate-limiting",
+      base: "main",
+      draft: true,
+      commits: ["m2", "m1", "m3", "tidy", "fix"],
+      body: BODY,
+    },
     { type: "chapter", id: "orchestrate-report", title: "Report" },
     {
       type: "say",
-      text: "Branch add-rate-limiting: 5 commits, three milestones, the clean-up and one review fix. Final pass over main..HEAD: graft:reviewer and graft:adversarial-reviewer; acted on Retry-After in seconds. npm test and npm run lint pass.",
+      text: "Branch add-rate-limiting: 5 commits, three milestones, the clean-up and one review fix, in draft PR #18: https://github.com/acme/notes-api/pull/18. Final pass over main..HEAD: graft:reviewer and graft:adversarial-reviewer; acted on Retry-After in seconds. npm test and npm run lint pass.",
     },
     {
       type: "say",
-      text: "Deferred Manual check, milestone 3: start the server, send 101 requests in a minute, and see the last one get 429. The plan stays in place.",
+      text: `Deferred Manual check, milestone 3: start the server, send 101 requests in a minute, and see the last one get 429. One screenshot attached to PR #18; orchestrate.finishedPlan is leave, so it stays at ${SHOT}, and the plan stays in place.`,
     },
-    {
-      type: "handoff",
-      text: "Raise a PR next.",
-      choices: [{ command: "/graft:pr", next: "pr" }],
-    },
+    { type: "end" },
   ],
 };
 

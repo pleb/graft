@@ -1,4 +1,4 @@
-// Follows skills/execute/SKILL.md: Start (`open a pr` taken out as the PR request), Plan phase
+// Follows skills/execute/SKILL.md: Start (no PR request in the arguments), Plan phase
 // (plan's rounds, then in Finish's place the full pass Review and finalise runs, no Go or Plan more
 // question as rounds reached the user, finalised, no finalise report or hand-off) and Orchestrate
 // phase.
@@ -7,14 +7,16 @@
 // (no clarify question), Write the plan (no PR milestone, as execute's Plan phase says), Review and
 // the full pass Finish recommends.
 // Orchestrate phase follows skills/orchestrate/SKILL.md, condensed in orchestrate.ts's order: Start
-// (its root and settings already known), Branch, Execute (Defer as orchestrate.manualChecks is ask
-// and plan.manualChecksQuestion is orchestrate), Commit and review, Each pass, Clean up, Final
-// checks, Raise a PR (a worker following skills/pr/SKILL.md), Finish the plan (left in place) and
-// Report.
+// (its root and settings already known), Branch, Before shots (a run started, with no before-shot
+// step as the work is not a UI fix), Execute (Defer as orchestrate.manualChecks is ask and
+// plan.manualChecksQuestion is orchestrate), Commit and review, Each pass, Clean up, Final checks,
+// Screenshots (after shots only, condensed as orchestrate.ts condenses them), Raise a PR (a worker
+// following skills/pr/SKILL.md with the attach request), Finish the plan (left in place) and Report.
 import type { Scenario } from "../events.ts";
 
 const PLAN = ".claude/graft/plans/add-rate-limiting.md";
 const REPORT = ".claude/graft/research/add-rate-limiting/report.md";
+const SHOT = "/tmp/notes-api-shots/after-notes-429.png";
 const TITLE = "Add rate limiting to the notes API";
 const BODY = `## What
 
@@ -28,7 +30,15 @@ One busy client could slow the API for everyone.
 
 An in-memory fixed window keeps it free of new dependencies. It assumes one instance; counts reset on restart.
 
-_Graft: AI has reviewed and adversarially reviewed these changes._`;
+_Graft: AI has reviewed and adversarially reviewed these changes._
+
+## Screenshots
+
+### Rate limit reply
+
+Shown after 100 requests a minute.
+
+![GET /notes answering 429 after 100 requests](https://github.com/user-attachments/assets/3f6b1c2e-8a4d-4e0b-9c7a-2d5e1f0a7b64)`;
 
 function draft(references: string): string {
   return `---
@@ -93,10 +103,10 @@ const scenario: Scenario = {
     "pr.state": "draft",
   },
   events: [
-    { type: "prompt", text: "/graft:execute add-rate-limiting open a pr", after: ["research"] },
+    { type: "prompt", text: "/graft:execute add-rate-limiting", after: ["research"] },
     {
       type: "prompt",
-      text: "/graft:execute add rate limiting to the notes API and open a pr",
+      text: "/graft:execute add rate limiting to the notes API",
       notAfter: ["research"],
     },
     {
@@ -111,7 +121,7 @@ const scenario: Scenario = {
     },
     {
       type: "say",
-      text: "Took `open a pr` out as the PR request, raised after Final checks. The rest goes to the plan phase.",
+      text: "No PR request in the arguments, so all of them go to the plan phase. The orchestrate phase raises the PR after Final checks.",
     },
     { type: "chapter", id: "execute-plan", title: "Plan phase" },
     {
@@ -186,7 +196,7 @@ const scenario: Scenario = {
     { type: "file.create", path: PLAN, content: draft(""), notAfter: ["research"] },
     {
       type: "say",
-      text: `Wrote ${PLAN} with the goal, approach and three milestones. The PR request stays out of the milestones.`,
+      text: `Wrote ${PLAN} with the goal, approach and three milestones.`,
     },
     {
       type: "ask",
@@ -322,6 +332,10 @@ const scenario: Scenario = {
       name: "Bash",
       args: "git log -10 --format=%s main",
       result: "Add note search\nReject empty note titles\n... (plain imperative subjects)",
+    },
+    {
+      type: "say",
+      text: "Before shots: started a screenshot run. The work adds a 429 reply, not a UI fix, so no before-shot step, and the run records that.",
     },
     {
       type: "ask",
@@ -475,18 +489,66 @@ const scenario: Scenario = {
     { type: "tool", name: "Bash", args: "npm test", result: "# tests 18\n# pass 18\n# fail 0" },
     { type: "tool", name: "Bash", args: "npm run lint", result: "No problems found" },
     { type: "tool", name: "Bash", args: "git status --porcelain", result: "(no output)" },
+    { type: "chapter", id: "execute-screenshots", title: "Screenshots" },
+    {
+      type: "say",
+      text: "notes-api gets a PR, so the after-shot step covers it, in the run Before shots started, which records no before-shot step: after shots only. It is the main working tree, so no question.",
+    },
+    {
+      type: "tool",
+      name: "Bash",
+      args: "gh --version",
+      result: "gh version 2.99.1 (2026-10-02)",
+    },
+    {
+      type: "tool",
+      name: "Bash",
+      args: "gh repo view --json url",
+      result: '{"url":"https://github.com/acme/notes-api"}',
+    },
+    { type: "tool", name: "Bash", args: "git status --porcelain", result: "(no output)" },
+    {
+      type: "agent.start",
+      id: "exec-worker-shots",
+      agent: "graft:worker",
+      description: "Capture: after shots of the changed screens on the branch",
+    },
+    {
+      type: "agent.done",
+      id: "exec-worker-shots",
+      report: `No before shots, so after shots only. Started the server from the working tree, sent 100 requests, then opened /notes in a browser and captured the 429 reply with its Retry-After. Wrote the after shot ${SHOT} (group: Rate limit reply; description: Shown after 100 requests a minute.) and stopped the server.`,
+    },
+    {
+      type: "say",
+      text: "The branch, tree, HEAD and worktrees match the record, so there is nothing to restore.",
+    },
+    {
+      type: "agent.start",
+      id: "exec-publish-reader",
+      agent: "graft:publish-reader",
+      description: "Read the screenshot before it is published",
+    },
+    {
+      type: "agent.done",
+      id: "exec-publish-reader",
+      report: `Read ${SHOT} in full: a JSON 429 body and its headers on localhost. No findings.`,
+    },
+    {
+      type: "say",
+      text: "The screenshot is approved, and goes in the pr worker's arguments with a request to attach it.",
+    },
     { type: "chapter", id: "execute-pr", title: "Raise a PR" },
     {
       type: "agent.start",
       id: "exec-worker-pr",
       agent: "graft:worker",
-      description: "Raise the PR as skills/pr/SKILL.md describes",
+      description:
+        "Raise the PR as skills/pr/SKILL.md describes, attaching the approved screenshot",
     },
     {
       type: "agent.done",
       id: "exec-worker-pr",
-      report:
-        "No PR template, so What, Why and How with the Graft line; no issue to resolve. Pushed add-rate-limiting and opened draft PR #18.",
+      report: `No PR template, so What, Why and How with the Graft line, and below it the screenshot under ## Screenshots with a Rate limit reply sub-heading; no issue to resolve. Pushed add-rate-limiting and opened draft PR #18 with --attach ${SHOT}.`,
     },
     {
       type: "pr.open",
@@ -505,7 +567,7 @@ const scenario: Scenario = {
     },
     {
       type: "say",
-      text: "Deferred Manual check, milestone 3: start the server, send 101 requests in a minute, and see the last one get 429. The plan stays in place.",
+      text: `Deferred Manual check, milestone 3: start the server, send 101 requests in a minute, and see the last one get 429. One screenshot attached to PR #18; orchestrate.finishedPlan is leave, so it stays at ${SHOT}, and the plan stays in place.`,
     },
     { type: "end" },
   ],

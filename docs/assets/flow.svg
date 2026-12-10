@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 830 921" width="830" height="921" role="img" aria-labelledby="flow-title flow-desc">
   <title id="flow-title">How Graft's flow works</title>
-  <desc id="flow-desc">/graft:roadmap, /graft:research, /graft:plan and /graft:execute carry a start tab: they are where you begin. /graft:roadmap: you answer questions and plan's agents research and review; it writes roadmap.md and a &lt;child&gt;.md per child under .claude/graft/plans/&lt;name&gt;/. It runs /graft:plan's phase and, shown by a dotted arrow, can run /graft:research's. /graft:research: you steer, researcher finds facts, experimenter runs experiments, and adversarial-reviewer challenges the findings; it writes .claude/graft/research/&lt;name&gt;/report.md, which /graft:plan takes as context. /graft:plan: you answer questions, researcher finds facts, and reviewer and adversarial-reviewer review; it writes .claude/graft/plans/&lt;name&gt;.md. /graft:orchestrate: worker implements and each change is committed, with reviewer and adversarial-reviewer reviewing alongside; then comment-editor and docs-editor clean up, leaving commits on a branch. /graft:pr pushes and opens a PR. /graft:execute and /graft:yolo run plan and then orchestrate in one session: in execute you decide; in yolo the agent decides and produces a ready PR with screenshots. /graft:diff publishes a claude.ai artifact of the branch's commits for you to comment on, then Claude acts on your feedback. A key explains the start tab and the dotted arrow.</desc>
+  <desc id="flow-desc">/graft:roadmap, /graft:research, /graft:plan and /graft:execute carry a start tab: they are where you begin. /graft:roadmap: you answer questions and plan's agents research and review; it writes roadmap.md and a &lt;child&gt;.md per child under .claude/graft/plans/&lt;name&gt;/. It runs /graft:plan's phase and, shown by a dotted arrow, can run /graft:research's. /graft:research: you steer, researcher finds facts, experimenter runs experiments, and adversarial-reviewer challenges the findings; it writes .claude/graft/research/&lt;name&gt;/report.md, which /graft:plan takes as context. /graft:plan: you answer questions, researcher finds facts, and reviewer and adversarial-reviewer review; it writes .claude/graft/plans/&lt;name&gt;.md. /graft:orchestrate: worker implements and each change is committed, with reviewer and adversarial-reviewer reviewing alongside; then comment-editor and docs-editor clean up, leaving commits on a branch, and it raises a PR through /graft:pr. /graft:pr pushes and opens a PR with screenshots. /graft:execute and /graft:yolo run plan and then orchestrate in one session: in execute you decide and it produces a PR with screenshots; in yolo the agent decides and produces a ready PR with screenshots. /graft:diff publishes a claude.ai artifact of the branch's commits for you to comment on, then Claude acts on your feedback. A key explains the start tab and the dotted arrow.</desc>
   <style>
     text { font-size: 14px; fill: #1f2328; text-anchor: middle; }
     .sans { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif; }
@@ -194,7 +194,8 @@
       <path class="arrow" d="M766,157 V303" marker-end="url(#arrowhead)"/>
       <g>
         <rect x="713" y="309" width="106" height="52" rx="6" fill="#dafbe1" stroke="#4ac26b" stroke-width="1"/>
-        <text x="766" y="340" class="sans">a PR</text>
+        <text x="766" y="330" class="sans">a PR with</text>
+        <text x="766" y="349" class="sans">screenshots</text>
       </g>
     </g>
     <path class="arrow" d="M108,395 V377" marker-end="url(#arrowhead)"/>
@@ -223,6 +224,10 @@
       <g>
         <rect x="228" y="499" width="187" height="34" rx="17" fill="#ffffff" stroke="#d0d7de" stroke-width="1"/>
         <text x="321.5" y="521" class="sans">agent · decides</text>
+      </g>
+      <g>
+        <rect x="11" y="543" width="199" height="34" rx="6" fill="#dafbe1" stroke="#4ac26b" stroke-width="1"/>
+        <text x="110.5" y="565" class="sans">PR with screenshots</text>
       </g>
       <g>
         <rect x="222" y="543" width="199" height="34" rx="6" fill="#dafbe1" stroke="#4ac26b" stroke-width="1"/>
