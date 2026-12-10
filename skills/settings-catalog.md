@@ -34,6 +34,6 @@ A stock change that adds values to a setting or removes one adds a row with the 
 | Version | Key | Change | Values | Default | Behaves as | Note |
 | --- | --- | --- | --- | --- | --- | --- |
 | 1 | `pr.mode` | removed | `auto`, `manual` | manual | auto | `/graft:orchestrate` and `/graft:execute` now raise one PR per changed repo unless you tell them not to, and they and `/graft:pr` attach screenshots when the work changes a UI they can capture. |
-| 1 | `orchestrate.agentDoesManualChecks` | removed | `true`, `false` | false | true | `/graft:orchestrate` and `/graft:execute` now have an agent run every Manual check it can, and list the checks that need a person in their report. |
+| 1 | `orchestrate.agentDoesManualChecks` | removed | `true`, `false` | false | true | `/graft:orchestrate` and `/graft:execute` now have an agent run every Manual check it can, and list the checks that need a person in their report. Some checks may write to a shared database or service. |
 | 1 | `orchestrate.manualChecks` | removed | `pause`, `defer`, `ask` | ask | defer | `/graft:orchestrate` and `/graft:execute` no longer pause for Manual checks or ask how to handle them; they list the checks that need a person in their report. |
 | 1 | `plan.manualChecksQuestion` | removed | `finish`, `orchestrate` | orchestrate | orchestrate | `/graft:plan` and `/graft:orchestrate` no longer ask how to handle a plan's Manual checks. |
