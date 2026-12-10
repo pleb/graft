@@ -24,7 +24,6 @@ const OWNER: Record<string, string> = {
   plan: "plan",
   roadmap: "roadmap",
   orchestrate: "orchestrate",
-  pr: "pr",
   execute: "execute",
   yolo: "yolo",
   review: "review",

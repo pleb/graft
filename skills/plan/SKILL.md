@@ -126,7 +126,7 @@ Spend words on decisions, risks and contracts. Give routine changes a line.
 
 `## References` is written only when there are references, one line per reference: `- Resolves owner/repo#N: <title>` or `- Related owner/repo#N: <title>` for a GitHub issue or PR, `- Related <URL>` for any other link, and `- Research <path>` for research the plan builds on. Read an issue or PR the conversation brings in, not only one in the arguments, as `## GitHub issue reference handling` describes. An issue References already lists keeps its line. Other issues supplied in the arguments are added as Resolves; other issues, PRs and links are added as Related. The user can move any line between the two.
 
-Plan a PR only when the user asks for one, as a milestone of its own. It names a state only when the user does.
+Plan a PR only when the user asks for one, as a milestone of its own. It names a state only when the user does. When the user says not to raise a PR, record it in `## Decisions` as `- PR: none (you)`, naming the repos when they name some.
 
 Every plan starts as `status: draft`. It ends with a thematic break and the footer `Plan by Graft.`, which is not part of `## Open questions`. A plan missing the status or the footer gains what it lacks with its first edit. Revising a finalised plan sets it back to `draft` with the first edit.
 
