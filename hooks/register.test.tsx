@@ -1453,19 +1453,27 @@ const notifyIn = (mode: string) => JSON.stringify({ update: { notify: mode } });
 // new session, which forgets that this one notified.
 function sessions($: Engine, on: On, clock: { settle: () => Promise<void> }) {
   let session = 0;
-  for (const key of ["hasNotifiedUpdate", "hasNotifiedSettings"] as const) {
-    let notifiedIn = -1;
-    on("state.set", { plugin: "graft", key }, (_, e, next) => {
-      if (e.value === true) {
-        notifiedIn = session;
-      }
+  const notifiedIn = { hasNotifiedUpdate: -1, hasNotifiedSettings: -1 };
+  on("state.set", { plugin: "graft", key: "hasNotifiedUpdate" }, (_, e, next) => {
+    if (e.value === true) {
+      notifiedIn.hasNotifiedUpdate = session;
+    }
 
-      return next(e);
-    });
-    on("state.get", { plugin: "graft", key }, (_, e, next) =>
-      notifiedIn === session ? next(e) : { value: { value: false, version: 0 } },
-    );
-  }
+    return next(e);
+  });
+  on("state.get", { plugin: "graft", key: "hasNotifiedUpdate" }, (_, e, next) =>
+    notifiedIn.hasNotifiedUpdate === session ? next(e) : { value: { value: false, version: 0 } },
+  );
+  on("state.set", { plugin: "graft", key: "hasNotifiedSettings" }, (_, e, next) => {
+    if (e.value === true) {
+      notifiedIn.hasNotifiedSettings = session;
+    }
+
+    return next(e);
+  });
+  on("state.get", { plugin: "graft", key: "hasNotifiedSettings" }, (_, e, next) =>
+    notifiedIn.hasNotifiedSettings === session ? next(e) : { value: { value: false, version: 0 } },
+  );
   const start = async () => {
     await $.session.start({ cwd: "/", surface: "terminal", isInteractive: true });
     await clock.settle();

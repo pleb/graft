@@ -68,7 +68,7 @@ Check the commit style once: read the last 10 commit subjects on the base ref (`
 
 ## Before shots
 
-Once `## Branch` has run and before the first worker starts, read `${CLAUDE_SKILL_DIR}/../common-screenshots.md`, start a run as its **Run state** says, then decide whether to run its before-shot step: the plan's `## Screenshots` section decides where it says; otherwise run it when the work fixes a UI. Run it for the repos you expect the work to change visibly, with the per-repo steps its **Workspace mode** paragraph names. Skip it for each repo that `## Raise a PR` will give no PR because the user or the plan says not to raise one, or because a roadmap child's PR cell reads `no PR` for it. A repo added later gets no before shots. Write to the run's subfolder whether the before-shot step ran.
+Once `## Branch` has run and before the first worker starts, read `${CLAUDE_SKILL_DIR}/../common-screenshots.md`, start a run as its **Run state** says, then decide whether to run its before-shot step: the plan's `## Screenshots` section decides where it says; otherwise run it when the work fixes a UI. Run it for the repos you expect the work to change visibly, with the per-repo steps its **Workspace mode** paragraph names. Skip it for each repo that `## Raise a PR`'s first rule gives no PR, or that a roadmap child's PR cell reads `no PR` for. A repo added later gets no before shots. Write to the run's subfolder whether the before-shot step ran.
 
 ## Execute
 
@@ -128,7 +128,7 @@ Settle which repos `## Raise a PR` sends a pr worker for, then run common-screen
 
 Raise one PR per changed repo after Screenshots, not during Execute.
 
-- Raise none when the user says not to raise a PR, or when the plan's `## Decisions` says not to and the user does not ask for one.
+- Raise none for a repo when the user says not to raise one for it, or when the plan's `## Decisions` says not to and the user does not ask for one for it. A request or decision that names no repo covers every repo.
 - A repo with no GitHub remote (`gh repo view --json url` reports none of its remotes point to a GitHub host) gets no PR and a Report line, not a question; any other failure of it goes to common.md's `## Command failures`.
 - When no PR was asked for and the branch has an open PR (looked up as pr's `## Preconditions` does), decide whether to send the pr worker as below or only push the new commits with `git push origin <branch>`, leaving the PR's title, body and images as they are. Push only when no agent check is still failing and the body names each issue from this run, asking the user when unclear. After a push, set any state the **Arguments** below name with `gh pr ready <url>` or `gh pr ready <url> --undo`.
 
