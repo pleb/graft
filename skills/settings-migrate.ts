@@ -1,5 +1,6 @@
 // Classifies settings files against the target clone's `## Migrations` table in
-// skills/settings-catalog.md, and with --write applies it. Prints a JSON array, one entry per existing file.
+// skills/settings-catalog.md, and with --write applies it. Prints a JSON array, one entry per existing file
+// and one for the --user file, which is at version 0 when missing and which --write then creates.
 
 import { readFile, writeFile } from "node:fs/promises";
 import { join, resolve } from "node:path";
@@ -17,11 +18,12 @@ import {
 import type { SettingsFile } from "./settings-lib.ts";
 
 const USAGE =
-  "Usage: node settings-migrate.ts <target> [--project <dir>] [--write] [--drop <key>]... [<file>...]";
+  "Usage: node settings-migrate.ts <target> [--user <file>] [--project <dir>] [--write] [--drop <key>]... [<file>...]";
 
 const KEY = /^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/;
 
-type Setting = { where: string; value: string };
+// `isUnset`: the user file does not set the key, so it has the row's Default.
+type Setting = { where: string; value: string; isUnset?: true };
 
 type Row =
   | { version: number; key: string; change: "added values"; values: string[]; note: string }
@@ -80,7 +82,11 @@ async function readText(path: string): Promise<string | undefined> {
 }
 
 // Values the row does not allow count as unset.
-function storedValues(file: SettingsFile, migration: Migration & { change: "removed" }): Setting[] {
+function storedValues(
+  file: SettingsFile,
+  migration: Migration & { change: "removed" },
+  isUser: boolean,
+): Setting[] {
   const [skill = "", name = ""] = migration.key.split(".");
   const setting: CatalogSetting = {
     key: migration.key,
@@ -88,7 +94,7 @@ function storedValues(file: SettingsFile, migration: Migration & { change: "remo
     name,
     values: migration.values,
     ...(migration.isText ? { isText: true as const } : {}),
-    defaultValue: migration.behavesAs,
+    defaultValue: migration.defaultValue,
     description: "",
   };
   const layers = [
@@ -96,14 +102,24 @@ function storedValues(file: SettingsFile, migration: Migration & { change: "remo
     ...file.scopes.map((scope) => ({ where: scope.key, values: scope.overrides })),
   ];
 
-  return layers.flatMap(({ where, values }) => {
+  return layers.flatMap(({ where, values }): Setting[] => {
     const stored = values[skill]?.[name];
+    if (isValid(setting, stored)) {
+      return [{ where, value: String(stored) }];
+    }
 
-    return isValid(setting, stored) ? [{ where, value: String(stored) }] : [];
+    return isUser && where === DEFAULTS_SOURCE
+      ? [{ where, value: migration.defaultValue, isUnset: true }]
+      : [];
   });
 }
 
-function classify(file: SettingsFile, migration: Migration, catalogKeys: Set<string>): Row {
+function classify(
+  file: SettingsFile,
+  migration: Migration,
+  catalogKeys: Set<string>,
+  isUser: boolean,
+): Row {
   const { version, key, note } = migration;
   if (migration.change === "unknown") {
     return { version, key, change: migration.kind, outcome: "unknown", note };
@@ -115,7 +131,7 @@ function classify(file: SettingsFile, migration: Migration, catalogKeys: Set<str
   if (catalogKeys.has(key)) {
     return { version, key, change, outcome: "skipped", behavesAs, note };
   }
-  const differs = storedValues(file, migration).filter(({ value }) => value !== behavesAs);
+  const differs = storedValues(file, migration, isUser).filter(({ value }) => value !== behavesAs);
 
   return differs.length === 0
     ? { version, key, change, outcome: "no-change", behavesAs, note }
@@ -159,10 +175,11 @@ function migrated(json: Json, keys: string[], version: number): Json {
 
 function report(
   path: string,
-  text: string,
+  text: string | undefined,
   migrations: Migration[],
   currentVersion: number,
   catalogKeys: Set<string>,
+  isUser: boolean,
 ): Report {
   const parsed = parseSettingsFile(text);
   if (!parsed.isParsed) {
@@ -187,7 +204,7 @@ function report(
   }
   const rows = migrations
     .filter(({ version }) => version > file.version)
-    .map((migration) => classify(file, migration, catalogKeys));
+    .map((migration) => classify(file, migration, catalogKeys, isUser));
 
   return { ...base, status: "behind", rows };
 }
@@ -197,6 +214,7 @@ async function main(): Promise<void> {
   try {
     parsed = parseArgs({
       options: {
+        user: { type: "string" },
         project: { type: "string" },
         write: { type: "boolean" },
         drop: { type: "string", multiple: true },
@@ -224,13 +242,19 @@ async function main(): Promise<void> {
     fail(`the migration guide does not parse: ${guide.error}`);
   }
   const catalogKeys = new Set(catalog.settings.map(({ key }) => key));
-  const project = parsed.values.project;
-  const paths = [...files, ...(project === undefined ? [] : projectFilePaths(project))];
-  const found: { path: string; text: string; result: Report }[] = [];
-  for (const path of paths) {
+  const { user, project } = parsed.values;
+  const paths = [
+    ...(user === undefined ? [] : [user]),
+    ...files,
+    ...(project === undefined ? [] : projectFilePaths(project)),
+  ];
+  const found: { path: string; text: string | undefined; result: Report }[] = [];
+  for (const [index, path] of paths.entries()) {
+    const isUser = user !== undefined && index === 0;
     const text = await readText(path);
-    if (text !== undefined) {
-      const result = report(path, text, guide.migrations, guide.currentVersion, catalogKeys);
+    if (text !== undefined || isUser) {
+      const { migrations, currentVersion } = guide;
+      const result = report(path, text, migrations, currentVersion, catalogKeys, isUser);
       found.push({ path, text, result });
     }
   }
@@ -258,7 +282,7 @@ async function main(): Promise<void> {
         "outcome" in row && row.outcome === "no-change" ? [row.key] : [],
       );
       const next = migrated(
-        JSON.parse(text) as Json,
+        (text === undefined ? {} : JSON.parse(text)) as Json,
         [...noChange, ...dropped],
         guide.currentVersion,
       );

@@ -17,18 +17,20 @@ const SETTINGS = `## Settings
 `;
 
 const ROWS = [
-  "| 1 | `plan.questionsPerRound` | added values | `5` | | Five. |",
-  "| 2 | `pr.gone` | removed | `ask`, `on` | ask | Gone. |",
-  "| 2 | `research.artifact` | removed | `false`, `true` | false | |",
+  "| 1 | `plan.questionsPerRound` | added values | `5` | | | Five. |",
+  "| 2 | `pr.gone` | removed | `ask`, `on` | ask | ask | Gone. |",
+  "| 2 | `research.artifact` | removed | `false`, `true` | false | false | |",
 ];
+
+const FILE_LIST_ROW = "| 2 | `diff.fileList` | removed | `flat`, `tree` | flat | tree | Tree. |";
 
 function catalog(rows: string[], extraSettings = ""): string {
   return `${SETTINGS}${extraSettings}
 ## Migrations
 
 <!-- oxfmt-ignore -->
-| Version | Key | Change | Values | Behaves as | Note |
-| --- | --- | --- | --- | --- | --- |
+| Version | Key | Change | Values | Default | Behaves as | Note |
+| --- | --- | --- | --- | --- | --- | --- |
 ${rows.map((row) => `${row}\n`).join("")}`;
 }
 
@@ -205,7 +207,7 @@ describe("settings-migrate.ts", () => {
   it("reports and skips an unknown Change kind", () => {
     const file = settingsFile({});
     const { status, reports } = run([
-      target(catalog([...ROWS, "| 3 | `pr.state` | renamed | `pr.status` | | Renamed. |"])),
+      target(catalog([...ROWS, "| 3 | `pr.state` | renamed | `pr.status` | | | Renamed. |"])),
       file,
     ]);
 
@@ -332,6 +334,70 @@ describe("settings-migrate.ts", () => {
     expect(reports.map((report: { file: string }) => report.file)).toEqual([
       `${project.replaceAll("\\", "/")}/.claude/graft-settings.local.json`,
     ]);
+  });
+
+  it("reports a missing --user file at version 0 with unset keys at their Default, and --write creates it", () => {
+    const file = join(tempDir(), "graft-settings.json");
+    const dir = target(catalog([...ROWS, FILE_LIST_ROW]));
+    const { status, reports } = run([dir, "--user", file]);
+
+    expect(status).toBe(0);
+    expect(reports).toHaveLength(1);
+    expect(reports[0]).toMatchObject({ file, version: 0, currentVersion: 2, status: "behind" });
+    expect(reports[0].rows.slice(1)).toEqual([
+      {
+        version: 2,
+        key: "pr.gone",
+        change: "removed",
+        outcome: "no-change",
+        behavesAs: "ask",
+        note: "Gone.",
+      },
+      {
+        version: 2,
+        key: "research.artifact",
+        change: "removed",
+        outcome: "no-change",
+        behavesAs: "false",
+        note: "",
+      },
+      {
+        version: 2,
+        key: "diff.fileList",
+        change: "removed",
+        outcome: "change",
+        behavesAs: "tree",
+        note: "Tree.",
+        differs: [{ where: "Defaults", value: "flat", isUnset: true }],
+      },
+    ]);
+
+    expect(run([dir, "--user", file, "--write"]).status).not.toBe(0);
+    const written = run([dir, "--user", file, "--write", "--drop", "diff.fileList"]);
+    expect(written.status).toBe(0);
+    expect(written.reports[0].written).toBe(true);
+    expect(read(file)).toBe(`${JSON.stringify({ graft: { settingsVersion: 2 } }, null, 2)}\n`);
+  });
+
+  it("counts a key the --user file leaves unset as its Default, and a scope as inheriting it", () => {
+    const dir = target(catalog([...ROWS, FILE_LIST_ROW]));
+    const unset = settingsFile({ "/a": { overrides: { diff: { fileList: "tree" } } } });
+    const set = settingsFile({ diff: { fileList: "tree" } });
+
+    expect(run([dir, "--user", unset]).reports[0].rows[3]).toMatchObject({
+      outcome: "change",
+      differs: [{ where: "Defaults", value: "flat", isUnset: true }],
+    });
+    expect(run([dir, "--user", set]).reports[0].rows[3]).toMatchObject({ outcome: "no-change" });
+  });
+
+  it("does not report a key a project file leaves unset", () => {
+    const project = tempDir();
+    mkdirSync(join(project, ".claude"));
+    writeFileSync(join(project, ".claude", "graft-settings.json"), "{}");
+    const { reports } = run([target(catalog([...ROWS, FILE_LIST_ROW])), "--project", project]);
+
+    expect(reports[0].rows[3]).toMatchObject({ key: "diff.fileList", outcome: "no-change" });
   });
 
   it("refuses a target whose migration guide does not parse", () => {

@@ -30,10 +30,10 @@ Code reads this file; skills and agents only edit it.
 
 A stock change that adds values to a setting or removes one adds a row with the next Version.
 
-- Added values: Values lists the new values, and Behaves as is empty.
-- Removed: Values lists every value the setting allowed, its default included, or is `text` for a free-text setting. Behaves as is its old default.
+- Added values: Values lists the new values, and Default and Behaves as are empty.
+- Removed: Values lists every value the setting allowed, its default included, or is `text` for a free-text setting. Default is its old default. Behaves as is the value whose behaviour stock now has.
 - Note: what `/graft:update` tells the user about the change.
 
 <!-- oxfmt-ignore -->
-| Version | Key | Change | Values | Behaves as | Note |
-| --- | --- | --- | --- | --- | --- |
+| Version | Key | Change | Values | Default | Behaves as | Note |
+| --- | --- | --- | --- | --- | --- | --- |

@@ -16,7 +16,7 @@ Name Vitest tests `*.spec.ts`. `*.test.ts` and `*.test.tsx` are for `claude plug
 
 When this clone's `origin` is `pleb/graft` (`git remote get-url origin`), test changes to skills and agents as `CONTRIBUTING.md` describes.
 
-When this clone's `origin` is `pleb/graft`, a change that adds values to a setting or removes one adds a `## Migrations` row in `skills/settings-catalog.md`, as that section describes, in the same change. A removal never changes what stock does by default.
+When this clone's `origin` is `pleb/graft`, a change that adds values to a setting or removes one adds a `## Migrations` row in `skills/settings-catalog.md`, as that section describes, in the same change. Only `/graft:update` sets a settings file's `settingsVersion`.
 
 When a change alters what a scenario in `site/sim/scenarios/` shows, update the scenario in the same change and make `npm run test:site` pass. This applies when this clone's `origin` is `pleb/graft`, or is the `owner/repo` that `INTERSTOCK-MODS.md` names and `gh variable get GRAFT_SIMULATOR -R <owner>/<repo>` reads `publish`.
 

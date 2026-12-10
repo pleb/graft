@@ -351,12 +351,12 @@ const MIGRATIONS = `## Settings
 Note.
 
 <!-- oxfmt-ignore -->
-| Version | Key | Change | Values | Behaves as | Note |
-| --- | --- | --- | --- | --- | --- |
-| 1 | \`a.one\` | added values | \`never\` | | Adds never. |
-| 2 | \`b.two\` | removed | \`ask\`, \`on\` | ask | |
-| 2 | \`c.three\` | removed | text | Be brief. | |
-| 3 | \`d.four\` | renamed | \`e.five\` | | |
+| Version | Key | Change | Values | Default | Behaves as | Note |
+| --- | --- | --- | --- | --- | --- | --- |
+| 1 | \`a.one\` | added values | \`never\` | | | Adds never. |
+| 2 | \`b.two\` | removed | \`ask\`, \`on\` | ask | on | |
+| 2 | \`c.three\` | removed | text | Be brief. | Be terse. | |
+| 3 | \`d.four\` | renamed | \`e.five\` | | | |
 `;
 
 function migrationErrors(migrations: Migration[], settings: CatalogSetting[]): string[] {
@@ -372,12 +372,13 @@ function migrationErrors(migrations: Migration[], settings: CatalogSetting[]): s
         errors.push(`${migration.key} is not in the catalog with ${migration.values.join(", ")}`);
       }
     }
-    if (
-      migration.change === "removed" &&
-      !migration.isText &&
-      !migration.values.includes(migration.behavesAs)
-    ) {
-      errors.push(`${migration.key} behaves as ${migration.behavesAs}, which is not a value`);
+    if (migration.change === "removed" && !migration.isText) {
+      if (!migration.values.includes(migration.defaultValue)) {
+        errors.push(`${migration.key} defaults to ${migration.defaultValue}, which is not a value`);
+      }
+      if (!migration.values.includes(migration.behavesAs)) {
+        errors.push(`${migration.key} behaves as ${migration.behavesAs}, which is not a value`);
+      }
     }
   });
   return errors;
@@ -416,7 +417,8 @@ describe("parseMigrations", () => {
           key: "b.two",
           change: "removed",
           values: ["ask", "on"],
-          behavesAs: "ask",
+          defaultValue: "ask",
+          behavesAs: "on",
           note: "",
         },
         {
@@ -425,7 +427,8 @@ describe("parseMigrations", () => {
           change: "removed",
           values: [],
           isText: true,
-          behavesAs: "Be brief.",
+          defaultValue: "Be brief.",
+          behavesAs: "Be terse.",
           note: "",
         },
         { version: 3, key: "d.four", change: "unknown", kind: "renamed", note: "" },
@@ -441,11 +444,17 @@ describe("parseMigrations", () => {
   it.each([
     ["no Migrations section", "## Settings\n"],
     ["changed columns", MIGRATIONS.replace("Behaves as", "Acts as")],
+    ["the six-column header", MIGRATIONS.replace("| Default | Behaves as |", "| Behaves as |")],
     ["a zero Version", MIGRATIONS.replace("| 1 |", "| 0 |")],
     ["a non-integer Version", MIGRATIONS.replace("| 1 |", "| 1.5 |")],
     ["rows out of version order", MIGRATIONS.replace("| 1 |", "| 4 |")],
-    ["an added values row with Behaves as", MIGRATIONS.replace("| `never` | |", "| `never` | x |")],
-    ["a removed row without Behaves as", MIGRATIONS.replace("| ask |", "| |")],
+    ["an added values row with a Default", MIGRATIONS.replace("| `never` | |", "| `never` | x |")],
+    [
+      "an added values row with Behaves as",
+      MIGRATIONS.replace("| `never` | | |", "| `never` | | x |"),
+    ],
+    ["a removed row without a Default", MIGRATIONS.replace("| ask | on |", "| | on |")],
+    ["a removed row without Behaves as", MIGRATIONS.replace("| ask | on |", "| ask | |")],
     ["a value without backticks", MIGRATIONS.replace("`never`", "never")],
     ["a key without backticks", MIGRATIONS.replace("`b.two`", "b.two")],
     ["an extra cell", MIGRATIONS.replace("| Adds never. |", "| Adds never. | x |")],
@@ -481,7 +490,8 @@ describe("parseMigrations", () => {
         key: "a.one",
         change: "removed",
         values: ["ask", "never"],
-        behavesAs: "ask",
+        defaultValue: "ask",
+        behavesAs: "never",
         note: "",
       },
     ];
@@ -494,13 +504,17 @@ describe("parseMigrations", () => {
             key: "b.two",
             change: "removed",
             values: ["on"],
+            defaultValue: "off",
             behavesAs: "ask",
             note: "",
           },
         ],
         [setting("b.two", ["on"])],
       ),
-    ).toEqual(["b.two behaves as ask, which is not a value"]);
+    ).toEqual([
+      "b.two defaults to off, which is not a value",
+      "b.two behaves as ask, which is not a value",
+    ]);
   });
 });
 

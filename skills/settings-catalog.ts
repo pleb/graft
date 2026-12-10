@@ -142,6 +142,7 @@ export type Migration =
       change: "removed";
       values: string[];
       isText?: true;
+      defaultValue: string;
       behavesAs: string;
       note: string;
     }
@@ -152,7 +153,7 @@ export type Migrations =
   | { isParsed: true; migrations: Migration[]; currentVersion: number }
   | { isParsed: false; error: string };
 
-const MIGRATIONS_HEADER = ["Version", "Key", "Change", "Values", "Behaves as", "Note"];
+const MIGRATIONS_HEADER = ["Version", "Key", "Change", "Values", "Default", "Behaves as", "Note"];
 const VERSION = /^[1-9][0-9]*$/;
 const ADDED = "added values";
 const REMOVED = "removed";
@@ -182,6 +183,7 @@ export function parseMigrations(markdown: string): Migrations {
       key = "",
       change = "",
       values = "",
+      defaultValue = "",
       behavesAs = "",
       note = "",
       ...rest
@@ -202,8 +204,11 @@ export function parseMigrations(markdown: string): Migrations {
     }
     const isText = change === REMOVED && values === TEXT;
     const parsedValues = isText ? [] : values.split(", ").map((value) => VALUE.exec(value)?.[1]);
-    const hasBehavesAs = change === REMOVED ? behavesAs !== "" : behavesAs === "";
-    if (keyMatch === null || parsedValues.some((value) => value === undefined) || !hasBehavesAs) {
+    const hasOutcome =
+      change === REMOVED
+        ? defaultValue !== "" && behavesAs !== ""
+        : defaultValue === "" && behavesAs === "";
+    if (keyMatch === null || parsedValues.some((value) => value === undefined) || !hasOutcome) {
       return unreadable;
     }
     const base = { version, key: `${keyMatch[1]}.${keyMatch[2]}` };
@@ -215,6 +220,7 @@ export function parseMigrations(markdown: string): Migrations {
             change,
             values: parsedValues as string[],
             ...(isText ? { isText: true as const } : {}),
+            defaultValue,
             behavesAs,
             note,
           },

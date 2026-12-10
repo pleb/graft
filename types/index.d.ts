@@ -21,6 +21,7 @@ declare module "claude-code" {
       notice: string;
       effectivePath: string;
       hasNotifiedUpdate: boolean;
+      hasNotifiedSettings: boolean;
       isUpdateStatusShown: boolean;
     };
   }

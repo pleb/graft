@@ -40,8 +40,8 @@ ${keys.map((key) => `${row(key)}\n`).join("")}
 ## Migrations
 
 <!-- oxfmt-ignore -->
-| Version | Key | Change | Values | Behaves as | Note |
-| --- | --- | --- | --- | --- | --- |
+| Version | Key | Change | Values | Default | Behaves as | Note |
+| --- | --- | --- | --- | --- | --- | --- |
 `;
 }
 
