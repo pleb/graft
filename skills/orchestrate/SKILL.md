@@ -72,8 +72,7 @@ Once `## Branch` has run and before the first worker starts, read `${CLAUDE_SKIL
 
 ## Execute
 
-- When `orchestrate.agentDoesManualChecks` is `true`, sort each milestone's Manual checks before the first worker starts, by common.md's `## Manual check sorting`: agent-runnable checks run in `## Agent checks`, and the rest are person-only. From here on, a milestone's Manual checks are its person-only ones.
-- When the plan has Manual checks, settle the Manual check mode before the first worker starts, from the first source that gives one: `orchestrate.manualChecks` (`pause` or `defer`), a `## Decisions` entry for the mode, or a question to the user: **Pause** after each milestone with Manual checks, or **Defer** them to Report. A plan without Manual checks has no mode.
+- Sort each milestone's Manual checks before the first worker starts, by common.md's `## Manual check sorting`: agent-runnable checks run in `## Agent checks`, and person-only checks go to Report as deferred.
 - Use `graft:worker` agents on Opus for all implementation. Each brief is self-contained: the goal, the files, the decisions already made, and how to verify.
 - When a milestone's verification is split into **Automated** and **Manual**, its brief and its commit use only the Automated checks. Verification without the split is used as written.
 - Run workers in parallel only when their work is independent and touches different files. Each parallel brief limits its checks to the worker's own files (narrow tests, lint on those files) and leaves whole-project checks (typecheck, build) to Final checks.
@@ -86,7 +85,6 @@ A risky change is one that changes a contract, a schema, stored data, security, 
 - After each commit, decide whether to review now or go on. Go on while the unreviewed commits are small. Review when the unreviewed change is substantial, or before starting a milestone that builds on an unreviewed risky change.
 - Once `## Clean up` has run, review the commits not yet reviewed, including any clean-up commit, in a final pass. When there is a clean-up commit, the final pass's brief names its intent (comment and doc edits that remove or reword without changing behaviour or required content) and gives reviewers its own diff, so they can check what it removed. On completion, run a review and an adversarial review over the changes, unless every part has already had both.
 - A pass and its fixes finish before the next milestone starts, and no pass starts while any worker is running.
-- In pause mode, once a milestone with Manual checks is committed and any pass you run over it now has finished, ask with `AskUserQuestion`, listing its Manual checks: **Checks passed**, **A check failed**, or **Stop**. For the last milestone that changes files, run a pass over the commits not yet reviewed before this pause; `## Clean up` and the final pass follow it. Send a failed check, with what the user said about it, to a worker, commit the fix separately, then ask again. When the fix is risky by the test above, run a pass over it as `### Each pass` describes; otherwise check it yourself. When Final checks have already run, run them again before pushing or going on. Stop goes to Report, with the remaining milestones listed as undone. A milestone with Manual checks never runs in parallel with a later one, and no later milestone starts while its pause is pending.
 
 ### Each pass
 
@@ -96,7 +94,7 @@ A risky change is one that changes a contract, a schema, stored data, security, 
 
 ## Clean up
 
-- Once every milestone except a PR milestone is committed and no worker or pause is pending, run a `graft:comment-editor` agent and a `graft:docs-editor` agent in parallel, each briefed with the range from the commit Execute started from to HEAD.
+- Once every milestone except a PR milestone is committed and no worker is pending, run a `graft:comment-editor` agent and a `graft:docs-editor` agent in parallel, each briefed with the range from the commit Execute started from to HEAD.
 - Check their reports, then commit.
 
 ## Final checks
@@ -117,8 +115,8 @@ Run this step when `## Execute` sorted any check as agent-runnable; a PR milesto
 - Send one `graft:worker` with every agent-runnable check and its milestone. Its brief: run each check on the branch as committed and report pass or fail with what it observed; report any check it cannot run as person-only; stop every process it starts; leave the tree as it found it; never commit.
 - Send each failing check, with what the worker observed, to a fix worker, and commit the fix. Run a pass over the fixes as `### Each pass` describes, from the commit before the first fix to HEAD, with the failing checks as its intent. That pass's fixes get no further pass. Then run `## Final checks` and every agent check again.
 - Give each check up to three fix attempts. When it still fails, ask the user: **Go on** with it failing, or **Stop** (to Report).
-- A check the worker reports as person-only goes to Report as deferred, whatever the mode.
-- Run this step again before pushing or going on after any later fix commit, such as a pause fix or a fix pushed to the PR's branch.
+- A check the worker reports as person-only goes to Report as deferred.
+- Run this step again before pushing or going on after any later fix commit, such as a fix pushed to the PR's branch.
 - Once the PR is raised, push this step's fix commits to the PR's branch. When the checks still failing then differ from those the PR body flags, edit the body to flag exactly those: read it with `gh pr view <url> --json body`, and set it with `gh pr edit <url> --body-file <file>`, `<file>` being a new file outside the repo holding the whole body.
 - Then check `git status --porcelain` as `## Final checks` does.
 
@@ -139,8 +137,6 @@ Send a `graft:worker` to read `${CLAUDE_SKILL_DIR}/../pr/SKILL.md` and follow it
 - **Arguments**: the plan's PR request and the user's, the user's winning where they differ, plus common-screenshots.md's **Attach request** with approved screenshots. On an attach failure, follow common-screenshots.md's **Attach failure**.
 - **Context**: the plan file or the work you were given, the motivation from this conversation, each issue from this run with its Resolves or Related split, the effective `pr.state` as the state to use when no argument names one, and each agent check still failing, for the PR body to flag. The brief marks these as orchestrate's context, not arguments.
 - **Questions**: the worker answers routine questions as common.md's `## Ask the user` describes, and stops and reports any question it would ask the user. Ask it, then send the worker again.
-
-In pause mode, a PR milestone's Manual checks pause as `### Commit and review` describes once the PR is raised, before `## Finish the plan`, and fix commits are pushed to the PR's branch.
 
 After any fix commit is pushed there, follow common-screenshots.md's **Stale images**.
 
@@ -168,8 +164,8 @@ Follow `orchestrate.finishedPlan`:
 - The commit ranges reviewed, and which reviewers ran on each.
 - Each final check command and its result, quoting the output of any failure.
 - Review findings acted on, and those dismissed with the reason.
-- In defer mode, each milestone's Manual checks. In pause mode, each pause's result.
-- Each other agent-run check, with its result and the commit it ran on, and each check the agent-checks worker reported as person-only.
+- Each milestone's person-only Manual checks, as deferred, including each check the agent-checks worker reported as person-only.
+- Each agent-run check, with its result and the commit it ran on.
 - Items the cleanup agents flagged for a decision.
 - Existing branch description lines this run kept but did not decide.
 - Each screenshot attached, with its PR and final path, each image dropped, and the commit the before shots show, per repo.

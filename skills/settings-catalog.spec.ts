@@ -35,7 +35,6 @@ describe("parseCatalog", () => {
       "common.routineQuestions",
       "plan.outsideRepoPlans",
       "plan.questionsPerRound",
-      "plan.manualChecksQuestion",
       "plan.finishQuestion",
       "plan.clearQuestions",
       "roadmap.publish",
@@ -43,8 +42,6 @@ describe("parseCatalog", () => {
       "research.uncommittedChanges",
       "research.steer",
       "orchestrate.finishedPlan",
-      "orchestrate.manualChecks",
-      "orchestrate.agentDoesManualChecks",
       "diff.comments",
       "diff.fileList",
       "pr.state",
@@ -61,12 +58,6 @@ describe("parseCatalog", () => {
         defaultValue: "ask",
       },
       { skill: "plan", name: "questionsPerRound", values: ["1", "2", "4"], defaultValue: "3" },
-      {
-        skill: "plan",
-        name: "manualChecksQuestion",
-        values: ["finish"],
-        defaultValue: "orchestrate",
-      },
       { skill: "plan", name: "finishQuestion", values: ["skip"], defaultValue: "ask" },
       { skill: "plan", name: "clearQuestions", values: ["default"], defaultValue: "ask" },
       { skill: "roadmap", name: "publish", values: ["github"], defaultValue: "local" },
@@ -84,18 +75,6 @@ describe("parseCatalog", () => {
         values: ["archive", "delete"],
         defaultValue: "leave",
       },
-      {
-        skill: "orchestrate",
-        name: "manualChecks",
-        values: ["pause", "defer"],
-        defaultValue: "ask",
-      },
-      {
-        skill: "orchestrate",
-        name: "agentDoesManualChecks",
-        values: ["true"],
-        defaultValue: "false",
-      },
       { skill: "diff", name: "comments", values: ["auto"], defaultValue: "batch" },
       { skill: "diff", name: "fileList", values: ["tree"], defaultValue: "flat" },
       { skill: "pr", name: "state", values: ["ready"], defaultValue: "draft" },
@@ -110,12 +89,7 @@ describe("parseCatalog", () => {
     for (const setting of catalog.settings) {
       expect(setting.description).not.toBe("");
     }
-    expect(catalog.settings.filter((setting) => setting.shownWhen !== undefined)).toMatchObject([
-      {
-        key: "plan.manualChecksQuestion",
-        shownWhen: { key: "orchestrate.manualChecks", value: "ask" },
-      },
-    ]);
+    expect(catalog.settings.filter((setting) => setting.shownWhen !== undefined)).toEqual([]);
   });
 
   it("trims padded cells and stops at the table's end", () => {

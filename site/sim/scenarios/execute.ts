@@ -8,9 +8,9 @@
 // the full pass Finish recommends.
 // Orchestrate phase follows skills/orchestrate/SKILL.md, condensed in orchestrate.ts's order: Start
 // (its root and settings already known), Branch, Before shots (a run started, with no before-shot
-// step as the work is not a UI fix), Execute (Defer as orchestrate.manualChecks is ask and
-// plan.manualChecksQuestion is orchestrate), Commit and review, Each pass, Clean up, Final checks,
-// Screenshots (after shots only, condensed as orchestrate.ts condenses them), Raise a PR (a worker
+// step as the work is not a UI fix), Execute (milestone 3's Manual check is agent-runnable, so no
+// person-only check remains), Commit and review, Each pass, Clean up, Final checks, Agent checks
+// (the 429 check passes first time), Screenshots (after shots only, condensed as orchestrate.ts condenses them), Raise a PR (a worker
 // following skills/pr/SKILL.md with the attach request), Finish the plan (left in place) and Report.
 import type { Scenario } from "../events.ts";
 
@@ -97,8 +97,6 @@ const scenario: Scenario = {
   settings: {
     "common.reviewerModel": "opus",
     "plan.questionsPerRound": "3",
-    "plan.manualChecksQuestion": "orchestrate",
-    "orchestrate.manualChecks": "ask",
     "orchestrate.finishedPlan": "leave",
     "pr.state": "draft",
   },
@@ -128,8 +126,7 @@ const scenario: Scenario = {
       type: "tool",
       name: "Bash",
       args: "node ${CLAUDE_SKILL_DIR}/../settings.ts /home/acme/notes-api",
-      result:
-        "Defaults: reviewer model opus, 3 questions per round, manual checks ask, pr.state draft",
+      result: "Defaults: reviewer model opus, 3 questions per round, pr.state draft",
     },
     {
       type: "tool",
@@ -338,24 +335,8 @@ const scenario: Scenario = {
       text: "Before shots: started a screenshot run. The work adds a 429 reply, not a UI fix, so no before-shot step, and the run records that.",
     },
     {
-      type: "ask",
-      questions: [
-        {
-          header: "Manual checks",
-          question:
-            "Milestone 3 has a Manual check (101 requests in a minute, the last gets 429). How should I handle it?",
-          options: [
-            { label: "Pause", description: "Stop after milestone 3 until you report the result" },
-            { label: "Defer", description: "List it in the Report" },
-          ],
-          answer: "Defer",
-          fixed: true,
-        },
-      ],
-    },
-    {
       type: "say",
-      text: "Milestones 1 and 2 are independent and touch different files, so two workers run in parallel.",
+      text: "Milestone 3's Manual check (101 requests in a minute, the last gets 429) is agent-runnable, so it runs in Agent checks once the branch is finished, and no person-only check is left to defer. Milestones 1 and 2 are independent and touch different files, so two workers run in parallel.",
     },
     {
       type: "agent.start",
@@ -489,6 +470,21 @@ const scenario: Scenario = {
     { type: "tool", name: "Bash", args: "npm test", result: "# tests 18\n# pass 18\n# fail 0" },
     { type: "tool", name: "Bash", args: "npm run lint", result: "No problems found" },
     { type: "tool", name: "Bash", args: "git status --porcelain", result: "(no output)" },
+    { type: "chapter", id: "execute-agent-checks", title: "Agent checks" },
+    {
+      type: "agent.start",
+      id: "exec-worker-agent-checks",
+      agent: "graft:worker",
+      description: "Run milestone 3's Manual check on the branch",
+      from: PLAN,
+    },
+    {
+      type: "agent.done",
+      id: "exec-worker-agent-checks",
+      report:
+        "Ran on 9c41e07: started the server, sent 101 requests to GET /notes within a minute. Requests 1 to 100 got 200; request 101 got 429 with Retry-After: 42. Stopped the server; the tree is as I found it.",
+    },
+    { type: "tool", name: "Bash", args: "git status --porcelain", result: "(no output)" },
     { type: "chapter", id: "execute-screenshots", title: "Screenshots" },
     {
       type: "say",
@@ -567,7 +563,7 @@ const scenario: Scenario = {
     },
     {
       type: "say",
-      text: `Deferred Manual check, milestone 3: start the server, send 101 requests in a minute, and see the last one get 429. One screenshot attached to PR #18; orchestrate.finishedPlan is leave, so it stays at ${SHOT}, and the plan stays in place.`,
+      text: `Agent-run check, milestone 3, on 9c41e07: start the server, send 101 requests in a minute, and see the last one get 429. Passed: request 101 got 429 with Retry-After: 42. No person-only checks to defer. One screenshot attached to PR #18; orchestrate.finishedPlan is leave, so it stays at ${SHOT}, and the plan stays in place.`,
     },
     { type: "end" },
   ],

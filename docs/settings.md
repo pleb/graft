@@ -54,13 +54,6 @@ The last question `/graft:plan` and `/graft:research` ask before they wrap up.
 - `ask` (default)
 - `skip`: plan takes the recommended option and lists the answers it chose in its report. Research stops once its findings answer the question, even partly, and lists what is still open.
 
-### `plan.manualChecksQuestion`
-
-Which command asks how a plan's [manual checks](#orchestrate) are handled. Applies only when `orchestrate.manualChecks` is `ask`.
-
-- `orchestrate` (default): `/graft:orchestrate`, when it starts.
-- `finish`: `/graft:plan`, at the end of planning.
-
 ### `plan.outsideRepoPlans`
 
 Where `/graft:plan` and `/graft:research` save their files when you run them outside a repo without naming a file.
@@ -100,23 +93,6 @@ Publishing the `/graft:research` report as a private claude.ai artifact as well 
 - `true`
 
 ## Orchestrate
-
-Manual checks are the hands-on checks a plan lists, such as trying a page in a browser.
-
-### `orchestrate.manualChecks`
-
-How `/graft:orchestrate` handles manual checks.
-
-- `ask` (default): use the mode recorded in the plan, or ask when the run starts.
-- `pause`: stop after each milestone that has them until you report the result.
-- `defer`: list them in the final report.
-
-### `orchestrate.agentDoesManualChecks`
-
-Having an agent run the manual checks it can (browser, scripts, database) once the branch is finished.
-
-- `false` (default): you run every check.
-- `true`: the agent runs what it can. Some checks may write to a shared database or service. Checks that need a person, a device or an account the agent lacks stay with you.
 
 ### `orchestrate.finishedPlan`
 
@@ -198,7 +174,7 @@ An invalid value is ignored, and the next valid one up the list applies. A file 
 
 When `/graft:orchestrate` works across repos, it takes `common.reviewerModel` and `pr.state` from each repo and the rest from the folder.
 
-`/graft:yolo` overrides several settings. It answers its own questions, asking only when the request is unclear. It has an agent run the manual checks it can, defers the rest, and opens PRs as ready unless you name a state.
+`/graft:yolo` overrides several settings. It answers its own questions, asking only when the request is unclear, and opens PRs as ready unless you name a state.
 
 ## Settings version
 

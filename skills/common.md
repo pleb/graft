@@ -102,4 +102,4 @@ Get settings by running `settings.ts`, which is beside this file, with the root.
 
 ## Manual check sorting
 
-When `orchestrate.agentDoesManualChecks` is `true`, a Manual check is agent-runnable when an agent can run it and observe the result with its tools, such as a shell, browser automation or a database client. A check that needs assistive tech, a physical device, a person's judgement of look or feel, or an account the agent lacks is person-only.
+A Manual check is agent-runnable when an agent can run it and observe the result with its tools, such as a shell, browser automation or a database client. A check that needs assistive tech, a physical device, a person's judgement of look or feel, or an account the agent lacks is person-only.
