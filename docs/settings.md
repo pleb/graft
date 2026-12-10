@@ -118,13 +118,6 @@ How `/graft:diff` handles your comments when the command doesn't name a mode.
 - `batch` (default): reply in each thread, and change code when you give the go-ahead or press Finish review.
 - `auto`: apply each comment as it arrives and republish.
 
-### `diff.fileList`
-
-The file list layout a new `/graft:diff` page starts in. Your browser remembers a switch you make on the page.
-
-- `flat` (default)
-- `tree`
-
 ## Updates
 
 ### `update.mode`

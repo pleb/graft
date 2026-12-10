@@ -43,7 +43,6 @@ describe("parseCatalog", () => {
       "research.steer",
       "orchestrate.finishedPlan",
       "diff.comments",
-      "diff.fileList",
       "pr.state",
       "update.mode",
       "update.notify",
@@ -76,7 +75,6 @@ describe("parseCatalog", () => {
         defaultValue: "leave",
       },
       { skill: "diff", name: "comments", values: ["auto"], defaultValue: "batch" },
-      { skill: "diff", name: "fileList", values: ["tree"], defaultValue: "flat" },
       { skill: "pr", name: "state", values: ["ready"], defaultValue: "draft" },
       { skill: "update", name: "mode", values: ["auto"], defaultValue: "ask" },
       {

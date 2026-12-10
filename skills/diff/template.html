@@ -1086,8 +1086,8 @@
         </summary>
         <div class="bar" id="list-bar">
           <div class="seg" role="group" aria-label="File list layout">
-            <button type="button" id="list-flat" aria-pressed="true">Flat</button>
-            <button type="button" id="list-tree" aria-pressed="false">Tree</button>
+            <button type="button" id="list-flat" aria-pressed="false">Flat</button>
+            <button type="button" id="list-tree" aria-pressed="true">Tree</button>
           </div>
           <input
             type="search"
@@ -1262,7 +1262,7 @@
   let paneFilter = load("filter-diffs") === "1";
   const listed = (fi) => pathMatches(DIFF.files[fi].path, filter);
   function renderList() {
-    const tree = (load("list-layout") ?? DIFF.fileList) === "tree";
+    const tree = load("list-layout") !== "flat";
     $("list-flat").setAttribute("aria-pressed", String(!tree));
     $("list-tree").setAttribute("aria-pressed", String(tree));
     $("files-total").textContent = DIFF.files.length;
