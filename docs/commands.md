@@ -168,6 +168,8 @@ Changes your copy of Graft, one mod at a time. Each mod is recorded with its int
 /graft:modify after raising a pr, monitor the ci checks and fix anything that fails
 ```
 
+[Customise Graft](./customise.md) has prompts for common changes.
+
 ### /graft:tune
 
 ```text

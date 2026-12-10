@@ -61,7 +61,7 @@ Every command and its arguments are in [docs/commands.md](./docs/commands.md).
 
 ## Make it yours
 
-Describe a mod in plain words, such as `/graft:modify when a plan touches a database, add a rollback milestone`. Graft agrees the change with you, makes it, has both reviewers check it, and pushes it to your `my-graft` repo. Each mod and its intent go in `MODS.md`.
+Describe a mod in plain words, such as `/graft:modify when a plan touches a database, add a rollback milestone`. Graft agrees the change with you, makes it, has both reviewers check it, and pushes it to your `my-graft` repo. Each mod and its intent go in `MODS.md`. [Customise Graft](./docs/customise.md) has prompts for common changes.
 
 `/graft:tune` finds mods for you. It reads your recent plan, roadmap, orchestrate, execute and yolo runs (the last two weeks by default) for corrections you keep repeating. A correction only counts when you made it in at least two tasks across at least two sessions, and you pick which findings to keep.
 
