@@ -107,7 +107,7 @@ git -C <target> switch -c <branch>
 git -C <target> branch -f main origin/main
 ```
 
-Read `<target>/skills/pr/SKILL.md` and follow it with the caller's PR guidance as its arguments and `pr.mode` as `manual`, running each of its commands from `<target>` (`git -C <target>` or `(cd <target> && ...)`), reading `${CLAUDE_SKILL_DIR}` as `<target>/skills/pr`.
+Read `<target>/skills/pr/SKILL.md` and follow it with the caller's PR guidance as its arguments, attaching no screenshots, running each of its commands from `<target>` (`git -C <target>` or `(cd <target> && ...)`), reading `${CLAUDE_SKILL_DIR}` as `<target>/skills/pr`.
 
 Then switch back to `main`, even when raising the PR fails or the user stops. The caller's Report gives the PR URL and says the change lands only once the PR is merged. When no PR was raised, it names the branch and says to raise it with `/graft:pr` from that branch.
 

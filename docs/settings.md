@@ -54,13 +54,6 @@ The last question `/graft:plan` and `/graft:research` ask before they wrap up.
 - `ask` (default)
 - `skip`: plan takes the recommended option and lists the answers it chose in its report. Research stops once its findings answer the question, even partly, and lists what is still open.
 
-### `plan.manualChecksQuestion`
-
-Which command asks how a plan's [manual checks](#orchestrate) are handled. Applies only when `orchestrate.manualChecks` is `ask`.
-
-- `orchestrate` (default): `/graft:orchestrate`, when it starts.
-- `finish`: `/graft:plan`, at the end of planning.
-
 ### `plan.outsideRepoPlans`
 
 Where `/graft:plan` and `/graft:research` save their files when you run them outside a repo without naming a file.
@@ -101,23 +94,6 @@ Publishing the `/graft:research` report as a private claude.ai artifact as well 
 
 ## Orchestrate
 
-Manual checks are the hands-on checks a plan lists, such as trying a page in a browser.
-
-### `orchestrate.manualChecks`
-
-How `/graft:orchestrate` handles manual checks.
-
-- `ask` (default): use the mode recorded in the plan, or ask when the run starts.
-- `pause`: stop after each milestone that has them until you report the result.
-- `defer`: list them in the final report.
-
-### `orchestrate.agentDoesManualChecks`
-
-Having an agent run the manual checks it can (browser, scripts, database) once the branch is finished.
-
-- `false` (default): you run every check.
-- `true`: the agent runs what it can. Some checks may write to a shared database or service. Checks that need a person, a device or an account the agent lacks stay with you.
-
 ### `orchestrate.finishedPlan`
 
 What happens to a finished Graft plan that git doesn't track and that isn't already archived in `~/.my-graft`.
@@ -135,26 +111,12 @@ The state `/graft:pr` opens a new PR in when the command doesn't name one.
 - `draft` (default)
 - `ready`
 
-### `pr.mode`
-
-Whether Graft raises PRs and attaches screenshots without being asked. `/graft:orchestrate` raises PRs for a roadmap's children whatever this says, unless you say not to.
-
-- `manual` (default): `/graft:orchestrate` and `/graft:execute` raise a PR only when you ask, and `/graft:pr` captures no screenshots, attaching only image files you name.
-- `auto`: `/graft:orchestrate` and `/graft:execute` raise one PR per changed repo, and they and `/graft:pr` attach screenshots when the work changes a UI they can capture. For a UI fix, orchestrate and execute also take before shots when the work starts; other changes, and every direct `/graft:pr`, get after shots only. On a branch that already has an open PR, a direct `/graft:pr` captures them only when you ask.
-
 ### `diff.comments`
 
 How `/graft:diff` handles your comments when the command doesn't name a mode.
 
 - `batch` (default): reply in each thread, and change code when you give the go-ahead or press Finish review.
 - `auto`: apply each comment as it arrives and republish.
-
-### `diff.fileList`
-
-The file list layout a new `/graft:diff` page starts in. Your browser remembers a switch you make on the page.
-
-- `flat` (default)
-- `tree`
 
 ## Updates
 
@@ -205,13 +167,15 @@ An invalid value is ignored, and the next valid one up the list applies. A file 
 
 When `/graft:orchestrate` works across repos, it takes `common.reviewerModel` and `pr.state` from each repo and the rest from the folder.
 
-`/graft:yolo` overrides several settings. It answers its own questions, asking only when the request is unclear. It has an agent run the manual checks it can, defers the rest, acts as `pr.mode: auto`, and opens PRs as ready unless you name a state.
+`/graft:yolo` overrides several settings. It answers its own questions, asking only when the request is unclear, and opens PRs as ready unless you name a state.
 
 ## Settings version
 
-Each settings file records its settings version at the top level as `"graft": { "settingsVersion": 1 }`. A file without it is at version 0. The settings pane adds it to a file it creates.
+Each settings file records its settings version at the top level as `"graft": { "settingsVersion": 1 }`. A file without it is at version 0, and so is a missing `~/.my-graft/graft-settings.json`. Only `/graft:update` sets it.
 
-The `## Migrations` table in `skills/settings-catalog.md` lists the settings that gained values or were removed, by version. The current settings version is the highest version in the table. A removed setting behaves as its old default.
+The `## Migrations` table in `skills/settings-catalog.md` lists the settings that gained values or were removed, by version. The current settings version is the highest version in the table. In `~/.my-graft/graft-settings.json`, a removed setting the file doesn't set counts as its old default.
+
+While `~/.my-graft/graft-settings.json` is at a lower version than `~/.my-graft`'s catalog, each interactive session starts with a notice to run `/graft:update` outside a Graft checkout, whatever `update.notify` is set to.
 
 `/graft:update` migrates settings files after it merges, and when Graft is already up to date. It migrates:
 

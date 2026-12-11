@@ -1,9 +1,8 @@
 // Follows skills/yolo/SKILL.md: execute's run with Questions (the request is clear, so no clarify
 // question, no Go or Plan more question, and the agent answers every round itself), Start (run
 // start, the ignore probe, a clean tree with nothing to sort), Recording decisions
-// (`(agent <run start>)` lines, no plan commits as the plan is untracked), Manual checks (the agent
-// runs the agent-runnable check, and Defer needs no question), `pr.mode` read as `auto`, PR (a ready
-// PR), Restore the stash (nothing stashed) and Report.
+// (`(agent <run start>)` lines, no plan commits as the plan is untracked), PR (a ready PR), Restore
+// the stash (nothing stashed) and Report.
 // Execute's part follows skills/execute/SKILL.md: Start (no PR request in the arguments), Plan
 // phase (plan's rounds answered by the agent, then in Finish's place the full pass Review and
 // finalise runs, finalised, no finalise report or hand-off) and Orchestrate phase.
@@ -11,16 +10,16 @@
 // folder (common.md's check: the probe passes, so no question), Understand, Settle the solution (no
 // clarify question), Write the plan (no PR milestone, as execute's Plan phase says), Review and the
 // full pass Finish recommends.
-// Orchestrate phase follows skills/orchestrate/SKILL.md, condensed as execute.ts condenses it: Start
-// (its root and settings already known), Branch, Before shots (a run started, with no before-shot
-// step as the work is not a UI fix), Execute (milestone 3's Manual check is agent-runnable, so no
-// person-only check remains and there is no mode), Commit and review, Each pass, Clean up, Final
+// Orchestrate phase follows skills/orchestrate/SKILL.md, condensed as execute.ts condenses it:
+// Start (its root and settings already known), Branch, Before shots (a run started, with no
+// before-shot step as the work is not a UI fix), Execute (milestone 3's Manual check is
+// agent-runnable, so no person-only check remains), Commit and review, Each pass, Clean up, Final
 // checks, Agent checks (the 429 check passes first time), Screenshots (common-screenshots.md's
 // after-shot step in the run Before shots started, with no before shots: Linked worktree (the main
 // working tree, so no question), Host check, Record, Capture with after shots only, Restore and
-// Publish-reader check), Raise a PR (a worker following
-// skills/pr/SKILL.md with `ready-state` from yolo's PR step and the attach request), Clean-up (left
-// where written, as `orchestrate.finishedPlan` is `leave`), Finish the plan (left in place) and Report.
+// Publish-reader check), Raise a PR (a worker following skills/pr/SKILL.md with `ready-state` from
+// yolo's PR step and the attach request), Clean-up (left where written, as
+// `orchestrate.finishedPlan` is `leave`), Finish the plan (left in place) and Report.
 import type { Scenario } from "../events.ts";
 
 const PLAN = ".claude/graft/plans/add-rate-limiting.md";
@@ -104,11 +103,8 @@ const scenario: Scenario = {
   settings: {
     "common.reviewerModel": "opus",
     "plan.questionsPerRound": "3",
-    "plan.manualChecksQuestion": "orchestrate",
-    "orchestrate.manualChecks": "ask",
     "orchestrate.finishedPlan": "leave",
     "pr.state": "draft",
-    "pr.mode": "manual",
   },
   events: [
     { type: "prompt", text: "/graft:yolo add rate limiting to the notes API" },
@@ -137,15 +133,14 @@ const scenario: Scenario = {
     },
     {
       type: "say",
-      text: `Run started ${RUN}. .claude/graft/ is ignored and the tree is clean, so nothing to include or stash. No PR request in the arguments; yolo reads pr.mode as auto, so it raises a ready PR anyway.`,
+      text: `Run started ${RUN}. .claude/graft/ is ignored and the tree is clean, so nothing to include or stash. No PR guidance in the arguments, so the PR it raises opens as ready.`,
     },
     { type: "chapter", id: "yolo-plan", title: "Plan phase" },
     {
       type: "tool",
       name: "Bash",
       args: "node ${CLAUDE_SKILL_DIR}/../settings.ts /home/acme/notes-api",
-      result:
-        "Defaults: reviewer model opus, 3 questions per round, manual checks ask, pr.state draft, pr.mode manual",
+      result: "Defaults: reviewer model opus, 3 questions per round, pr.state draft",
     },
     {
       type: "tool",

@@ -131,7 +131,6 @@ function input(over: Partial<BuildInput> = {}): BuildInput {
     threads: [],
     publish: 1,
     server: [],
-    fileList: "flat",
     ...over,
   };
 }
@@ -313,8 +312,6 @@ describe("parseInput", () => {
       'Input "untracked" must be an array of strings',
     );
     expect(() => parseInput({ default: "main", publish: 1.5 })).toThrow('Input "publish"');
-    expect(parseInput({ default: "main", fileList: "tree" }).fileList).toBe("tree");
-    expect(() => parseInput({ default: "main", fileList: "grid" })).toThrow('Input "fileList"');
     expect(parseInput({ default: "main", server: ["index.html"] }).server).toEqual(["index.html"]);
     expect(() => parseInput({ default: "main", server: [1] })).toThrow(
       'Input "server" must be an array of strings',
@@ -433,7 +430,6 @@ describe("collectPage", () => {
       uncommitted: 1,
       untracked: 1,
       threads: [lineId("src/mod.ts", "new", 3), lineId("src/new-name.ts", "old", 10)],
-      fileList: "flat",
       files: [],
     });
     expect(data.files.map((file) => file.path)).toEqual([
@@ -920,7 +916,6 @@ function syntheticPage(files: PageFile[]): PageData {
     uncommitted: 0,
     untracked: 0,
     threads: [],
-    fileList: "flat",
     files,
   };
 }
@@ -993,7 +988,6 @@ describe("renderBuild", () => {
       uncommitted: 1,
       untracked: 1,
       threads: [lineId("src/mod.ts", "new", 3)],
-      fileList: "flat",
       files: [],
     });
     const mod = manifestEntry(output, "src/mod.ts");
@@ -3151,7 +3145,7 @@ describe("template", () => {
         ids.map((id) => [id, new Node("div")]),
       );
       nodes.filter = new Node("input");
-      const saved: Record<string, string> = { "dir-closed:src": "1", "list-layout": "tree" };
+      const saved: Record<string, string> = { "dir-closed:src": "1" };
       let onKey: (e: unknown) => void = () => {};
       const document = {
         createElement: (tag: string) => new Node(tag),
@@ -3207,7 +3201,7 @@ describe("template", () => {
       )(
         document,
         (id: string) => nodes[id],
-        { files: paths.map((path) => ({ path })), fileList: "flat" },
+        { files: paths.map((path) => ({ path })) },
         (key: string) => saved[key] ?? null,
         (key: string, value: string | null) => calls.stored.push([key, value]),
         sections,

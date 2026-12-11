@@ -360,18 +360,18 @@ test("a first save to a missing file creates, adds, commits and pushes it", asyn
 const VERSIONED_CATALOG = `${CATALOG}
 ## Migrations
 
-| Version | Key | Change | Values | Behaves as | Note |
-| --- | --- | --- | --- | --- | --- |
-| 1 | \`plan.outsideRepoPlans\` | added values | \`always\` | | |
-| 2 | \`orchestrate.gone\` | removed | \`ask\`, \`on\` | ask | |
+| Version | Key | Change | Values | Default | Behaves as | Note |
+| --- | --- | --- | --- | --- | --- | --- |
+| 1 | \`plan.outsideRepoPlans\` | added values | \`always\` | | | |
+| 2 | \`orchestrate.gone\` | removed | \`ask\`, \`on\` | ask | on | |
 `;
 
-test("a file the pane creates starts at the current settings version", async ($, on) => {
+test("a file the pane creates has no settings version", async ($, on) => {
   const w = world(on, undefined, VERSIONED_CATALOG);
   const ui = await mountOn($, "terminal");
   await ui.select({ key: "orchestrate.deletePlan", value: "never" });
   expect(w.files.get(SETTINGS)).toBe(
-    `${JSON.stringify({ graft: { settingsVersion: 2 }, orchestrate: { deletePlan: "never" } }, null, 2)}\n`,
+    `${JSON.stringify({ orchestrate: { deletePlan: "never" } }, null, 2)}\n`,
   );
   await ui.unmount();
 });
@@ -1453,16 +1453,26 @@ const notifyIn = (mode: string) => JSON.stringify({ update: { notify: mode } });
 // new session, which forgets that this one notified.
 function sessions($: Engine, on: On, clock: { settle: () => Promise<void> }) {
   let session = 0;
-  let notifiedIn = -1;
+  const notifiedIn = { hasNotifiedUpdate: -1, hasNotifiedSettings: -1 };
   on("state.set", { plugin: "graft", key: "hasNotifiedUpdate" }, (_, e, next) => {
     if (e.value === true) {
-      notifiedIn = session;
+      notifiedIn.hasNotifiedUpdate = session;
     }
 
     return next(e);
   });
   on("state.get", { plugin: "graft", key: "hasNotifiedUpdate" }, (_, e, next) =>
-    notifiedIn === session ? next(e) : { value: { value: false, version: 0 } },
+    notifiedIn.hasNotifiedUpdate === session ? next(e) : { value: { value: false, version: 0 } },
+  );
+  on("state.set", { plugin: "graft", key: "hasNotifiedSettings" }, (_, e, next) => {
+    if (e.value === true) {
+      notifiedIn.hasNotifiedSettings = session;
+    }
+
+    return next(e);
+  });
+  on("state.get", { plugin: "graft", key: "hasNotifiedSettings" }, (_, e, next) =>
+    notifiedIn.hasNotifiedSettings === session ? next(e) : { value: { value: false, version: 0 } },
   );
   const start = async () => {
     await $.session.start({ cwd: "/", surface: "terminal", isInteractive: true });
@@ -1848,6 +1858,56 @@ test("CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC skips the check", async ($, on) =
 
   await session.start();
   expect(w.runs).toEqual([]);
+  expect(w.toasts).toEqual([]);
+});
+
+const SETTINGS_CHANGED =
+  "Graft's settings have changed. Run /graft:update outside a Graft checkout.";
+
+test("a settings file behind the clone's catalog toasts once a session, with no upstream remote", async ($, on) => {
+  const clock = mock.clock(on, { now: DAY });
+  const session = sessions($, on, clock);
+  mock.store(on);
+  const w = world(on, undefined, VERSIONED_CATALOG);
+  remote(w, { url: undefined });
+
+  await session.start();
+  expect(w.toasts).toEqual([SETTINGS_CHANGED]);
+
+  await session.start();
+  expect(w.toasts).toHaveLength(1);
+
+  await session.next();
+  expect(w.toasts).toEqual([SETTINGS_CHANGED, SETTINGS_CHANGED]);
+});
+
+test("a settings file behind the clone's catalog toasts with update.notify off", async ($, on) => {
+  const clock = mock.clock(on, { now: DAY });
+  const session = sessions($, on, clock);
+  mock.store(on);
+  const w = world(
+    on,
+    JSON.stringify({ graft: { settingsVersion: 1 }, update: { notify: "off" } }),
+    VERSIONED_CATALOG,
+  );
+  remote(w);
+
+  await session.start();
+  expect(w.toasts).toEqual([SETTINGS_CHANGED]);
+  expect(w.runs).toEqual([]);
+});
+
+test("a settings file at the current or a malformed version tells nothing", async ($, on) => {
+  const clock = mock.clock(on, { now: DAY });
+  const session = sessions($, on, clock);
+  mock.store(on);
+  const w = world(on, undefined, VERSIONED_CATALOG);
+  remote(w, { url: undefined });
+
+  for (const version of [2, "1", -1]) {
+    w.files.set(SETTINGS, JSON.stringify({ graft: { settingsVersion: version } }));
+    await session.next();
+  }
   expect(w.toasts).toEqual([]);
 });
 

@@ -107,7 +107,7 @@ Match the repo's style. Read the last 10 commit subjects on the base (`git log -
 
 ## Screenshots
 
-Run this step only for a direct `/graft:pr`: not when a brief marks its Context as orchestrate's, and not when the caller sets `pr.mode` to `manual`. When `pr.mode` is `auto`, read `${CLAUDE_SKILL_DIR}/../common-screenshots.md`, then run its after-shot step before Create, as a caller with no before state, attach the images it approves, in the layout it reports, as if the arguments asked for screenshots, and follow its **Clean-up** once Create has run. On a branch that already has an open PR, run it only when the arguments ask for screenshots.
+Run this step only for a direct `/graft:pr`: not when a brief marks its Context as orchestrate's, and not when the caller says to attach no screenshots. Read `${CLAUDE_SKILL_DIR}/../common-screenshots.md`, then run its after-shot step before Create, as a caller with no before state, attach the images it approves, in the layout it reports, as if the arguments asked for screenshots, and follow its **Clean-up** once Create has run. On a branch that already has an open PR, run it only when the arguments ask for screenshots.
 
 ## Create
 

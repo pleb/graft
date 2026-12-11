@@ -6,7 +6,7 @@ disable-model-invocation: true
 allowed-tools: Bash(node ${CLAUDE_SKILL_DIR}/../settings.ts *)
 ---
 
-You run execute, making the calls the user would usually make. Read `${CLAUDE_SKILL_DIR}/../execute/SKILL.md` and follow it, changed only as this file says. In that file and the files it reads, read `CLAUDE_SKILL_DIR` as `${CLAUDE_SKILL_DIR}`. Its `$ARGUMENTS` is this file's arguments. Read `pr.mode` as `auto`, whatever it says.
+You run execute, making the calls the user would usually make. Read `${CLAUDE_SKILL_DIR}/../execute/SKILL.md` and follow it, changed only as this file says. In that file and the files it reads, read `CLAUDE_SKILL_DIR` as `${CLAUDE_SKILL_DIR}`. Its `$ARGUMENTS` is this file's arguments.
 
 **Arguments:** $ARGUMENTS
 
@@ -59,17 +59,13 @@ Applies in common.md's workspace mode, and runs each command in a repo as common
 - When a rescue reviewer (`codex:codex-rescue`, `pidex:pidex-rescue`) fails or is missing, go on without it and say so in Report.
 - When a `graft:reviewer` or `graft:adversarial-reviewer` fails, run it again once. A second failure is a stop.
 
-## Manual checks
-
-Follow orchestrate as if `orchestrate.agentDoesManualChecks` were `true`, whatever it says. The Manual check mode is Defer, whatever `orchestrate.manualChecks` says. Never answer a question that asks for a check's result.
-
 ## Roadmap
 
 When the work is a roadmap or a child of one (`${CLAUDE_SKILL_DIR}/../orchestrate/roadmap.md`):
 
 - When the roadmap's `roadmap.md` has no `<!-- graft-progress:start -->` line, stop and name `/graft:orchestrate <roadmap>`.
 - When the work is a roadmap rather than a child given directly, answer `### Pick a child`'s pacing question with **Continue automatically**, and its child question with the first runnable child in run order.
-- Run only the Automated checks of the parent's `## End-to-end checks`, and list every Manual one in Report; `## Manual checks` does not apply to them.
+- Run only the Automated checks of the parent's `## End-to-end checks`, and list every Manual one in Report.
 - In `### Every child merged`, close no issues and leave the roadmap's folder in place.
 
 ## PR
@@ -78,7 +74,7 @@ Add `ready-state` to the **Arguments** orchestrate passes the pr worker, unless 
 
 ## Restore the stash
 
-Once orchestrate's post-PR checks and pauses have settled, whether or not a PR was raised (for a roadmap or a child of one, instead once at the end of the run, after the last merge-up pass and any end-to-end checks), or at a stop when `git status --porcelain` prints nothing, run `git stash apply --index <sha>`. In workspace mode, do this per repo. When it fails for a reason other than a conflict, run `git stash apply <sha>`. Once applied, drop that entry (`git stash list --format='%gd %H'` names it). At a stop with a dirty tree, apply nothing.
+Once orchestrate's post-PR checks have settled, whether or not a PR was raised (for a roadmap or a child of one, instead once at the end of the run, after the last merge-up pass and any end-to-end checks), or at a stop when `git status --porcelain` prints nothing, run `git stash apply --index <sha>`. In workspace mode, do this per repo. When it fails for a reason other than a conflict, run `git stash apply <sha>`. Once applied, drop that entry (`git stash list --format='%gd %H'` names it). At a stop with a dirty tree, apply nothing.
 
 On a conflict, run `git reset --merge`. When the stash holds untracked files, remove each file `git -C <root> ls-tree -r --name-only <sha>^3` lists that was not present before the apply, and keep the stash.
 
