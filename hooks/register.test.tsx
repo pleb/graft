@@ -7,7 +7,7 @@ declare const setTimeout: (callback: (...args: never[]) => void, ms: number) => 
 const HOME = "/home/u";
 const CLONE = `${HOME}/.my-graft`;
 const SETTINGS = `${CLONE}/graft-settings.json`;
-const COMMON = `# Shared rules
+const CATALOG = `# Settings catalog
 
 ## Settings
 
@@ -71,11 +71,11 @@ type World = {
 function world(
   on: On,
   settings?: string,
-  common = COMMON,
+  catalog = CATALOG,
   env: Record<string, string> = {},
 ): World {
   const files = new Map<string, string>();
-  files.set("common", common);
+  files.set("catalog", catalog);
   if (settings !== undefined) {
     files.set(SETTINGS, settings);
   }
@@ -121,7 +121,8 @@ function world(
   ]);
   // On Windows the engine hands fs.* native paths: backslashes, and a drive on POSIX fixture paths.
   const posix = (p: string) => p.replaceAll("\\", "/").replace(/^[A-Za-z]:(?=\/)/, "");
-  const path = (p: string) => (posix(p).endsWith("/skills/common.md") ? "common" : posix(p));
+  const path = (p: string) =>
+    posix(p).endsWith("/skills/settings-catalog.md") ? "catalog" : posix(p);
 
   mock.env(on, { HOME, ...env });
   on("fs.exists", (_, e) => ({ value: files.has(path(e.path)) }));
@@ -243,7 +244,7 @@ test("a missing settings file shows every setting as ask, on every surface", asy
 });
 
 test("the settings file is found under USERPROFILE when HOME is unset", async ($, on) => {
-  world(on, '{"orchestrate":{"deletePlan":"never"}}', COMMON, { HOME: "", USERPROFILE: HOME });
+  world(on, '{"orchestrate":{"deletePlan":"never"}}', CATALOG, { HOME: "", USERPROFILE: HOME });
   const ui = await mountOn($, "terminal");
   expect((await ui.find({ key: "orchestrate.deletePlan" }))?.props.value).toBe("never");
   await ui.unmount();
@@ -313,7 +314,7 @@ test("a catalog that does not parse lists the raw keys read-only", async ($, on)
     const ui = await mountOn($, surface);
     expect(await ui.find({ type: "Select" })).toBeUndefined();
     expect(
-      await ui.find({ type: "Text", text: /catalog in common\.md does not parse/ }),
+      await ui.find({ type: "Text", text: /catalog in settings-catalog\.md does not parse/ }),
     ).toBeDefined();
     expect(await ui.find({ type: "Text", text: /plan\.outsideRepoPlans: always/ })).toBeDefined();
     await ui.unmount();
@@ -353,6 +354,47 @@ test("a first save to a missing file creates, adds, commits and pushes it", asyn
   ]);
   expect(w.toasts).toEqual([]);
   expect((await ui.find({ key: "orchestrate.deletePlan" }))?.props.value).toBe("never");
+  await ui.unmount();
+});
+
+const VERSIONED_CATALOG = `${CATALOG}
+## Migrations
+
+| Version | Key | Change | Values | Default | Behaves as | Note |
+| --- | --- | --- | --- | --- | --- | --- |
+| 1 | \`plan.outsideRepoPlans\` | added values | \`always\` | | | |
+| 2 | \`orchestrate.gone\` | removed | \`ask\`, \`on\` | ask | on | |
+`;
+
+test("a file the pane creates has no settings version", async ($, on) => {
+  const w = world(on, undefined, VERSIONED_CATALOG);
+  const ui = await mountOn($, "terminal");
+  await ui.select({ key: "orchestrate.deletePlan", value: "never" });
+  expect(w.files.get(SETTINGS)).toBe(
+    `${JSON.stringify({ orchestrate: { deletePlan: "never" } }, null, 2)}\n`,
+  );
+  await ui.unmount();
+});
+
+test("graft.settingsVersion is not listed and a save keeps it", async ($, on) => {
+  const w = world(
+    on,
+    '{"plan":{"outsideRepoPlans":"always"},"graft":{"settingsVersion":1}}',
+    VERSIONED_CATALOG,
+  );
+  for (const surface of SURFACES) {
+    const ui = await mountOn($, surface);
+    expect(await ui.find({ type: "Text", text: /settingsVersion/ })).toBeUndefined();
+    expect(await ui.find({ type: "Text", text: /Not in the catalog/ })).toBeUndefined();
+    await ui.unmount();
+  }
+  const ui = await mountOn($, "terminal");
+  await ui.select({ key: "orchestrate.deletePlan", value: "never" });
+  expect(JSON.parse(w.files.get(SETTINGS)!)).toEqual({
+    plan: { outsideRepoPlans: "always" },
+    graft: { settingsVersion: 1 },
+    orchestrate: { deletePlan: "never" },
+  });
   await ui.unmount();
 });
 
@@ -596,7 +638,7 @@ test("network calls keep the ssh command from core.sshCommand", async ($, on) =>
 });
 
 test("network calls prefer GIT_SSH_COMMAND from the environment", async ($, on) => {
-  const w = world(on, undefined, COMMON, { GIT_SSH_COMMAND: "ssh -i ~/.ssh/env" });
+  const w = world(on, undefined, CATALOG, { GIT_SSH_COMMAND: "ssh -i ~/.ssh/env" });
   w.git("config core.sshCommand", { exitCode: 0, stdout: "ssh -i ~/.ssh/graft\n" });
   const ui = await mountOn($, "terminal");
   await ui.select({ key: "orchestrate.deletePlan", value: "never" });
@@ -609,7 +651,7 @@ test("network calls prefer GIT_SSH_COMMAND from the environment", async ($, on) 
 });
 
 test("BatchMode=yes comes before a user's own BatchMode=no", async ($, on) => {
-  const w = world(on, undefined, COMMON, { GIT_SSH_COMMAND: "ssh -o BatchMode=no" });
+  const w = world(on, undefined, CATALOG, { GIT_SSH_COMMAND: "ssh -o BatchMode=no" });
   const ui = await mountOn($, "terminal");
   await ui.select({ key: "orchestrate.deletePlan", value: "never" });
 
@@ -618,7 +660,7 @@ test("BatchMode=yes comes before a user's own BatchMode=no", async ($, on) => {
 });
 
 test("network calls use GIT_SSH when no ssh command is set", async ($, on) => {
-  const w = world(on, undefined, COMMON, { GIT_SSH: "/opt/my ssh/bin/ssh" });
+  const w = world(on, undefined, CATALOG, { GIT_SSH: "/opt/my ssh/bin/ssh" });
   const ui = await mountOn($, "terminal");
   await ui.select({ key: "orchestrate.deletePlan", value: "never" });
 
@@ -627,7 +669,7 @@ test("network calls use GIT_SSH when no ssh command is set", async ($, on) => {
 });
 
 test("core.sshCommand wins over GIT_SSH", async ($, on) => {
-  const w = world(on, undefined, COMMON, { GIT_SSH: "/usr/bin/ssh" });
+  const w = world(on, undefined, CATALOG, { GIT_SSH: "/usr/bin/ssh" });
   w.git("config core.sshCommand", { exitCode: 0, stdout: "ssh -i ~/.ssh/graft\n" });
   const ui = await mountOn($, "terminal");
   await ui.select({ key: "orchestrate.deletePlan", value: "never" });
@@ -637,7 +679,7 @@ test("core.sshCommand wins over GIT_SSH", async ($, on) => {
 });
 
 test("network calls quote a Windows GIT_SSH path with spaces", async ($, on) => {
-  const w = world(on, undefined, COMMON, { GIT_SSH: "C:\\Program Files\\OpenSSH\\ssh.exe" });
+  const w = world(on, undefined, CATALOG, { GIT_SSH: "C:\\Program Files\\OpenSSH\\ssh.exe" });
   const ui = await mountOn($, "terminal");
   await ui.select({ key: "orchestrate.deletePlan", value: "never" });
 
@@ -661,7 +703,7 @@ test("BatchMode=yes follows a double-quoted core.sshCommand program with spaces"
 });
 
 test("BatchMode=yes follows a single-quoted GIT_SSH_COMMAND program with spaces", async ($, on) => {
-  const w = world(on, undefined, COMMON, {
+  const w = world(on, undefined, CATALOG, {
     GIT_SSH_COMMAND: "'/opt/my ssh/bin/ssh' -i ~/.ssh/env",
   });
   const ui = await mountOn($, "terminal");
@@ -680,7 +722,7 @@ for (const [program, expected] of [
   ["/usr/bin/plink", "'/usr/bin/plink' -batch"],
 ] as const) {
   test(`plink and TortoisePlink get -batch instead of BatchMode=yes: ${program}`, async ($, on) => {
-    const w = world(on, undefined, COMMON, { GIT_SSH: program });
+    const w = world(on, undefined, CATALOG, { GIT_SSH: program });
     const ui = await mountOn($, "terminal");
     await ui.select({ key: "orchestrate.deletePlan", value: "never" });
 
@@ -1411,16 +1453,26 @@ const notifyIn = (mode: string) => JSON.stringify({ update: { notify: mode } });
 // new session, which forgets that this one notified.
 function sessions($: Engine, on: On, clock: { settle: () => Promise<void> }) {
   let session = 0;
-  let notifiedIn = -1;
+  const notifiedIn = { hasNotifiedUpdate: -1, hasNotifiedSettings: -1 };
   on("state.set", { plugin: "graft", key: "hasNotifiedUpdate" }, (_, e, next) => {
     if (e.value === true) {
-      notifiedIn = session;
+      notifiedIn.hasNotifiedUpdate = session;
     }
 
     return next(e);
   });
   on("state.get", { plugin: "graft", key: "hasNotifiedUpdate" }, (_, e, next) =>
-    notifiedIn === session ? next(e) : { value: { value: false, version: 0 } },
+    notifiedIn.hasNotifiedUpdate === session ? next(e) : { value: { value: false, version: 0 } },
+  );
+  on("state.set", { plugin: "graft", key: "hasNotifiedSettings" }, (_, e, next) => {
+    if (e.value === true) {
+      notifiedIn.hasNotifiedSettings = session;
+    }
+
+    return next(e);
+  });
+  on("state.get", { plugin: "graft", key: "hasNotifiedSettings" }, (_, e, next) =>
+    notifiedIn.hasNotifiedSettings === session ? next(e) : { value: { value: false, version: 0 } },
   );
   const start = async () => {
     await $.session.start({ cwd: "/", surface: "terminal", isInteractive: true });
@@ -1801,11 +1853,61 @@ test("CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC skips the check", async ($, on) =
   const clock = mock.clock(on, { now: DAY });
   const session = sessions($, on, clock);
   mock.store(on);
-  const w = world(on, undefined, COMMON, { CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC: "1" });
+  const w = world(on, undefined, CATALOG, { CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC: "1" });
   remote(w);
 
   await session.start();
   expect(w.runs).toEqual([]);
+  expect(w.toasts).toEqual([]);
+});
+
+const SETTINGS_CHANGED =
+  "Graft's settings have changed. Run /graft:update outside a Graft checkout.";
+
+test("a settings file behind the clone's catalog toasts once a session, with no upstream remote", async ($, on) => {
+  const clock = mock.clock(on, { now: DAY });
+  const session = sessions($, on, clock);
+  mock.store(on);
+  const w = world(on, undefined, VERSIONED_CATALOG);
+  remote(w, { url: undefined });
+
+  await session.start();
+  expect(w.toasts).toEqual([SETTINGS_CHANGED]);
+
+  await session.start();
+  expect(w.toasts).toHaveLength(1);
+
+  await session.next();
+  expect(w.toasts).toEqual([SETTINGS_CHANGED, SETTINGS_CHANGED]);
+});
+
+test("a settings file behind the clone's catalog toasts with update.notify off", async ($, on) => {
+  const clock = mock.clock(on, { now: DAY });
+  const session = sessions($, on, clock);
+  mock.store(on);
+  const w = world(
+    on,
+    JSON.stringify({ graft: { settingsVersion: 1 }, update: { notify: "off" } }),
+    VERSIONED_CATALOG,
+  );
+  remote(w);
+
+  await session.start();
+  expect(w.toasts).toEqual([SETTINGS_CHANGED]);
+  expect(w.runs).toEqual([]);
+});
+
+test("a settings file at the current or a malformed version tells nothing", async ($, on) => {
+  const clock = mock.clock(on, { now: DAY });
+  const session = sessions($, on, clock);
+  mock.store(on);
+  const w = world(on, undefined, VERSIONED_CATALOG);
+  remote(w, { url: undefined });
+
+  for (const version of [2, "1", -1]) {
+    w.files.set(SETTINGS, JSON.stringify({ graft: { settingsVersion: version } }));
+    await session.next();
+  }
   expect(w.toasts).toEqual([]);
 });
 

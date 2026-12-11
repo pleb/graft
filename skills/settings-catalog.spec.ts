@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { parseCatalog, parseSettingsPage } from "./settings-catalog.ts";
+import { parseCatalog, parseMigrations, parseSettingsPage } from "./settings-catalog.ts";
+import type { CatalogSetting, Migration } from "./settings-catalog.ts";
 
 const TABLE = `## Settings
 
@@ -21,8 +22,8 @@ const TWO_ROWS = TABLE.replace(
 );
 
 describe("parseCatalog", () => {
-  it("reads every setting in the real common.md", () => {
-    const markdown = readFileSync(new URL("./common.md", import.meta.url), "utf8");
+  it("reads every setting in the real settings-catalog.md", () => {
+    const markdown = readFileSync(new URL("./settings-catalog.md", import.meta.url), "utf8");
     const catalog = parseCatalog(markdown);
 
     expect(catalog).toMatchObject({ isParsed: true });
@@ -34,7 +35,6 @@ describe("parseCatalog", () => {
       "common.routineQuestions",
       "plan.outsideRepoPlans",
       "plan.questionsPerRound",
-      "plan.manualChecksQuestion",
       "plan.finishQuestion",
       "plan.clearQuestions",
       "roadmap.publish",
@@ -42,12 +42,8 @@ describe("parseCatalog", () => {
       "research.uncommittedChanges",
       "research.steer",
       "orchestrate.finishedPlan",
-      "orchestrate.manualChecks",
-      "orchestrate.agentDoesManualChecks",
       "diff.comments",
-      "diff.fileList",
       "pr.state",
-      "pr.mode",
       "update.mode",
       "update.notify",
     ]);
@@ -61,12 +57,6 @@ describe("parseCatalog", () => {
         defaultValue: "ask",
       },
       { skill: "plan", name: "questionsPerRound", values: ["1", "2", "4"], defaultValue: "3" },
-      {
-        skill: "plan",
-        name: "manualChecksQuestion",
-        values: ["finish"],
-        defaultValue: "orchestrate",
-      },
       { skill: "plan", name: "finishQuestion", values: ["skip"], defaultValue: "ask" },
       { skill: "plan", name: "clearQuestions", values: ["default"], defaultValue: "ask" },
       { skill: "roadmap", name: "publish", values: ["github"], defaultValue: "local" },
@@ -84,22 +74,8 @@ describe("parseCatalog", () => {
         values: ["archive", "delete"],
         defaultValue: "leave",
       },
-      {
-        skill: "orchestrate",
-        name: "manualChecks",
-        values: ["pause", "defer"],
-        defaultValue: "ask",
-      },
-      {
-        skill: "orchestrate",
-        name: "agentDoesManualChecks",
-        values: ["true"],
-        defaultValue: "false",
-      },
       { skill: "diff", name: "comments", values: ["auto"], defaultValue: "batch" },
-      { skill: "diff", name: "fileList", values: ["tree"], defaultValue: "flat" },
       { skill: "pr", name: "state", values: ["ready"], defaultValue: "draft" },
-      { skill: "pr", name: "mode", values: ["auto"], defaultValue: "manual" },
       { skill: "update", name: "mode", values: ["auto"], defaultValue: "ask" },
       {
         skill: "update",
@@ -111,12 +87,7 @@ describe("parseCatalog", () => {
     for (const setting of catalog.settings) {
       expect(setting.description).not.toBe("");
     }
-    expect(catalog.settings.filter((setting) => setting.shownWhen !== undefined)).toMatchObject([
-      {
-        key: "plan.manualChecksQuestion",
-        shownWhen: { key: "orchestrate.manualChecks", value: "ask" },
-      },
-    ]);
+    expect(catalog.settings.filter((setting) => setting.shownWhen !== undefined)).toEqual([]);
   });
 
   it("trims padded cells and stops at the table's end", () => {
@@ -195,6 +166,13 @@ describe("parseCatalog", () => {
     expect(parseCatalog(TABLE.replace("`never`", "`ask`"))).toMatchObject({
       isParsed: false,
       error: expect.stringContaining("the default is also listed"),
+    });
+  });
+
+  it("refuses a key under the reserved graft skill", () => {
+    expect(parseCatalog(TABLE.replace("`a.one`", "`graft.one`"))).toMatchObject({
+      isParsed: false,
+      error: expect.stringContaining("reserved"),
     });
   });
 
@@ -336,6 +314,180 @@ Names it. Applies only when \`a.one\` is \`never\`.
 - not a setting either.
 `;
 
+const MIGRATIONS = `## Settings
+
+## Migrations
+
+Note.
+
+<!-- oxfmt-ignore -->
+| Version | Key | Change | Values | Default | Behaves as | Note |
+| --- | --- | --- | --- | --- | --- | --- |
+| 1 | \`a.one\` | added values | \`never\` | | | Adds never. |
+| 2 | \`b.two\` | removed | \`ask\`, \`on\` | ask | on | |
+| 2 | \`c.three\` | removed | text | Be brief. | Be terse. | |
+| 3 | \`d.four\` | renamed | \`e.five\` | | | |
+`;
+
+function migrationErrors(migrations: Migration[], settings: CatalogSetting[]): string[] {
+  const errors: string[] = [];
+  migrations.forEach((migration, index) => {
+    if (migration.change === "added values") {
+      const isRemovedLater = migrations
+        .slice(index + 1)
+        .some((later) => later.change === "removed" && later.key === migration.key);
+      const setting = settings.find(({ key }) => key === migration.key);
+      const isListed = migration.values.every((value) => setting?.values.includes(value));
+      if (!isRemovedLater && !isListed) {
+        errors.push(`${migration.key} is not in the catalog with ${migration.values.join(", ")}`);
+      }
+    }
+    if (migration.change === "removed" && !migration.isText) {
+      if (!migration.values.includes(migration.defaultValue)) {
+        errors.push(`${migration.key} defaults to ${migration.defaultValue}, which is not a value`);
+      }
+      if (!migration.values.includes(migration.behavesAs)) {
+        errors.push(`${migration.key} behaves as ${migration.behavesAs}, which is not a value`);
+      }
+    }
+  });
+  return errors;
+}
+
+describe("parseMigrations", () => {
+  it("reads the real Migrations table and checks its rows against the catalog", () => {
+    const markdown = readFileSync(new URL("./settings-catalog.md", import.meta.url), "utf8");
+    const catalog = parseCatalog(markdown);
+    const guide = parseMigrations(markdown);
+
+    expect(guide).toMatchObject({ isParsed: true });
+    if (!guide.isParsed || !catalog.isParsed) {
+      throw new Error("the catalog or the migration guide does not parse");
+    }
+    expect(guide.currentVersion).toBe(
+      Math.max(0, ...guide.migrations.map(({ version }) => version)),
+    );
+    expect(migrationErrors(guide.migrations, catalog.settings)).toEqual([]);
+  });
+
+  it("reads each kind, keeps an unknown Change, and takes the highest Version", () => {
+    expect(parseMigrations(MIGRATIONS)).toEqual({
+      isParsed: true,
+      currentVersion: 3,
+      migrations: [
+        {
+          version: 1,
+          key: "a.one",
+          change: "added values",
+          values: ["never"],
+          note: "Adds never.",
+        },
+        {
+          version: 2,
+          key: "b.two",
+          change: "removed",
+          values: ["ask", "on"],
+          defaultValue: "ask",
+          behavesAs: "on",
+          note: "",
+        },
+        {
+          version: 2,
+          key: "c.three",
+          change: "removed",
+          values: [],
+          isText: true,
+          defaultValue: "Be brief.",
+          behavesAs: "Be terse.",
+          note: "",
+        },
+        { version: 3, key: "d.four", change: "unknown", kind: "renamed", note: "" },
+      ],
+    });
+  });
+
+  it("reads an empty table as version 0", () => {
+    const empty = MIGRATIONS.slice(0, MIGRATIONS.indexOf("| 1 |"));
+    expect(parseMigrations(empty)).toEqual({ isParsed: true, migrations: [], currentVersion: 0 });
+  });
+
+  it.each([
+    ["no Migrations section", "## Settings\n"],
+    ["changed columns", MIGRATIONS.replace("Behaves as", "Acts as")],
+    ["the six-column header", MIGRATIONS.replace("| Default | Behaves as |", "| Behaves as |")],
+    ["a zero Version", MIGRATIONS.replace("| 1 |", "| 0 |")],
+    ["a non-integer Version", MIGRATIONS.replace("| 1 |", "| 1.5 |")],
+    ["rows out of version order", MIGRATIONS.replace("| 1 |", "| 4 |")],
+    ["an added values row with a Default", MIGRATIONS.replace("| `never` | |", "| `never` | x |")],
+    [
+      "an added values row with Behaves as",
+      MIGRATIONS.replace("| `never` | | |", "| `never` | | x |"),
+    ],
+    ["a removed row without a Default", MIGRATIONS.replace("| ask | on |", "| | on |")],
+    ["a removed row without Behaves as", MIGRATIONS.replace("| ask | on |", "| ask | |")],
+    ["a value without backticks", MIGRATIONS.replace("`never`", "never")],
+    ["a key without backticks", MIGRATIONS.replace("`b.two`", "b.two")],
+    ["an extra cell", MIGRATIONS.replace("| Adds never. |", "| Adds never. | x |")],
+  ])("refuses %s", (_, markdown) => {
+    expect(parseMigrations(markdown)).toMatchObject({ isParsed: false });
+  });
+
+  it("checks rows in version order against the catalog", () => {
+    const setting = (key: string, values: string[]): CatalogSetting => ({
+      key,
+      skill: key.split(".")[0]!,
+      name: key.split(".")[1]!,
+      values,
+      defaultValue: "ask",
+      description: "",
+    });
+    const guide = parseMigrations(MIGRATIONS);
+    if (!guide.isParsed) {
+      throw new Error(guide.error);
+    }
+    const known = guide.migrations.filter(({ change }) => change !== "unknown");
+    expect(migrationErrors(known, [setting("a.one", ["always", "never"])])).toEqual([]);
+    expect(
+      migrationErrors(known, [setting("a.one", ["always", "never"]), setting("b.two", ["on"])]),
+    ).toEqual([]);
+    expect(migrationErrors(known, [setting("a.one", ["always"])])).toEqual([
+      "a.one is not in the catalog with never",
+    ]);
+    const removedLater: Migration[] = [
+      ...known,
+      {
+        version: 4,
+        key: "a.one",
+        change: "removed",
+        values: ["ask", "never"],
+        defaultValue: "ask",
+        behavesAs: "never",
+        note: "",
+      },
+    ];
+    expect(migrationErrors(removedLater, [])).toEqual([]);
+    expect(
+      migrationErrors(
+        [
+          {
+            version: 1,
+            key: "b.two",
+            change: "removed",
+            values: ["on"],
+            defaultValue: "off",
+            behavesAs: "ask",
+            note: "",
+          },
+        ],
+        [setting("b.two", ["on"])],
+      ),
+    ).toEqual([
+      "b.two defaults to off, which is not a value",
+      "b.two behaves as ask, which is not a value",
+    ]);
+  });
+});
+
 describe("parseSettingsPage", () => {
   it("reads text, bare and free-text bullets, a condition, and ignores prose around entries", () => {
     expect(parseSettingsPage(PAGE)).toEqual([
@@ -456,20 +608,22 @@ describe("parseSettingsPage", () => {
     expect(() => parseSettingsPage("# Settings\n")).toThrow("no settings");
   });
 
-  it("matches docs/settings.md to common.md", () => {
-    const common = parseCatalog(readFileSync(new URL("./common.md", import.meta.url), "utf8"));
+  it("matches docs/settings.md to settings-catalog.md", () => {
+    const catalog = parseCatalog(
+      readFileSync(new URL("./settings-catalog.md", import.meta.url), "utf8"),
+    );
     const docs = parseSettingsPage(
       readFileSync(new URL("../docs/settings.md", import.meta.url), "utf8"),
     );
 
-    expect(common).toMatchObject({ isParsed: true });
-    if (!common.isParsed) {
+    expect(catalog).toMatchObject({ isParsed: true });
+    if (!catalog.isParsed) {
       return;
     }
     expect(new Set(docs.map(({ key }) => key))).toEqual(
-      new Set(common.settings.map(({ key }) => key)),
+      new Set(catalog.settings.map(({ key }) => key)),
     );
-    for (const expected of common.settings) {
+    for (const expected of catalog.settings) {
       const setting = docs.find(({ key }) => key === expected.key)!;
       expect(setting.defaultValue, expected.key).toBe(expected.defaultValue);
       expect(new Set(setting.values), expected.key).toEqual(new Set(expected.values));

@@ -12,6 +12,11 @@ import type { Event, Scenario } from "./events.ts";
 
 const ROOT = fileURLToPath(new URL("../..", import.meta.url));
 const COMMON = readFileSync(join(ROOT, "skills", "common.md"), "utf8");
+// The shared files whose sections a skill follows by naming their `## Heading`.
+const SHARED = ["common.md", "common-screenshots.md", "common-clone.md"].map((file) =>
+  readFileSync(join(ROOT, "skills", file), "utf8"),
+);
+const CATALOG = readFileSync(join(ROOT, "skills", "settings-catalog.md"), "utf8");
 
 // The skill each scenario depicts.
 const OWNER: Record<string, string> = {
@@ -19,7 +24,6 @@ const OWNER: Record<string, string> = {
   plan: "plan",
   roadmap: "roadmap",
   orchestrate: "orchestrate",
-  pr: "pr",
   execute: "execute",
   yolo: "yolo",
   review: "review",
@@ -34,14 +38,22 @@ const FOLLOWS: Record<string, string[]> = {
   orchestrate: ["pr"],
 };
 
-// Hand-offs the owning skill does not name. Orchestrate's Report names no next step; the README's
-// flow (docs/assets/flow.svg) has /graft:pr push orchestrate's branch and open the PR.
-const UNTOLD_HANDOFFS: Record<string, string[]> = { orchestrate: ["/graft:pr"] };
+// Hand-offs the owning skill does not name.
+const UNTOLD_HANDOFFS: Record<string, string[]> = {};
 
 const { scenarios } = await loadScenarios(join(ROOT, "site", "sim", "scenarios"));
 
+// Leaves out common.md and other skills' SKILL.md so the footer and hand-off checks see only this
+// skill's own text.
 function skillText(skill: string): string {
-  return readFileSync(join(ROOT, "skills", skill, "SKILL.md"), "utf8");
+  const dir = join(ROOT, "skills", skill);
+  const text = readFileSync(join(dir, "SKILL.md"), "utf8");
+  const named = [...text.matchAll(/\$\{CLAUDE_SKILL_DIR\}\/(\.\.\/[\w./-]+\.md)/g)]
+    .map((match) => match[1]!)
+    .filter((path) => path !== "../common.md" && !path.endsWith("/SKILL.md"));
+  return [text, ...[...new Set(named)].map((path) => readFileSync(join(dir, path), "utf8"))].join(
+    "\n",
+  );
 }
 
 function followed(skill: string): string[] {
@@ -57,9 +69,9 @@ function skillsText(scenario: Scenario): string {
   return followed(OWNER[scenario.id]!).map(skillText).join("\n");
 }
 
-// common.md's sections whose `## Heading` the given skill text names.
+// The shared files' sections whose `## Heading` the given skill text names.
 function delegatedSections(text: string): string {
-  return COMMON.split(/^(?=## )/m)
+  return SHARED.flatMap((file) => file.split(/^(?=## )/m))
     .filter((section) => {
       const heading = section.split("\n", 1)[0]!;
       return heading.startsWith("## ") && text.includes(`\`${heading}\``);
@@ -165,7 +177,7 @@ describe("scenario drift", () => {
     });
 
     it("declares only settings the catalog lists", () => {
-      const catalog = parseCatalog(COMMON);
+      const catalog = parseCatalog(CATALOG);
       if (!catalog.isParsed) throw new Error(catalog.error);
       const problems: string[] = [];
       for (const [key, value] of Object.entries(scenario.settings)) {

@@ -8,7 +8,7 @@ allowed-tools: Bash(node ~/.my-graft/skills/settings.ts *)
 
 You change the user's Graft clone at `<target>`, one mod at a time.
 
-Read `~/.my-graft/skills/common.md` and follow its sections `## Ask the user`, `## Command failures`, `## Settings`, `## Target clone`, `## Mod registry`, `## Personal clone` and `## Publish the change`.
+Read `~/.my-graft/skills/common.md` and follow its sections `## Ask the user`, `## Command failures` and `## Settings`. Read `~/.my-graft/skills/common-clone.md` and follow its sections `## Claude Code version`, `## Target clone`, `## Mod registry`, `## Sync the clone`, `## Personal clone` and `## Publish the change`.
 
 Once `## Target clone` sets `<target>`, get settings with this command as written, without expanding `~`.
 
@@ -20,7 +20,7 @@ node ~/.my-graft/skills/settings.ts <target>
 
 ## Sync
 
-Follow common.md's `## Claude Code version`, then its `## Sync the clone`, then its `## Personal clone`.
+Follow common-clone.md's `## Claude Code version`, then its `## Sync the clone`, then its `## Personal clone`.
 
 ## Read the registry
 
@@ -47,7 +47,7 @@ Read `<target>/skills/orchestrate/SKILL.md` and follow its sections `## Execute`
 - Work in the clone on `main`, with no feature branch.
 - One commit for the whole mod, not one per milestone, made in Commit and push.
 - Skip `## Clean up`.
-- `orchestrate.agentDoesManualChecks` does not apply.
+- Do not sort Manual checks.
 - Review the whole mod once before Record: `graft:reviewer` and `graft:adversarial-reviewer` in parallel, both on `common.reviewerModel`, else Opus. This single review replaces Execute's review cadence. The target is the clone's uncommitted changes, by absolute path; the approved plan is the intent. Act on findings as Execute says.
 - Put review fixes in the uncommitted mod, not a separate fix commit.
 
@@ -85,7 +85,7 @@ git -C <target> add -A
 git -C <target> commit -m "<Change>"
 ```
 
-Then follow common.md's `## Publish the change` with the branch `graft/<Change name in kebab case>` and the registry row as PR guidance.
+Then follow common-clone.md's `## Publish the change` with the branch `graft/<Change name in kebab case>` and the registry row as PR guidance.
 
 A mod is done once `origin` has it, or its PR is raised.
 
@@ -94,6 +94,7 @@ A mod is done once `origin` has it, or its PR is raised.
 - The registry row.
 - The commit.
 - For a shared stock, the PR URL and that it needs merging, or the branch when no PR was raised.
+- Each Manual check in the plan.
 - When `## Personal clone` set the gh default, say so.
 - Anything left undone.
 - When the target is `~/.my-graft`, ask the user to run `/reload-plugins`.

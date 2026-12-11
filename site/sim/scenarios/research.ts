@@ -234,7 +234,7 @@ const scenario: Scenario = {
       clear: true,
       choices: [
         { command: "/graft:plan add-rate-limiting", next: "plan" },
-        { command: "/graft:execute add-rate-limiting open a pr", next: "execute" },
+        { command: "/graft:execute add-rate-limiting", next: "execute" },
       ],
     },
   ],

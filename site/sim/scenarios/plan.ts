@@ -64,8 +64,6 @@ const scenario: Scenario = {
   settings: {
     "common.reviewerModel": "opus",
     "plan.questionsPerRound": "3",
-    "plan.manualChecksQuestion": "orchestrate",
-    "orchestrate.manualChecks": "ask",
   },
   events: [
     { type: "prompt", text: "/graft:plan add-rate-limiting", after: ["research"] },

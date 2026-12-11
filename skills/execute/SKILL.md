@@ -25,15 +25,15 @@ Read `${CLAUDE_SKILL_DIR}/../plan/SKILL.md` and follow it, with these changes:
 - Do not record the PR request as a plan milestone.
 - At the point Finish would ask its question, do not ask it, whatever `plan.finishQuestion` is:
   1. Take the option Finish would recommend. Review and finalise runs its pass and acts on the findings as Finish does. A decision a pass raises becomes a question to the user. Run another pass only when an answer changes the approach or the milestones.
-  2. When no `## Settle the solution` round and no review-raised question reached the user, ask **Go** or **Plan more**. The question states your reading of the request and the `(default)` entries in `## Decisions`. When Finish would ask its Manual check mode question, ask it in the same call, and record its answer in `## Decisions` only when the user picks Go.
+  2. When no `## Settle the solution` round and no review-raised question reached the user, ask **Go** or **Plan more**. The question states your reading of the request and the `(default)` entries in `## Decisions`.
   3. Plan more acts as Finish's Continue planning. Its answer does not count as a question that reached the user, so ask Go or Plan more again at the next Finish point.
 - Then set `status: finalised`.
 - Plan's "You never implement", its finalise report and its "Do not implement" do not apply.
 
 ## Orchestrate phase
 
-Read `${CLAUDE_SKILL_DIR}/../orchestrate/SKILL.md` and follow it. Its `$ARGUMENTS` is the plan file, the issues, the reviewer model and the PR request. When `pr.mode` is `auto`, it raises PRs without a PR request.
+Read `${CLAUDE_SKILL_DIR}/../orchestrate/SKILL.md` and follow it. When plan phase read `${CLAUDE_SKILL_DIR}/../common.md` and no compaction has happened since, skip orchestrate's Read of it and follow the sections it names. Its `$ARGUMENTS` is the plan file, the issues, the reviewer model and the PR request.
 
 ## After compaction
 
-When the current phase's SKILL.md text is no longer in context, read it again.
+After compaction, Read the current phase's SKILL.md again (`${CLAUDE_SKILL_DIR}/../plan/SKILL.md` or `${CLAUDE_SKILL_DIR}/../orchestrate/SKILL.md`). Read `${CLAUDE_SKILL_DIR}/../common.md` again, and each of `${CLAUDE_SKILL_DIR}/../orchestrate/roadmap.md`, `${CLAUDE_SKILL_DIR}/../orchestrate/workspace.md` and `${CLAUDE_SKILL_DIR}/../common-screenshots.md` this run follows.

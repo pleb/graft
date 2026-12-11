@@ -10,7 +10,7 @@ allowed-tools: Bash(node ${CLAUDE_SKILL_DIR}/../settings.ts *)
 
 Compose a short PR from the repo template, push, and create it.
 
-Read `${CLAUDE_SKILL_DIR}/../common.md` and follow its sections `## Ask the user` and `## Settings`. Its `## Screenshots` and `## My Graft ignore probe` apply as `## Screenshots` below says.
+Read `${CLAUDE_SKILL_DIR}/../common.md` and follow its sections `## Ask the user` and `## Settings`. Its `## My Graft ignore probe` and common-screenshots.md's `## Screenshots` apply as `## Screenshots` and Create's **Screenshots.** paragraph below say.
 
 **Arguments:** $ARGUMENTS
 
@@ -74,12 +74,13 @@ With none left, leave the line out rather than asking or guessing.
 
 **One section, one question.**
 
-| Section | Answers                                                                                                | Never contains                                     |
-| ------- | ------------------------------------------------------------------------------------------------------ | -------------------------------------------------- |
-| What    | What is observably different for a member or caller                                                    | Function, file or component names; how it is built |
-| Why     | The problem that made the change worth doing                                                           | Mechanism                                          |
-| How     | A non-obvious decision the diff cannot explain: a trade-off, a workaround, a rejected obvious approach | A walkthrough of the diff; a restatement of What   |
-| Notes   | Things seen and deliberately left alone; follow-ups                                                    | Anything already in the sections above             |
+<!-- oxfmt-ignore -->
+| Section | Answers | Never contains |
+| --- | --- | --- |
+| What | What is observably different for a member or caller | Function, file or component names; how it is built |
+| Why | The problem that made the change worth doing | Mechanism |
+| How | A non-obvious decision the diff cannot explain: a trade-off, a workaround, a rejected obvious approach | A walkthrough of the diff; a restatement of What |
+| Notes | Things seen and deliberately left alone; follow-ups | Anything already in the sections above |
 
 Litmus for mechanism: a sentence with "by …ing", "so that it can", "because the X uses", or the name of an internal component, function or file belongs in How, and probably does not belong at all.
 
@@ -106,7 +107,7 @@ Match the repo's style. Read the last 10 commit subjects on the base (`git log -
 
 ## Screenshots
 
-Run this step only for a direct `/graft:pr`: not when a brief marks its Context as orchestrate's, and not when the caller sets `pr.mode` to `manual`. When `pr.mode` is `auto`, run common.md's after-shot step before Create, as a caller with no before state, attach the images it approves, in the layout it reports, as if the arguments asked for screenshots, and follow its **Clean-up** once Create has run. On a branch that already has an open PR, run it only when the arguments ask for screenshots.
+Run this step only for a direct `/graft:pr`: not when a brief marks its Context as orchestrate's, and not when the caller says to attach no screenshots. Read `${CLAUDE_SKILL_DIR}/../common-screenshots.md`, then run its after-shot step before Create, as a caller with no before state, attach the images it approves, in the layout it reports, as if the arguments asked for screenshots, and follow its **Clean-up** once Create has run. On a branch that already has an open PR, run it only when the arguments ask for screenshots.
 
 ## Create
 
@@ -119,9 +120,9 @@ gh pr create --draft --base <base> --title "<title>" --body-file <file>
 
 A new PR opens in the state from the arguments, else in `pr.state`; drop `--draft` for `ready-state` or `ready`. For an existing PR, only an explicit state changes it, after `gh pr edit`: `ready-state` runs `gh pr ready <url>` and `draft` runs `gh pr ready <url> --undo`. With no state, an existing PR keeps its state. Report the PR URL.
 
-**Screenshots.** When the arguments ask for screenshots, attach each image file with `--attach <path>` on `gh pr create`, or `gh pr edit <url>` for an existing PR (gh 2.99.0+, github.com and GHE Cloud), and reference it as `![<alt>](<path>)` with the same path string, never as HTML `<img>`; gh uploads the file and rewrites the reference to its URL. An upload cannot be undone.
+**Screenshots.** When the arguments ask for screenshots, read `${CLAUDE_SKILL_DIR}/../common-screenshots.md` if you have not, then attach each image file with `--attach <path>` on `gh pr create`, or `gh pr edit <url>` for an existing PR (gh 2.99.0+, github.com and GHE Cloud), and reference it as `![<alt>](<path>)` with the same path string, never as HTML `<img>`; gh uploads the file and rewrites the reference to its URL. An upload cannot be undone.
 
-Render common.md's **Attach request** layout as a `## Screenshots` block at the very end of the body, below the Graft line. Each group is a `###` sub-heading, its description, then its entries:
+Render common-screenshots.md's **Attach request** layout as a `## Screenshots` block at the very end of the body, below the Graft line. Each group is a `###` sub-heading, its description, then its entries:
 
 - Its pairs of images form one `| Before | After |` table, one row per pair, with alt text `Before: <screen>` and `After: <screen>`, escaping `|` in alt text as `\|`.
 - Its other entries follow the table in reported order, each in its own paragraph. A single image's alt text is its screen or what it shows. A video (a file ending `.mp4`, `.mov` or `.webm`) goes alone in its paragraph, never in a table. A pair that includes a video is four paragraphs: `**Before**`, its media, `**After**`, its media.

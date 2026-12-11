@@ -151,3 +151,4 @@ Read `${CLAUDE_SKILL_DIR}/../execute/SKILL.md` and follow it. In that file, read
 - The work: the full text of each chosen finding.
 - Context, not an issue to resolve: the target, as the PR's URL and branch or the working tree.
 - The reviewer model.
+- The PR request: do not raise, push to or edit any PR.

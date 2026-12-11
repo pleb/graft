@@ -126,7 +126,7 @@ Spend words on decisions, risks and contracts. Give routine changes a line.
 
 `## References` is written only when there are references, one line per reference: `- Resolves owner/repo#N: <title>` or `- Related owner/repo#N: <title>` for a GitHub issue or PR, `- Related <URL>` for any other link, and `- Research <path>` for research the plan builds on. Read an issue or PR the conversation brings in, not only one in the arguments, as `## GitHub issue reference handling` describes. An issue References already lists keeps its line. Other issues supplied in the arguments are added as Resolves; other issues, PRs and links are added as Related. The user can move any line between the two.
 
-Plan a PR only when the user asks for one, as a milestone of its own. It names a state only when the user does.
+Plan a PR only when the user asks for one, as a milestone of its own. It names a state only when the user does. When the user says not to raise a PR, record it in `## Decisions` as `- PR: none (you)`, naming the repos when they name some.
 
 Every plan starts as `status: draft`. It ends with a thematic break and the footer `Plan by Graft.`, which is not part of `## Open questions`. A plan missing the status or the footer gains what it lacks with its first edit. Revising a finalised plan sets it back to `draft` with the first edit.
 
@@ -161,12 +161,10 @@ Once no open question remains and no review pass is running, ask:
 
 The question lists the `(default)` entries in `## Decisions`, and an answer can overturn any of them.
 
-When `plan.manualChecksQuestion` is `finish`, the plan has Manual checks (only person-only ones count when `orchestrate.agentDoesManualChecks` is `true`, by the rule in its settings row), `## Decisions` has no entry for the mode and `orchestrate.manualChecks` is `ask`, ask in the same call how orchestrate handles them: **Pause** after each milestone with Manual checks until the user reports the result, or **Defer** them to orchestrate's Report. Record the answer in `## Decisions` only when the user picks Review and finalise or Finalise. It does not count as change for the recommendation.
-
 Recommend Review and finalise when no full pass has run in this session, or when the plan has changed since the last pass started beyond small detail (the approach, the milestones, or a risky part). Recommend Finalise otherwise. For this recommendation, factual fixes applied from findings and answers recorded as `(default)` under `plan.clearQuestions` do not count as change; other answers to open questions do. Text from an earlier session counts as unreviewed.
 
 Review and finalise runs a full pass when none has run in this session. Otherwise it runs a delta pass over everything changed since the last pass started, fixes included, with reviewers picked as in Review. A decision the pass raises becomes an open question. Once it is answered, ask this question again, and the test above sets the recommendation.
 
-When `plan.finishQuestion` is `skip`, do not ask this question: take the recommended option and state it in one line. When the Manual check mode question above applies, ask it alone and record its answer in `## Decisions`. The finalise report lists every `(default)` entry in `## Decisions`.
+When `plan.finishQuestion` is `skip`, do not ask this question: take the recommended option and state it in one line. The finalise report lists every `(default)` entry in `## Decisions`.
 
 To finalise, set `status: finalised`, then report the plan path, a few lines of summary, and the next step: `/clear`, then `/graft:orchestrate <name>` (`/graft:orchestrate <path>` for a plan outside `.claude/graft/plans/`). For a plan written from outside a repo, outside `## Workspace`, name it by full path and say to run the next step from inside the repo that holds the code. When the directory under `## Goal` is still not a repo, say orchestrate needs one (for example, `git init` it first). Do not implement.

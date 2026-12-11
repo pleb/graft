@@ -1,7 +1,7 @@
 import { atom, read, update } from "claude-code";
 import type { Elements, EngineInterface, Register } from "claude-code";
 
-import { parseCatalog } from "../skills/settings-catalog";
+import { parseCatalog, parseMigrations } from "../skills/settings-catalog";
 import type { Catalog, CatalogSetting } from "../skills/settings-catalog";
 import {
   DEFAULT_SOURCE,
@@ -60,6 +60,8 @@ const notice = atom({ plugin: "graft", key: "notice" } as const, "");
 const effectivePath = atom({ plugin: "graft", key: "effectivePath" } as const, "");
 const LOOK_KEY = "updateLook";
 const NOTICE_KEY = "updateNotice";
+const SETTINGS_CHANGED =
+  "Graft's settings have changed. Run /graft:update outside a Graft checkout.";
 
 type Json = Record<string, unknown>;
 
@@ -158,12 +160,15 @@ function parseFile(text: string | undefined): ParsedJson {
   };
 }
 
+const readCatalog = ($: EngineInterface) =>
+  readText($, `${$.plugin.root}/skills/settings-catalog.md`).catch(() => undefined);
+
 async function load($: EngineInterface): Promise<Loaded> {
-  const common = await readText($, `${$.plugin.root}/skills/common.md`).catch(() => undefined);
+  const markdown = await readCatalog($);
   const catalog: Catalog =
-    common === undefined
-      ? { isParsed: false, error: "skills/common.md cannot be read" }
-      : parseCatalog(common);
+    markdown === undefined
+      ? { isParsed: false, error: "skills/settings-catalog.md cannot be read" }
+      : parseCatalog(markdown);
   const home = await homeOf($);
   if (home === undefined) {
     return { catalog, file: { isParsed: false, error: "HOME and USERPROFILE are not set" } };
@@ -223,7 +228,7 @@ function describe({ catalog, file }: Loaded): string[] {
   const { defaults, scopes } = file.file;
   const settings = catalog.isParsed ? catalog.settings : [];
   if (!catalog.isParsed) {
-    lines.push(`The settings catalog in common.md does not parse: ${catalog.error}`);
+    lines.push(`The settings catalog in settings-catalog.md does not parse: ${catalog.error}`);
     if (flatten(defaults).length === 0 && scopes.length === 0) {
       lines.push("No settings are set.");
     }
@@ -449,6 +454,27 @@ async function checkForUpdate($: EngineInterface) {
   }
 }
 
+async function checkSettingsVersion($: EngineInterface) {
+  const clone = await clonePath($);
+  const notified = await $.state.get({ plugin: "graft", key: "hasNotifiedSettings" } as const);
+  if (clone === undefined || notified.value === true) {
+    return;
+  }
+  const markdown = await readText($, `${clone}/skills/settings-catalog.md`);
+  const guide = markdown === undefined ? undefined : parseMigrations(markdown);
+  const parsed = parseSettingsFile(await readText($, `${clone}/${FILE}`));
+  if (
+    !guide?.isParsed ||
+    !parsed.isParsed ||
+    parsed.file.versionError !== undefined ||
+    parsed.file.version >= guide.currentVersion
+  ) {
+    return;
+  }
+  await $.state.set({ plugin: "graft", key: "hasNotifiedSettings" } as const, true);
+  $.ui.toast(SETTINGS_CHANGED);
+}
+
 // Clears the persistent status line once the clone has the SHA it named.
 async function recheckStatus($: EngineInterface) {
   const clone = await clonePath($);
@@ -530,13 +556,12 @@ async function saveSetting(
   if (!edited.isEdited) {
     return `${notSaved} in ${FILE}, ${edited.error}. Fix it by hand.`;
   }
-  const next = edited.json;
-  if (JSON.stringify(next) === JSON.stringify(file.json)) {
+  if (JSON.stringify(edited.json) === JSON.stringify(file.json)) {
     return undefined;
   }
   const message = `${target === undefined ? `Clear ${setting.key}` : `Set ${setting.key} to ${target}`}${scope === undefined ? "" : ` for ${scope}`}`;
 
-  await $.fs.write(path, `${JSON.stringify(next, null, 2)}\n`);
+  await $.fs.write(path, `${JSON.stringify(edited.json, null, 2)}\n`);
   const git = (...args: string[]) => run($, ["git", "-C", clone, ...args]);
   const head = async () => {
     const ran = await git("rev-parse", "HEAD");
@@ -958,6 +983,7 @@ export const register: Register = (on) => {
     if (e.isInteractive) {
       try {
         $.clock.after(0, () => void checkForUpdate($).catch(() => undefined));
+        $.clock.after(0, () => void checkSettingsVersion($).catch(() => undefined));
       } catch {
         // A Claude Code without $.clock.after shows no update notices.
       }
