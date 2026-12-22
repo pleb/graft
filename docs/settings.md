@@ -12,6 +12,8 @@ You can also edit that file yourself, then commit and push it. Settings nest by 
 node ~/.my-graft/skills/settings.ts <repo path> --explain
 ```
 
+A setting is removed, or its default changed, only in a new version of Graft. [`/graft:update`](./commands.md#graftupdate) shows you what a new version changes and asks before it upgrades you. If you follow `next`, the version being prepared, those changes can arrive in an ordinary update.
+
 ## Fewer questions
 
 These settings remove questions Graft asks. Opting in trades questions for risk: for each, the agent decides instead and says what it chose.
