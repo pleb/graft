@@ -243,7 +243,7 @@ scripts=$(mktemp -d) &&
 
 It prints a JSON array with each lost setting's `key` and its `row` before the merge. Unless the user chose to drop it, restore the row in `<target>/skills/settings-catalog.md`, in that table's columns.
 
-For an interstock, then make each property in step 3 of `<target>/interstock.md` true, reading `<dir>` as `<target>`, `<owner>/<repo>` as `<origin-repo>`, and `v1` as the branch in every URL and install command. Keep the public or private form of the install command that `git -C <target> show HEAD:README.md` has under `## Install`. Don't create the registry, commit or push there. Ask before a fix that would undo a mod's intent, and record each fix.
+For an interstock, then make each property in step 3 of `<target>/interstock.md` true, reading `<dir>` as `<target>`, `<owner>/<repo>` as `<origin-repo>`, and `<version>` as `v1`. Keep the public or private form of the install command that `git -C <target> show HEAD:README.md` has under `## Install`. Don't create the registry, commit or push there. Ask before a fix that would undo a mod's intent, and record each fix.
 
 ### Review
 

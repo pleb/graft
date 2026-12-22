@@ -2,7 +2,15 @@
 
 You are creating an interstock for the user: an organisation's copy of Graft in a GitHub repo `<owner>/<repo>`, holding `pleb/graft`'s history, that colleagues install Graft from instead of `pleb/graft`. Report each command you run. Ask every question with `AskUserQuestion`. If a command fails, help the user resolve it before the next step.
 
-## 1. Choose the repo
+## 1. Choose the version and the repo
+
+`<version>` is the branch in the link this file was fetched by: what sits between `<owner>/<repo>/` and `/interstock.md` in a raw URL, or `ref` in a `gh api` call, without a leading `refs/heads/`. With no branch in the link, it is the default branch, on the `ref:` line below.
+
+```bash
+git ls-remote --symref https://github.com/pleb/graft.git HEAD refs/heads/next 'refs/heads/v*'
+```
+
+It must be in this list, and be `next` or match `v[1-9][0-9]*`. Never put any other name in a command: ask which of the listed versions the interstock follows, or stop.
 
 Ask for `<owner>/<repo>`, whether it is public or private, `<dir>`, where to clone it (default `<cwd>/<repo>`), and whether to publish the simulator to the repo's GitHub Pages. For a private repo, say Pages needs a paid plan, the site is public on Pro and Team, and private Pages needs an organisation on Enterprise Cloud that allows private sites.
 
@@ -11,18 +19,18 @@ Ask for `<owner>/<repo>`, whether it is public or private, `<dir>`, where to clo
 Clone Graft and push it to the new repo.
 
 ```bash
-gh repo clone pleb/graft <dir> -- --origin upstream
+gh repo clone pleb/graft <dir> -- --origin upstream --branch <version>
 gh repo create <owner>/<repo> --<public|private> --source <dir> --remote origin --description "Graft for <owner>, from pleb/graft"
 ```
 
 ## 3. Make it the interstock
 
-An interstock clone has these properties. Make each one true in `<dir>`.
+An interstock clone has these properties. Make each one true in `<dir>`. When `/graft:update` or an upgrade applies them, `<version>` is the branch the interstock follows.
 
-- **Install references.** In `agent-install.md`, the `pleb/graft` references that say where to install from (`gh repo clone pleb/graft`, each `upstream` URL `https://github.com/pleb/graft.git`, the repo description) name `<owner>/<repo>`.
+- **Install references.** In `agent-install.md`, `gh repo clone pleb/graft` and each `https://github.com/pleb/graft.git` name `<owner>/<repo>`.
 - **Install command.** In `README.md`, the install command under `## Install` is the colleague install command in the repo's form. `## Interstocks` stays as it is.
-  - Public: `Claude, install Graft https://raw.githubusercontent.com/<owner>/<repo>/main/agent-install.md`
-  - Private: `Claude, install Graft by reading agent-install.md from <owner>/<repo> with gh api -H "Accept: application/vnd.github.raw" repos/<owner>/<repo>/contents/agent-install.md`
+  - Public: `Claude, install Graft https://raw.githubusercontent.com/<owner>/<repo>/<version>/agent-install.md`
+  - Private: `Claude, install Graft by reading agent-install.md from <owner>/<repo> with gh api -H "Accept: application/vnd.github.raw" "repos/<owner>/<repo>/contents/agent-install.md?ref=<version>"`
 - **Simulator link.** Read the repo's `GRAFT_SIMULATOR` variable. Only when it prints `publish`, read the newest `github-pages` deployment's id, that deployment's newest status, and the Pages URL.
   ```bash
   gh variable get GRAFT_SIMULATOR -R <owner>/<repo>
@@ -50,21 +58,21 @@ Commit and push.
 ```bash
 git -C <dir> add INTERSTOCK-MODS.md
 git -C <dir> commit -am "Make <owner>/<repo> an interstock"
-git -C <dir> push --set-upstream origin main
+git -C <dir> push --set-upstream origin refs/heads/<version>
 ```
 
 When the user chose to publish the simulator, follow `## Publish the simulator` outside `/graft:update`. Then make step 3's simulator link property true. When that changed `README.md`, commit and push.
 
 ```bash
 git -C <dir> commit -am "Link the simulator"
-git -C <dir> push
+git -C <dir> push origin refs/heads/<version>
 ```
 
 ## 5. Finish
 
 Report `https://github.com/<owner>/<repo>`, `<dir>`, and the colleague install command. For a private repo, say colleagues need read access and `gh auth setup-git`. Say the caretaker runs `/graft:update` and `/graft:modify` in `<dir>` to update or modify the interstock. Report the simulator's Pages URL and whether the site is public, or why it was not published.
 
-Offer to switch the user's own Graft to the interstock by following `<dir>/agent-install.md`.
+Offer to switch the user's own Graft to the interstock by following `<dir>/agent-install.md`, with `<version>` as the link's branch.
 
 ## Publish the simulator
 
