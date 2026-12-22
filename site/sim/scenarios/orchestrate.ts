@@ -86,7 +86,7 @@ const scenario: Scenario = {
     { type: "chapter", id: "orchestrate-execute", title: "Execute" },
     {
       type: "say",
-      text: "Milestone 3's Manual check (101 requests in a minute, the last gets 429) is agent-runnable, so it runs in Agent checks once the branch is finished, and no person-only check is left to defer. Milestones 1 and 2 are independent and touch different files, so two workers run in parallel.",
+      text: "Milestone 3's Manual check (101 requests in a minute to a local server, the last gets 429) is agent-runnable and has no external effect, so it runs in Agent checks once the branch is finished, and no person-only check is left to defer. Milestones 1 and 2 are independent and touch different files, so two workers run in parallel.",
     },
     {
       type: "agent.start",

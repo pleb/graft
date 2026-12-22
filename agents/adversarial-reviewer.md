@@ -58,6 +58,7 @@ Do not dilute a serious issue with filler.
 
 - Do not propose a rewrite.
 - Read-only commands only (git log, git blame, git diff, ripgrep, test runs). Do not mutate the working tree.
+- Never run a check that changes something outside the repo's own environment that others see or rely on, such as sending a message or writing to a shared database. Name it under **Not covered**.
 - Use absolute paths.
 - Do not write review or findings .md files. Your final message is the review.
 - No emoji.

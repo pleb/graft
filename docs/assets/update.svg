@@ -1,6 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 830 520" width="830" height="520" role="img" aria-labelledby="title desc">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 830 540" width="830" height="540" role="img" aria-labelledby="title desc">
   <title id="title">How your copy of Graft is set up and kept current</title>
-  <desc id="desc">Two lanes. Where Graft lives: /graft:update merges the latest Graft from pleb/graft, the upstream, into your clone at ~/.my-graft, keeping your mods. The clone pushes to your private repo &lt;login&gt;/my-graft, and your other machines pull from it. Using and changing it: Claude Code loads Graft from the clone, and /reload-plugins picks up changes. In Claude Code, Graft tells you to run /graft:update when it is due. You run /graft:modify and /graft:tune. /graft:modify commits a mod to the clone, recorded in MODS.md. /graft:tune finds corrections you keep making and turns the ones you pick into mods through /graft:modify.</desc>
+  <desc id="desc">Two lanes. Where Graft lives: /graft:update merges the latest Graft from pleb/graft, the upstream, into your clone at ~/.my-graft, keeping your mods, and offers new versions. The clone pushes to your private repo &lt;login&gt;/my-graft, and your other machines pull from it. Using and changing it: Claude Code loads Graft from the clone, and /reload-plugins picks up changes. In Claude Code, Graft tells you to run /graft:update when it is due. You run /graft:modify and /graft:tune. /graft:modify commits a mod to the clone, recorded in MODS.md. /graft:tune finds corrections you keep making and turns the ones you pick into mods through /graft:modify.</desc>
   <style>
     .sans { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif; }
     .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace; }
@@ -22,40 +22,41 @@
       <path d="M10,0 L0,5 L10,10 z" fill="#6e7781"/>
     </marker>
   </defs>
-  <rect x="1" y="1" width="828" height="236" rx="10" fill="#ffffff" stroke="#d0d7de" stroke-width="1"/>
-  <rect x="1" y="249" width="828" height="270" rx="10" fill="#ffffff" stroke="#d0d7de" stroke-width="1"/>
+  <rect x="1" y="1" width="828" height="256" rx="10" fill="#ffffff" stroke="#d0d7de" stroke-width="1"/>
+  <rect x="1" y="269" width="828" height="270" rx="10" fill="#ffffff" stroke="#d0d7de" stroke-width="1"/>
   <!-- Edges come after the lane cards and before the nodes and labels, so the cards sit behind them and the label pills paint over them. -->
-  <path class="edge" d="M120 148 V86 H370 V140" marker-end="url(#arrow-end)"/>
-  <path class="edge" d="M460 140 V86 H710 V148" marker-start="url(#arrow-start)" marker-end="url(#arrow-end)"/>
-  <path class="edge" d="M85 398 V310 H385 V224" marker-end="url(#arrow-end)"/>
-  <path class="edge" d="M142 432 H173" marker-end="url(#arrow-end)"/>
-  <path class="edge" d="M270 374 V356" marker-end="url(#arrow-end)"/>
-  <path class="edge" d="M470 224 V310 H690 V394" marker-end="url(#arrow-end)"/>
-  <path class="edge" d="M690 482 V500 H85 V466" marker-end="url(#arrow-end)"/>
+  <path class="edge" d="M120 168 V86 H370 V160" marker-end="url(#arrow-end)"/>
+  <path class="edge" d="M460 160 V86 H710 V168" marker-start="url(#arrow-start)" marker-end="url(#arrow-end)"/>
+  <path class="edge" d="M85 418 V330 H385 V244" marker-end="url(#arrow-end)"/>
+  <path class="edge" d="M142 452 H173" marker-end="url(#arrow-end)"/>
+  <path class="edge" d="M270 394 V376" marker-end="url(#arrow-end)"/>
+  <path class="edge" d="M470 244 V330 H690 V414" marker-end="url(#arrow-end)"/>
+  <path class="edge" d="M690 502 V520 H85 V486" marker-end="url(#arrow-end)"/>
   <text class="sans lane" x="20" y="30">Where Graft lives</text>
-  <text class="sans lane" x="20" y="278">Using and changing it</text>
+  <text class="sans lane" x="20" y="298">Using and changing it</text>
   <g>
-    <rect class="node" x="30" y="150" width="180" height="64" rx="10"/>
-    <text class="mono name" x="120" y="178" text-anchor="middle">pleb/graft</text>
-    <text class="sans sub" x="120" y="200" text-anchor="middle">upstream</text>
+    <rect class="node" x="30" y="170" width="180" height="64" rx="10"/>
+    <text class="mono name" x="120" y="198" text-anchor="middle">pleb/graft</text>
+    <text class="sans sub" x="120" y="220" text-anchor="middle">upstream</text>
   </g>
   <g>
-    <rect class="node" x="325" y="142" width="180" height="80" rx="10"/>
-    <rect x="335" y="152" width="160" height="34" rx="6" fill="#0969da"/>
-    <text class="mono head" x="415" y="174" text-anchor="middle">~/.my-graft</text>
-    <text class="sans sub" x="415" y="209" text-anchor="middle">your clone</text>
+    <rect class="node" x="325" y="162" width="180" height="80" rx="10"/>
+    <rect x="335" y="172" width="160" height="34" rx="6" fill="#0969da"/>
+    <text class="mono head" x="415" y="194" text-anchor="middle">~/.my-graft</text>
+    <text class="sans sub" x="415" y="229" text-anchor="middle">your clone</text>
   </g>
   <g>
-    <rect class="node" x="620" y="150" width="180" height="64" rx="10"/>
-    <text class="mono name" x="710" y="178" text-anchor="middle">&lt;login&gt;/my-graft</text>
-    <text class="sans sub" x="710" y="200" text-anchor="middle">your private repo</text>
+    <rect class="node" x="620" y="170" width="180" height="64" rx="10"/>
+    <text class="mono name" x="710" y="198" text-anchor="middle">&lt;login&gt;/my-graft</text>
+    <text class="sans sub" x="710" y="220" text-anchor="middle">your private repo</text>
   </g>
   <g>
-    <rect class="pill" x="155" y="42" width="180" height="88" rx="12"/>
+    <rect class="pill" x="155" y="42" width="180" height="108" rx="12"/>
     <rect class="cmd" x="175" y="52" width="139" height="26" rx="13"/>
     <text class="mono label" x="245" y="70" text-anchor="middle">/graft:update</text>
     <text class="sans label" x="245" y="99" text-anchor="middle">merges the latest Graft,</text>
-    <text class="sans label" x="245" y="119" text-anchor="middle">keeping your mods</text>
+    <text class="sans label" x="245" y="119" text-anchor="middle">keeping your mods, and</text>
+    <text class="sans label" x="245" y="139" text-anchor="middle">offers new versions</text>
   </g>
   <g>
     <rect class="pill" x="495" y="58" width="180" height="56" rx="12"/>
@@ -63,35 +64,35 @@
     <text class="sans label" x="585" y="103" text-anchor="middle">your other machines</text>
   </g>
   <g>
-    <rect class="node" x="30" y="400" width="110" height="64" rx="10"/>
-    <text class="sans name" x="85" y="437" text-anchor="middle">You</text>
+    <rect class="node" x="30" y="420" width="110" height="64" rx="10"/>
+    <text class="sans name" x="85" y="457" text-anchor="middle">You</text>
   </g>
   <g>
-    <rect class="pill" x="202" y="266" width="170" height="88" rx="12"/>
-    <rect class="cmd" x="217" y="276" width="139" height="26" rx="13"/>
-    <text class="mono label" x="287" y="294" text-anchor="middle">/graft:modify</text>
-    <text class="sans label" x="287" y="323" text-anchor="middle">commits a mod,</text>
-    <text class="sans label" x="287" y="343" text-anchor="middle">recorded in <tspan class="mono">MODS.md</tspan></text>
+    <rect class="pill" x="202" y="286" width="170" height="88" rx="12"/>
+    <rect class="cmd" x="217" y="296" width="139" height="26" rx="13"/>
+    <text class="mono label" x="287" y="314" text-anchor="middle">/graft:modify</text>
+    <text class="sans label" x="287" y="343" text-anchor="middle">commits a mod,</text>
+    <text class="sans label" x="287" y="363" text-anchor="middle">recorded in <tspan class="mono">MODS.md</tspan></text>
   </g>
   <g>
-    <rect class="pill" x="172" y="376" width="196" height="108" rx="12"/>
-    <rect class="cmd" x="209" y="386" width="122" height="26" rx="13"/>
-    <text class="mono label" x="270" y="404" text-anchor="middle">/graft:tune</text>
-    <text class="sans label" x="270" y="433" text-anchor="middle">finds corrections you keep</text>
-    <text class="sans label" x="270" y="453" text-anchor="middle">making, and turns the</text>
-    <text class="sans label" x="270" y="473" text-anchor="middle">ones you pick into mods</text>
+    <rect class="pill" x="172" y="396" width="196" height="108" rx="12"/>
+    <rect class="cmd" x="209" y="406" width="122" height="26" rx="13"/>
+    <text class="mono label" x="270" y="424" text-anchor="middle">/graft:tune</text>
+    <text class="sans label" x="270" y="453" text-anchor="middle">finds corrections you keep</text>
+    <text class="sans label" x="270" y="473" text-anchor="middle">making, and turns the</text>
+    <text class="sans label" x="270" y="493" text-anchor="middle">ones you pick into mods</text>
   </g>
   <g>
-    <rect class="pill" x="480" y="266" width="200" height="88" rx="12"/>
-    <text class="sans label" x="580" y="291" text-anchor="middle">loads Graft;</text>
-    <rect class="cmd" x="502" y="296" width="156" height="26" rx="13"/>
-    <text class="mono label" x="580" y="314" text-anchor="middle">/reload-plugins</text>
-    <text class="sans label" x="580" y="343" text-anchor="middle">picks up changes</text>
+    <rect class="pill" x="480" y="286" width="200" height="88" rx="12"/>
+    <text class="sans label" x="580" y="311" text-anchor="middle">loads Graft;</text>
+    <rect class="cmd" x="502" y="316" width="156" height="26" rx="13"/>
+    <text class="mono label" x="580" y="334" text-anchor="middle">/reload-plugins</text>
+    <text class="sans label" x="580" y="363" text-anchor="middle">picks up changes</text>
   </g>
   <g>
-    <rect x="580" y="396" width="220" height="84" rx="10" fill="#dafbe1" stroke="#4ac26b" stroke-width="1"/>
-    <text class="sans name" x="690" y="422" text-anchor="middle">Claude Code</text>
-    <text class="sans sub" x="690" y="446" text-anchor="middle">Graft tells you to run</text>
-    <text class="mono sub" x="690" y="466" text-anchor="middle">/graft:update</text>
+    <rect x="580" y="416" width="220" height="84" rx="10" fill="#dafbe1" stroke="#4ac26b" stroke-width="1"/>
+    <text class="sans name" x="690" y="442" text-anchor="middle">Claude Code</text>
+    <text class="sans sub" x="690" y="466" text-anchor="middle">Graft tells you to run</text>
+    <text class="mono sub" x="690" y="486" text-anchor="middle">/graft:update</text>
   </g>
 </svg>

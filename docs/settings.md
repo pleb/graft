@@ -1,16 +1,33 @@
 # Graft settings
 
-Settings change how Graft's commands behave. To make Graft ask fewer questions, see [Fewer questions](../README.md#fewer-questions). When a setting lets Graft answer a question for you, it says what it picked.
+Settings change how Graft's commands behave. To make Graft ask fewer questions, see [Fewer questions](#fewer-questions). When a setting lets Graft answer a question for you, it says what it picked.
 
 ## Change a setting
 
-Run `/graft-settings` to open the settings pane. It sets your defaults, or overrides for one repo or folder, in `~/.my-graft/graft-settings.json` (your copy of Graft), then commits and pushes. It won't save when it can't reach your `my-graft` repo, or while `~/.my-graft` has uncommitted or unpushed changes or isn't on `main`.
+Run `/graft-settings` to open the settings pane. It sets your defaults, or overrides for one repo or folder, in `~/.my-graft/graft-settings.json` (your copy of Graft), then commits and pushes. It won't save when it can't reach your `my-graft` repo, or while `~/.my-graft` has uncommitted or unpushed changes or isn't on a version branch (`next`, or `v1`, `v2` and so on).
 
 You can also edit that file yourself, then commit and push it. Settings nest by command, so `pr.state` is written `{ "pr": { "state": "ready" } }`. To see each setting's value in a repo and which file set it:
 
 ```bash
 node ~/.my-graft/skills/settings.ts <repo path> --explain
 ```
+
+A setting is removed, or its default changed, only in a new version of Graft. [`/graft:update`](./commands.md#graftupdate) shows you what a new version changes and asks before it upgrades you. If you follow `next`, the version being prepared, those changes can arrive in an ordinary update.
+
+## Fewer questions
+
+These settings remove questions Graft asks. Opting in trades questions for risk: for each, the agent decides instead and says what it chose.
+
+- `plan.finishQuestion: skip` removes the Finish question, the last one `/graft:plan` and `/graft:research` ask before they wrap up.
+- `plan.clearQuestions: default` removes the plan questions that have a clear recommendation.
+- `research.steer: auto` removes the question of which threads to follow after each round of research.
+- `common.routineQuestions: auto` removes routine questions, such as linking an issue, ignoring the Graft folder or setting up research worktrees.
+- `plan.outsideRepoPlans: always` or `never` removes the question of whether to save plans and research outside a repo.
+- `research.uncommittedChanges: always` or `never` removes the question of whether experiments run on your uncommitted changes.
+- `update.mode: auto` removes the question before `/graft:update` merges.
+- `diff.comments: auto` removes the go-ahead `/graft:diff` waits for before changing code.
+
+For the fewest questions, use [`/graft:yolo`](./commands.md#graftyolo). It asks only when the request is unclear.
 
 ## General
 
@@ -45,7 +62,7 @@ The most questions `/graft:plan` and `/graft:research` ask at once.
 Plan questions that have a clear recommendation.
 
 - `ask` (default)
-- `default`: record the recommendation as a decision in the plan. Plan still asks about risky parts (contracts, schemas, stored data, security, migrations) and about naming.
+- `default`: record the recommendation as a decision in the plan. Plan still asks about risky parts (contracts, schemas, stored data, security, migrations), about naming, and before it allows a check that affects something outside the repo.
 
 ### `plan.finishQuestion`
 
@@ -129,15 +146,15 @@ Asking before `/graft:update` merges, when the command doesn't name a mode.
 
 ### `update.notify`
 
-When Graft tells you your clone is behind upstream. Only the value at the top level of `~/.my-graft/graft-settings.json` counts, whatever `--explain` shows for a repo.
+When Graft tells you your clone is behind upstream. A new version of Graft gets one notice of its own, unless this is `off`. Only the value at the top level of `~/.my-graft/graft-settings.json` counts, whatever `--explain` shows for a repo.
 
 - `session` (default): a notice at each session start.
 - `daily`: at most once a day.
 - `sha`: once per new upstream commit.
 - `persistent`: a status line until you update.
-- `off`: never, and Graft doesn't check.
+- `off`: never, and Graft doesn't check, for new versions either.
 
-Graft checks at session start, at most once a day, with a read-only `git ls-remote` against the `upstream` remote of `~/.my-graft`: `pleb/graft`, or your organisation's [interstock](../README.md#interstocks). After a failed check it waits an hour, then two, four and so on, up to a day. It doesn't check in non-interactive runs, when `CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC` is set, or when there is no `upstream` remote.
+Graft checks at session start, at most once a day, with a read-only `git ls-remote` against the `upstream` remote of `~/.my-graft`: `pleb/graft`, or your organisation's [interstock](../README.md#interstocks). It looks at the version branch your clone is on and, unless that is `next`, for newer versions. On `main`, the line before `v1`, it looks only for newer versions. After a failed check it waits an hour, then two, four and so on, up to a day. It doesn't check in non-interactive runs, when `CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC` is set, when there is no `upstream` remote, or when `~/.my-graft` is on any other branch.
 
 ## How settings combine
 
@@ -168,25 +185,3 @@ An invalid value is ignored, and the next valid one up the list applies. A file 
 When `/graft:orchestrate` works across repos, it takes `common.reviewerModel` and `pr.state` from each repo and the rest from the folder.
 
 `/graft:yolo` overrides several settings. It answers its own questions, asking only when the request is unclear, and opens PRs as ready unless you name a state.
-
-## Settings version
-
-Each settings file records its settings version at the top level as `"graft": { "settingsVersion": 1 }`. A file without it is at version 0, and so is a missing `~/.my-graft/graft-settings.json`. Only `/graft:update` sets it.
-
-The `## Migrations` table in `skills/settings-catalog.md` lists the settings that gained values or were removed, by version. The current settings version is the highest version in the table. In `~/.my-graft/graft-settings.json`, a removed setting the file doesn't set counts as its old default.
-
-While `~/.my-graft/graft-settings.json` is at a lower version than `~/.my-graft`'s catalog, each interactive session starts with a notice to run `/graft:update` outside a Graft checkout, whatever `update.notify` is set to.
-
-`/graft:update` migrates settings files after it merges, and when Graft is already up to date. It migrates:
-
-- `~/.my-graft/graft-settings.json`, when it updates `~/.my-graft`
-- The current repo's `.claude/graft-settings.json` and `.claude/graft-settings.local.json`
-
-It:
-
-1. Tells you about each added value
-2. Drops each removed setting whose values change nothing, and tells you
-3. Asks once, across the files, whether to keep each removed setting whose values change what Graft does as a mod; if you say no, it drops the setting from every file and tells you how Graft's behaviour changes
-4. Sets each file's version
-
-It commits the migrated files that are inside the clone it updated and that git doesn't ignore: it pushes `~/.my-graft`'s, and adds an interstock's to its update PR. It names each file in another repo for you to commit. It leaves alone a file whose version is newer than your Graft or isn't a whole number of 0 or more. In a clone of `pleb/graft`, it only reports what migrating would do.

@@ -7,7 +7,7 @@ export const MODES = ["session", "daily", "sha", "persistent", "off"] as const;
 export type Mode = (typeof MODES)[number];
 
 // The last `ls-remote`: `failures` counts consecutive failures, 0 after a success.
-export type Look = { url: string; at: number; isOk: boolean; failures: number };
+export type Look = { url: string; branch: string; at: number; isOk: boolean; failures: number };
 
 // `exitCode` is undefined when git did not start or timed out.
 export type Probe = { exitCode: number | undefined; stdout: string };
@@ -23,12 +23,17 @@ export type Action = "none" | "toast" | "status";
 
 const HOUR_MS = 60 * 60 * 1000;
 const DAY_MS = 24 * HOUR_MS;
-const MAIN = /^([0-9a-f]{40}|[0-9a-f]{64})\trefs\/heads\/main$/im;
+const SHA = /^(?:[0-9a-f]{40}|[0-9a-f]{64})$/i;
 
 export const LOCAL_PROBE_ENV: Readonly<Record<string, string>> = { GIT_NO_LAZY_FETCH: "1" };
 
-export function isLookDue(look: Look | undefined, url: string, now: number): boolean {
-  if (look === undefined || look.url !== url) {
+export function isLookDue(
+  look: Look | undefined,
+  url: string,
+  branch: string,
+  now: number,
+): boolean {
+  if (look === undefined || look.url !== url || look.branch !== branch) {
     return true;
   }
 
@@ -42,11 +47,25 @@ export function lsRemoteEnv(base: Readonly<Record<string, string>>): Record<stri
   return { ...base, GCM_INTERACTIVE: "never", GIT_ASKPASS: "", SSH_ASKPASS: "" };
 }
 
-export function parseLsRemote(stdout: string): string | undefined {
-  return MAIN.exec(stdout)?.[1]?.toLowerCase();
+export function parseLsRemote(stdout: string, branch: string): string | undefined {
+  const [sha] =
+    stdout
+      .split(/\r?\n/)
+      .map((line) => line.split("\t"))
+      .find(([, ref]) => ref === `refs/heads/${branch}`) ?? [];
+
+  return sha !== undefined && SHA.test(sha) ? sha.toLowerCase() : undefined;
 }
 
-export async function checkBehind(sha: string, git: Git): Promise<Behind> {
+export function parseBranches(stdout: string): string[] {
+  return stdout
+    .split(/\r?\n/)
+    .map((line) => line.split("\t")[1] ?? "")
+    .filter((ref) => ref.startsWith("refs/heads/"))
+    .map((ref) => ref.slice("refs/heads/".length));
+}
+
+export async function checkBehind(sha: string, branch: string, git: Git): Promise<Behind> {
   const present = await git(["cat-file", "-e", sha]);
 
   if (present.exitCode === 1) {
@@ -57,7 +76,7 @@ export async function checkBehind(sha: string, git: Git): Promise<Behind> {
     return { kind: "unknown" };
   }
 
-  for (const ref of ["HEAD", "origin/main"]) {
+  for (const ref of ["HEAD", `origin/${branch}`]) {
     const ancestor = await git(["merge-base", "--is-ancestor", sha, ref]);
 
     if (ancestor.exitCode === 0) {
@@ -69,7 +88,7 @@ export async function checkBehind(sha: string, git: Git): Promise<Behind> {
     }
   }
 
-  const counted = await git(["rev-list", "--count", sha, "--not", "HEAD", "origin/main"]);
+  const counted = await git(["rev-list", "--count", sha, "--not", "HEAD", `origin/${branch}`]);
   const count = Number(counted.stdout.trim());
 
   return counted.exitCode === 0 && /^\d+$/.test(counted.stdout.trim()) && count > 0
@@ -120,4 +139,9 @@ export function noticeText(result: Behind): string | undefined {
   return result.count === undefined
     ? "Graft updates are available. Run /graft:update."
     : `Graft is ${result.count} ${result.count === 1 ? "commit" : "commits"} behind upstream. Run /graft:update.`;
+}
+
+// `ls-remote` cannot read agent-upgrade.md, so the text doesn't promise that `/graft:update` offers this version.
+export function versionNoticeText(version: string): string {
+  return `Graft ${version} is available. Run /graft:update.`;
 }

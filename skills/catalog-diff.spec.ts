@@ -37,11 +37,6 @@ function catalog(keys: string[]): string {
 | Key | Values | Default | Shown when | What it does |
 | --- | --- | --- | --- | --- |
 ${keys.map((key) => `${row(key)}\n`).join("")}
-## Migrations
-
-<!-- oxfmt-ignore -->
-| Version | Key | Change | Values | Default | Behaves as | Note |
-| --- | --- | --- | --- | --- | --- | --- |
 `;
 }
 
@@ -83,12 +78,13 @@ function setWorkingTree(dir: string, files: Record<string, string>): void {
   for (const [path, content] of Object.entries(files)) writeFileSync(join(dir, path), content);
 }
 
-function setUpstream(dir: string, oid: string): void {
-  git(dir, "update-ref", "refs/remotes/upstream/main", oid);
+function setUpstream(dir: string, oid: string, branch = "v1"): void {
+  git(dir, "update-ref", `refs/remotes/upstream/${branch}`, oid);
 }
 
-function run(dir: string, oid: string) {
-  const result = spawnSync(process.execPath, [SCRIPT, "survival", dir, oid], { encoding: "utf8" });
+function run(dir: string, oid: string, ...refs: string[]) {
+  const args = ["survival", dir, oid, ...(refs.length === 0 ? ["upstream/v1"] : refs)];
+  const result = spawnSync(process.execPath, [SCRIPT, ...args], { encoding: "utf8" });
   return {
     status: result.status,
     stderr: result.stderr,
@@ -170,7 +166,7 @@ describe("catalog-diff.ts survival", () => {
       right,
     ]);
     setUpstream(dir, commit(dir, { [CATALOG]: catalog(["a.one", "r.right"]) }, [right, left]));
-    expect(git(dir, "merge-base", "--all", clone, "upstream/main").split("\n")).toHaveLength(2);
+    expect(git(dir, "merge-base", "--all", clone, "upstream/v1").split("\n")).toHaveLength(2);
     setWorkingTree(dir, { [CATALOG]: catalog(["a.one", "r.right"]) });
 
     const { status, missing } = run(dir, clone);
@@ -205,7 +201,65 @@ describe("catalog-diff.ts survival", () => {
     expect(stderr).toContain(`the settings catalog in ${COMMON} at ${clone}`);
   });
 
-  it("exits non-zero when upstream/main does not resolve", () => {
+  it("reads the working tree's catalog from common.md in the old layout", () => {
+    const dir = repo();
+    const base = commit(dir, { [COMMON]: common(["a.one", "b.two"]) });
+    const clone = commit(dir, { [COMMON]: common(["a.one", "b.two", "c.mine"]) }, [base]);
+    setUpstream(dir, commit(dir, { [COMMON]: common(["a.one"]) }, [base]), "main");
+    rmSync(join(dir, "skills"), { recursive: true });
+    setWorkingTree(dir, { [COMMON]: common(["a.one"]) });
+
+    const { status, missing } = run(dir, clone, "upstream/main");
+
+    expect(status).toBe(0);
+    expect(missing).toEqual([
+      { key: "c.mine", file: COMMON, row: "| `c.mine` | `on`   | off     | Does c.mine. |" },
+    ]);
+  });
+
+  it("exits non-zero when the working tree has no catalog", () => {
+    const dir = repo();
+    const clone = commit(dir, { [CATALOG]: catalog(["a.one"]) });
+    setUpstream(dir, clone);
+    rmSync(join(dir, "skills"), { recursive: true });
+
+    const neither = run(dir, clone);
+    expect(neither.status).toBe(1);
+    expect(neither.stderr).toContain(`has neither ${CATALOG} nor ${COMMON}`);
+
+    setWorkingTree(dir, { [COMMON]: "# Common\n\n## Settings\n\nNo table.\n" });
+    const unparsed = run(dir, clone);
+    expect(unparsed.status).toBe(1);
+    expect(unparsed.stderr).toContain(`does not parse (there is no ${CATALOG})`);
+  });
+
+  it("compares with the upstream ref it is given", () => {
+    const dir = repo();
+    const base = commit(dir, { [CATALOG]: catalog(["a.one", "b.two"]) });
+    setUpstream(dir, base, "v1");
+    setUpstream(dir, commit(dir, { [CATALOG]: catalog(["a.one"]) }, [base]), "next");
+    setWorkingTree(dir, { [CATALOG]: catalog(["a.one"]) });
+
+    expect(run(dir, base, "upstream/v1").missing).toEqual([
+      { key: "b.two", file: CATALOG, row: row("b.two") },
+    ]);
+    expect(run(dir, base, "upstream/next").missing).toEqual([]);
+  });
+
+  it("exits non-zero with its usage without exactly one upstream ref", () => {
+    const dir = repo();
+    const base = commit(dir, { [CATALOG]: catalog(["a.one"]) });
+    setUpstream(dir, base);
+
+    for (const refs of [[""], ["upstream/v1", "upstream/next"]]) {
+      const { status, stderr } = run(dir, base, ...refs);
+
+      expect(status).toBe(1);
+      expect(stderr).toContain("survival <target> <pre-merge OID> <upstream ref>");
+    }
+  });
+
+  it("exits non-zero when the upstream ref does not resolve", () => {
     const dir = repo();
     const clone = commit(dir, { [CATALOG]: catalog(["a.one"]) });
     setWorkingTree(dir, { [CATALOG]: catalog(["a.one"]) });
@@ -213,6 +267,6 @@ describe("catalog-diff.ts survival", () => {
     const { status, stderr } = run(dir, clone);
 
     expect(status).toBe(1);
-    expect(stderr).toContain("upstream/main is not a commit");
+    expect(stderr).toContain("upstream/v1 is not a commit");
   });
 });

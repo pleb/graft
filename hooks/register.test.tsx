@@ -56,6 +56,7 @@ type World = {
   parent: string;
   subject: string;
   cwd: string;
+  branch: string;
   tops: Record<string, string>;
   worktrees: Record<string, string>;
   land: (argv: readonly string[]) => void;
@@ -65,9 +66,6 @@ type World = {
   ) => void;
 };
 
-// A fake engine: HOME set, an in-memory file system, and git answering as a
-// clean, up-to-date clone on main. Other directories are repos only when
-// `tops` maps them to a top level.
 function world(
   on: On,
   settings?: string,
@@ -102,7 +100,7 @@ function world(
         stdout: w.worktrees[argv[2]!] ?? `worktree ${argv[2]}\nHEAD c0\n`,
       }),
     ],
-    ["symbolic-ref", () => ({ exitCode: 0, stdout: "main\n" })],
+    ["branch --show-current", () => ({ exitCode: 0, stdout: `${w.branch}\n` })],
     ["rev-parse -q", () => ({ exitCode: 1 })],
     ["status", () => ({ exitCode: 0, stdout: "" })],
     ["rev-list", () => ({ exitCode: 0, stdout: "0\n" })],
@@ -206,6 +204,7 @@ function world(
     parent: "",
     subject: "init",
     cwd: "/",
+    branch: "v1",
     tops: {},
     worktrees: {},
     land: (argv) => {
@@ -330,7 +329,8 @@ test("a first save to a missing file creates, adds, commits and pushes it", asyn
   expect(w.runs.filter((argv) => argv[0] === "git").map((argv) => argv[3])).toEqual([
     "config",
     "rev-parse",
-    "symbolic-ref",
+    "config",
+    "branch",
     "rev-parse",
     "status",
     "rev-list",
@@ -357,31 +357,8 @@ test("a first save to a missing file creates, adds, commits and pushes it", asyn
   await ui.unmount();
 });
 
-const VERSIONED_CATALOG = `${CATALOG}
-## Migrations
-
-| Version | Key | Change | Values | Default | Behaves as | Note |
-| --- | --- | --- | --- | --- | --- | --- |
-| 1 | \`plan.outsideRepoPlans\` | added values | \`always\` | | | |
-| 2 | \`orchestrate.gone\` | removed | \`ask\`, \`on\` | ask | on | |
-`;
-
-test("a file the pane creates has no settings version", async ($, on) => {
-  const w = world(on, undefined, VERSIONED_CATALOG);
-  const ui = await mountOn($, "terminal");
-  await ui.select({ key: "orchestrate.deletePlan", value: "never" });
-  expect(w.files.get(SETTINGS)).toBe(
-    `${JSON.stringify({ orchestrate: { deletePlan: "never" } }, null, 2)}\n`,
-  );
-  await ui.unmount();
-});
-
-test("graft.settingsVersion is not listed and a save keeps it", async ($, on) => {
-  const w = world(
-    on,
-    '{"plan":{"outsideRepoPlans":"always"},"graft":{"settingsVersion":1}}',
-    VERSIONED_CATALOG,
-  );
+test("a top-level graft entry is not listed and a save keeps it", async ($, on) => {
+  const w = world(on, '{"plan":{"outsideRepoPlans":"always"},"graft":{"settingsVersion":1}}');
   for (const surface of SURFACES) {
     const ui = await mountOn($, surface);
     expect(await ui.find({ type: "Text", text: /settingsVersion/ })).toBeUndefined();
@@ -427,6 +404,16 @@ test("a save that changes nothing stops after the re-read", async ($, on) => {
   await ui.unmount();
 });
 
+test("a save goes ahead while a last upgrade step waits on someone", async ($, on) => {
+  const w = world(on, "{}");
+  w.git("config --local --get graft.pending", { exitCode: 0, stdout: "waiting main v1\n" });
+  const ui = await mountOn($, "terminal");
+  await ui.select({ key: "orchestrate.deletePlan", value: "never" });
+  expect(gitRuns(w, "push")).toHaveLength(1);
+  expect(w.toasts).toEqual([]);
+  await ui.unmount();
+});
+
 const REFUSALS: [string, string, Answer, RegExp][] = [
   [
     "not the clone",
@@ -440,12 +427,29 @@ const REFUSALS: [string, string, Answer, RegExp][] = [
     { exitCode: 128, stderr: "fatal" },
     /not the Graft clone/,
   ],
-  ["not on main", "symbolic-ref", { exitCode: 0, stdout: "feature\n" }, /not on main/],
+  [
+    "main",
+    "branch --show-current",
+    { exitCode: 0, stdout: "main\n" },
+    /is on main, not a version branch\. Run `\/graft:update`\.$/,
+  ],
   [
     "a dirty tree",
     "status",
     { exitCode: 0, stdout: "?? notes.md\n" },
     /changed or untracked files/,
+  ],
+  [
+    "an unfinished upgrade",
+    "config --local --get graft.pending",
+    { exitCode: 0, stdout: "upgrade main v1\n" },
+    /unfinished upgrade or version switch\. Run `\/graft:update` to finish it\.$/,
+  ],
+  [
+    "an unfinished switch",
+    "config --local --get graft.pending",
+    { exitCode: 0, stdout: "switch next v1\n" },
+    /unfinished upgrade or version switch/,
   ],
   ["a merge in progress", "rev-parse -q", { exitCode: 0, stdout: "abc\n" }, /merge in progress/],
   ["unpushed commits", "rev-list", { exitCode: 0, stdout: "2\n" }, /not pushed to origin/],
@@ -453,9 +457,9 @@ const REFUSALS: [string, string, Answer, RegExp][] = [
     "a failed pull",
     "pull",
     { exitCode: 1, stderr: "fatal: Not possible to fast-forward" },
-    /pulling origin main failed \(fatal: Not possible to fast-forward\)/,
+    /pulling origin v1 failed \(fatal: Not possible to fast-forward\)/,
   ],
-  ["a timed-out pull", "pull", "reject", /pulling origin main failed/],
+  ["a timed-out pull", "pull", "reject", /pulling origin v1 failed/],
 ];
 
 for (const [name, sub, answer, toast] of REFUSALS) {
@@ -469,7 +473,83 @@ for (const [name, sub, answer, toast] of REFUSALS) {
     expect(w.toasts[0]).toMatch(toast);
     expect(w.files.get(SETTINGS)).toBe('{"plan":{"outsideRepoPlans":"always"}}');
     expect(gitRuns(w, "commit")).toHaveLength(0);
+    expect(gitRuns(w, "push")).toHaveLength(0);
     expect((await ui.find({ key: "orchestrate.deletePlan" }))?.props.value).toBe(":default");
+    await ui.unmount();
+  });
+}
+
+const NOT_A_VERSION = "~/.my-graft is not on a version branch (`next`, or `v1`, `v2` and so on)";
+const NO_VERSION = `${NOT_A_VERSION}, and neither it nor origin has one.`;
+
+for (const [name, answer, refs, advice] of [
+  [
+    "a feature branch, naming local and origin's version branches",
+    { exitCode: 0, stdout: "feature\n" },
+    [
+      "refs/heads/feature",
+      "refs/heads/v1",
+      "refs/heads/v1-fix",
+      "refs/remotes/origin/HEAD",
+      "refs/remotes/origin/next",
+      "refs/remotes/origin/v1",
+    ],
+    `${NOT_A_VERSION}. Run \`git -C ~/.my-graft switch v1\` or \`git -C ~/.my-graft switch --track origin/next\`.`,
+  ],
+  [
+    "a feature branch with no version branch to switch to",
+    { exitCode: 0, stdout: "feature\n" },
+    ["refs/heads/feature", "refs/heads/main", "refs/remotes/origin/main"],
+    NO_VERSION,
+  ],
+  [
+    "a detached HEAD",
+    { exitCode: 0, stdout: "\n" },
+    ["refs/heads/next"],
+    `${NOT_A_VERSION}. Run \`git -C ~/.my-graft switch next\`.`,
+  ],
+  [
+    "a feature branch whose clone cannot list its branches",
+    { exitCode: 0, stdout: "feature\n" },
+    undefined,
+    `${NOT_A_VERSION}, and listing its branches failed (fatal).`,
+  ],
+] satisfies [string, Answer, string[] | undefined, string][]) {
+  test(`a save is refused on ${name}`, async ($, on) => {
+    const w = world(on);
+    w.git("branch --show-current", answer);
+    w.git(
+      "for-each-ref",
+      refs === undefined
+        ? { exitCode: 128, stderr: "fatal" }
+        : { exitCode: 0, stdout: `${refs.join("\n")}\n` },
+    );
+    const ui = await mountOn($, "terminal");
+    await ui.select({ key: "orchestrate.deletePlan", value: "never" });
+
+    expect(w.toasts).toEqual([`Graft settings: orchestrate.deletePlan was not saved: ${advice}`]);
+    expect(gitRuns(w, "for-each-ref")[0]!.slice(-2)).toEqual(["refs/heads", "refs/remotes/origin"]);
+    expect(gitRuns(w, "commit")).toHaveLength(0);
+    expect(gitRuns(w, "push")).toHaveLength(0);
+    await ui.unmount();
+  });
+}
+
+for (const branch of ["v1", "next"]) {
+  test(`a save on ${branch} pulls and pushes ${branch}`, async ($, on) => {
+    const w = world(on);
+    w.branch = branch;
+    const ui = await mountOn($, "terminal");
+    await ui.select({ key: "orchestrate.deletePlan", value: "never" });
+
+    expect(gitRuns(w, "rev-list")[0]!.at(-1)).toBe(`origin/${branch}..HEAD`);
+    expect(gitRuns(w, "pull")).toEqual([
+      ["git", "-C", CLONE, "pull", "--ff-only", "origin", `refs/heads/${branch}`],
+    ]);
+    expect(gitRuns(w, "push")).toEqual([
+      ["git", "-C", CLONE, "push", "origin", `refs/heads/${branch}`],
+    ]);
+    expect(w.toasts).toEqual([]);
     await ui.unmount();
   });
 }
@@ -596,7 +676,9 @@ for (const [name, answer] of [
 
     expect(JSON.parse(w.files.get(SETTINGS)!)).toEqual({ orchestrate: { deletePlan: "never" } });
     expect(gitRuns(w, "commit")).toHaveLength(1);
-    expect(w.toasts[0]).toMatch(/committed but not pushed.*git -C ~\/\.my-graft push origin main/);
+    expect(w.toasts[0]).toMatch(
+      /committed but not pushed.*git -C ~\/\.my-graft push origin refs\/heads\/v1/,
+    );
     await ui.unmount();
   });
 }
@@ -1412,8 +1494,7 @@ const DAY = 24 * HOUR;
 const AVAILABLE = "Graft updates are available. Run /graft:update.";
 const THREE_BEHIND = "Graft is 3 commits behind upstream. Run /graft:update.";
 
-// The clone's upstream: `url` undefined is no upstream remote, `local` the
-// commits the clone has, `current` those reachable from HEAD or origin/main.
+// `local` is the commits the clone has, `current` those reachable from HEAD or origin/<branch>.
 type Remote = {
   url: string | undefined;
   tip: Answer;
@@ -1421,7 +1502,12 @@ type Remote = {
   current: Set<string>;
 };
 
-const listing = (sha: string): Answer => ({ exitCode: 0, stdout: `${sha}\trefs/heads/main\n` });
+const listing = (sha: string, ...branches: string[]): Answer => ({
+  exitCode: 0,
+  stdout: (branches.length === 0 ? ["v1"] : branches)
+    .map((branch) => `${sha}\trefs/heads/${branch}\n`)
+    .join(""),
+});
 
 function remote(w: World, overrides: Partial<Remote> = {}): Remote {
   const r: Remote = {
@@ -1441,7 +1527,7 @@ function remote(w: World, overrides: Partial<Remote> = {}): Remote {
   w.git("merge-base", (argv) => ({ exitCode: r.current.has(argv[5]!) ? 0 : 1 }));
   w.git("rev-list", (argv) => ({
     exitCode: 0,
-    stdout: argv[5] === "origin/main..HEAD" ? "0\n" : "3\n",
+    stdout: argv[5] === `origin/${w.branch}..HEAD` ? "0\n" : "3\n",
   }));
 
   return r;
@@ -1453,26 +1539,16 @@ const notifyIn = (mode: string) => JSON.stringify({ update: { notify: mode } });
 // new session, which forgets that this one notified.
 function sessions($: Engine, on: On, clock: { settle: () => Promise<void> }) {
   let session = 0;
-  const notifiedIn = { hasNotifiedUpdate: -1, hasNotifiedSettings: -1 };
+  let notifiedIn = -1;
   on("state.set", { plugin: "graft", key: "hasNotifiedUpdate" }, (_, e, next) => {
     if (e.value === true) {
-      notifiedIn.hasNotifiedUpdate = session;
+      notifiedIn = session;
     }
 
     return next(e);
   });
   on("state.get", { plugin: "graft", key: "hasNotifiedUpdate" }, (_, e, next) =>
-    notifiedIn.hasNotifiedUpdate === session ? next(e) : { value: { value: false, version: 0 } },
-  );
-  on("state.set", { plugin: "graft", key: "hasNotifiedSettings" }, (_, e, next) => {
-    if (e.value === true) {
-      notifiedIn.hasNotifiedSettings = session;
-    }
-
-    return next(e);
-  });
-  on("state.get", { plugin: "graft", key: "hasNotifiedSettings" }, (_, e, next) =>
-    notifiedIn.hasNotifiedSettings === session ? next(e) : { value: { value: false, version: 0 } },
+    notifiedIn === session ? next(e) : { value: { value: false, version: 0 } },
   );
   const start = async () => {
     await $.session.start({ cwd: "/", surface: "terminal", isInteractive: true });
@@ -1536,7 +1612,10 @@ test("the ls-remote runs with the no-prompt env and local probes never lazily fe
   await session.start();
 
   const listed = w.inits.find(({ argv }) => argv[3] === "ls-remote")!;
-  expect(listed.argv).toEqual(["git", "-C", CLONE, "ls-remote", "upstream", "refs/heads/main"]);
+  expect(listed.argv).toEqual([
+    ...["git", "-C", CLONE, "ls-remote", "upstream"],
+    ...["refs/heads/v1", "refs/heads/v[1-9]*"],
+  ]);
   expect(listed.timeoutMs).toBe(60_000);
   expect(listed.env).toEqual({
     GIT_TERMINAL_PROMPT: "0",
@@ -1672,7 +1751,7 @@ test("a due look rechecks the same SHA when the stored SHA's check could not tel
   const clock = mock.clock(on, { now: DAY });
   const session = sessions($, on, clock);
   mock.store(on, {
-    updateLook: { url: UPSTREAM, at: 0, isOk: true, failures: 0, sha: SHA },
+    updateLook: { url: UPSTREAM, branch: "v1", at: 0, isOk: true, failures: 0, sha: SHA },
   });
   const w = world(on);
   remote(w);
@@ -1689,7 +1768,7 @@ test("a due look with the same SHA does not recheck or tell twice", async ($, on
   const clock = mock.clock(on, { now: DAY });
   const session = sessions($, on, clock);
   mock.store(on, {
-    updateLook: { url: UPSTREAM, at: 0, isOk: true, failures: 0, sha: SHA },
+    updateLook: { url: UPSTREAM, branch: "v1", at: 0, isOk: true, failures: 0, sha: SHA },
   });
   const w = world(on);
   remote(w);
@@ -1716,7 +1795,14 @@ test("a changed upstream URL makes the look due and ignores the stored SHA", asy
   const clock = mock.clock(on, { now: DAY });
   const session = sessions($, on, clock);
   const store = memoryStore(on, {
-    updateLook: { url: "https://example.com/old.git", at: DAY, isOk: true, failures: 0, sha: SHA },
+    updateLook: {
+      url: "https://example.com/old.git",
+      branch: "v1",
+      at: DAY,
+      isOk: true,
+      failures: 0,
+      sha: SHA,
+    },
   });
   const w = world(on);
   remote(w, { tip: listing(NEXT_SHA) });
@@ -1727,6 +1813,7 @@ test("a changed upstream URL makes the look due and ignores the stored SHA", asy
   expect(w.toasts).toEqual([AVAILABLE]);
   expect(store.get("updateLook")).toEqual({
     url: UPSTREAM,
+    branch: "v1",
     at: DAY,
     isOk: true,
     failures: 0,
@@ -1734,12 +1821,261 @@ test("a changed upstream URL makes the look due and ignores the stored SHA", asy
   });
 });
 
+for (const [branch, refs] of [
+  ["v1", ["refs/heads/v1", "refs/heads/v[1-9]*"]],
+  ["next", ["refs/heads/next"]],
+] as const) {
+  test(`a clone on ${branch} looks at upstream's ${branch}`, async ($, on) => {
+    const clock = mock.clock(on, { now: DAY });
+    const session = sessions($, on, clock);
+    const store = memoryStore(on);
+    const w = world(on);
+    w.branch = branch;
+    remote(w, { tip: listing(SHA, branch), local: new Set([SHA]) });
+
+    await session.start();
+    expect(gitRuns(w, "ls-remote")).toEqual([
+      ["git", "-C", CLONE, "ls-remote", "upstream", ...refs],
+    ]);
+    expect(gitRuns(w, "merge-base").map((argv) => argv[6])).toEqual(["HEAD", `origin/${branch}`]);
+    expect(w.toasts).toEqual([THREE_BEHIND]);
+    expect(store.get("updateLook")).toMatchObject({ branch, sha: SHA });
+  });
+}
+
+for (const branch of ["feature", ""]) {
+  test(`a clone on ${branch || "a detached HEAD"} makes no request and tells nothing`, async ($, on) => {
+    const clock = mock.clock(on, { now: DAY });
+    const session = sessions($, on, clock);
+    const look = { url: UPSTREAM, branch: "v1", at: 0, isOk: true, failures: 0, sha: SHA };
+    const store = memoryStore(on, { updateLook: look });
+    const w = world(on);
+    w.branch = branch;
+    remote(w);
+
+    await session.start();
+    expect(gitRuns(w, "branch")).toHaveLength(1);
+    expect(gitRuns(w, "ls-remote")).toEqual([]);
+    expect(gitRuns(w, "cat-file")).toEqual([]);
+    expect(w.toasts).toEqual([]);
+    expect(store.get("updateLook")).toEqual(look);
+  });
+}
+
+const versionAvailable = (version: string) => `Graft ${version} is available. Run /graft:update.`;
+
+test("a new version is announced once, and a later one again", async ($, on) => {
+  const clock = mock.clock(on, { now: DAY });
+  const session = sessions($, on, clock);
+  const store = memoryStore(on);
+  const w = world(on);
+  const r = remote(w, { tip: listing(SHA, "v1", "v2"), current: new Set([SHA]) });
+  r.local.add(SHA);
+
+  await session.start();
+  expect(gitRuns(w, "ls-remote")).toHaveLength(1);
+  expect(w.toasts).toEqual([versionAvailable("v2")]);
+  expect(w.suggestions).toEqual(["/graft:update"]);
+  expect(store.get("versionNotice")).toEqual({ url: UPSTREAM, version: "v2" });
+
+  await clock.advance(DAY);
+  await session.next();
+  expect(gitRuns(w, "ls-remote")).toHaveLength(2);
+  expect(w.toasts).toHaveLength(1);
+
+  r.tip = listing(SHA, "v1", "v10", "v2", "v9");
+  await clock.advance(DAY);
+  await session.next();
+  expect(w.toasts).toEqual([versionAvailable("v2"), versionAvailable("v10")]);
+  expect(w.statuses).toEqual([]);
+});
+
+test("a behind clone hears of its updates and of a new version from one look", async ($, on) => {
+  const clock = mock.clock(on, { now: DAY });
+  const session = sessions($, on, clock);
+  mock.store(on);
+  const w = world(on);
+  remote(w, { tip: listing(SHA, "v1", "v2") });
+
+  await session.start();
+  expect(gitRuns(w, "ls-remote")).toHaveLength(1);
+  expect(w.toasts).toEqual([AVAILABLE, versionAvailable("v2")]);
+});
+
+test("another upstream's versions are announced afresh", async ($, on) => {
+  const clock = mock.clock(on, { now: DAY });
+  const session = sessions($, on, clock);
+  mock.store(on, { versionNotice: { url: "https://example.com/old.git", version: "v3" } });
+  const w = world(on);
+  remote(w, { tip: listing(SHA, "v1", "v2"), local: new Set([SHA]), current: new Set([SHA]) });
+
+  await session.start();
+  expect(w.toasts).toEqual([versionAvailable("v2")]);
+});
+
+test("a clone on main hears of v1 once, looks once a day and is never told it is behind", async ($, on) => {
+  const clock = mock.clock(on, { now: DAY });
+  const session = sessions($, on, clock);
+  const store = memoryStore(on);
+  const w = world(on);
+  w.branch = "main";
+  const r = remote(w, { tip: listing(SHA, "v1") });
+
+  await session.start();
+  expect(gitRuns(w, "ls-remote")).toEqual([
+    ["git", "-C", CLONE, "ls-remote", "upstream", "refs/heads/v[1-9]*"],
+  ]);
+  expect(gitRuns(w, "cat-file")).toEqual([]);
+  expect(w.toasts).toEqual([versionAvailable("v1")]);
+  expect(store.get("updateLook")).toEqual({
+    url: UPSTREAM,
+    branch: "main",
+    at: DAY,
+    isOk: true,
+    failures: 0,
+  });
+
+  await clock.advance(DAY - 1);
+  await session.next();
+  expect(gitRuns(w, "ls-remote")).toHaveLength(1);
+
+  r.tip = { exitCode: 128, stderr: "fatal" };
+  await clock.advance(1);
+  await session.next();
+  expect(gitRuns(w, "ls-remote")).toHaveLength(2);
+  expect(store.get("updateLook")).toMatchObject({ branch: "main", isOk: false, failures: 1 });
+  expect(w.toasts).toHaveLength(1);
+});
+
+test("a clone on main with no version upstream looks once a day and tells nothing", async ($, on) => {
+  const clock = mock.clock(on, { now: DAY });
+  const session = sessions($, on, clock);
+  mock.store(on);
+  const w = world(on);
+  w.branch = "main";
+  remote(w, { tip: listing(SHA, "v1-fix", "v01") });
+
+  await session.start();
+  await session.next();
+  expect(gitRuns(w, "ls-remote")).toHaveLength(1);
+  expect(w.toasts).toEqual([]);
+});
+
+for (const [name, branch, settings] of [
+  ["a clone on next", "next", undefined],
+  ["update.notify off", "v1", notifyIn("off")],
+  ["update.notify off on main", "main", notifyIn("off")],
+] as const) {
+  test(`${name} hears of no version`, async ($, on) => {
+    const clock = mock.clock(on, { now: DAY });
+    const session = sessions($, on, clock);
+    const store = memoryStore(on);
+    const w = world(on, settings);
+    w.branch = branch;
+    remote(w, {
+      tip: listing(SHA, "next", "v1", "v2"),
+      local: new Set([SHA]),
+      current: new Set([SHA]),
+    });
+
+    await session.start();
+    expect(w.toasts).toEqual([]);
+    expect(store.get("versionNotice")).toBeUndefined();
+  });
+}
+
+test("leaving the version branch clears the persistent status line", async ($, on) => {
+  const clock = mock.clock(on, { now: DAY });
+  const session = sessions($, on, clock);
+  mock.store(on);
+  const w = world(on, notifyIn("persistent"));
+  remote(w);
+
+  await session.start();
+  expect(w.statuses).toEqual([AVAILABLE]);
+
+  w.branch = "feature";
+  await session.start();
+  expect(w.statuses.at(-1)).toBeUndefined();
+});
+
+test("a switch between versions clears the status line even when the new look fails", async ($, on) => {
+  const clock = mock.clock(on, { now: DAY });
+  const session = sessions($, on, clock);
+  mock.store(on);
+  const w = world(on, notifyIn("persistent"));
+  const r = remote(w);
+
+  await session.start();
+  expect(w.statuses).toEqual([AVAILABLE]);
+
+  w.branch = "next";
+  r.tip = { exitCode: 128, stderr: "fatal: could not read from remote" };
+  await session.start();
+  expect(gitRuns(w, "ls-remote")).toHaveLength(2);
+  expect(w.statuses).toEqual([AVAILABLE, undefined]);
+});
+
+test("a prompt clears the status line after a switch of branch, but not when git fails", async ($, on) => {
+  const clock = mock.clock(on, { now: DAY });
+  const session = sessions($, on, clock);
+  mock.store(on);
+  const w = world(on, notifyIn("persistent"));
+  remote(w);
+  await session.start();
+
+  w.git("branch --show-current", "reject");
+  await $.prompt.submit({ text: "hi", wait: false, origin: { kind: "composer" } });
+  await clock.settle();
+  expect(w.statuses).toEqual([AVAILABLE]);
+
+  w.git("branch --show-current", { exitCode: 0, stdout: "next\n" });
+  await $.prompt.submit({ text: "again", wait: false, origin: { kind: "composer" } });
+  await clock.settle();
+  expect(w.statuses).toEqual([AVAILABLE, undefined]);
+});
+
+test("a switch of branch looks again and ignores the other branch's SHA", async ($, on) => {
+  const clock = mock.clock(on, { now: DAY });
+  const session = sessions($, on, clock);
+  const store = memoryStore(on);
+  const w = world(on);
+  const r = remote(w);
+  await session.start();
+
+  w.branch = "next";
+  r.tip = listing(NEXT_SHA, "next");
+  await session.next();
+  expect(gitRuns(w, "ls-remote").map((argv) => argv[5])).toEqual([
+    "refs/heads/v1",
+    "refs/heads/next",
+  ]);
+  expect(gitRuns(w, "cat-file").map((argv) => argv[5])).toEqual([SHA, NEXT_SHA]);
+  expect(store.get("updateLook")).toMatchObject({ branch: "next", sha: NEXT_SHA });
+});
+
+test("a stored look without a branch looks again", async ($, on) => {
+  const clock = mock.clock(on, { now: DAY });
+  const session = sessions($, on, clock);
+  const store = memoryStore(on, {
+    updateLook: { url: UPSTREAM, at: DAY, isOk: true, failures: 0, sha: NEXT_SHA },
+  });
+  const w = world(on);
+  remote(w);
+
+  await session.start();
+  expect(gitRuns(w, "ls-remote")).toHaveLength(1);
+  expect(gitRuns(w, "cat-file").map((argv) => argv[5])).toEqual([SHA]);
+  expect(store.get("updateLook")).toMatchObject({ branch: "v1", sha: SHA });
+});
+
 test("no upstream remote clears the stored state and stays silent", async ($, on) => {
   const clock = mock.clock(on, { now: DAY });
   const session = sessions($, on, clock);
   const store = memoryStore(on, {
-    updateLook: { url: UPSTREAM, at: 0, isOk: true, failures: 0, sha: SHA },
+    updateLook: { url: UPSTREAM, branch: "v1", at: 0, isOk: true, failures: 0, sha: SHA },
     updateNotice: { at: 0, sha: SHA },
+    versionNotice: { url: UPSTREAM, version: "v2" },
   });
   const w = world(on);
   remote(w, { url: undefined });
@@ -1747,6 +2083,7 @@ test("no upstream remote clears the stored state and stays silent", async ($, on
   await session.start();
   expect(store.get("updateLook")).toBeUndefined();
   expect(store.get("updateNotice")).toBeUndefined();
+  expect(store.get("versionNotice")).toBeUndefined();
   expect(gitRuns(w, "ls-remote")).toEqual([]);
   expect(gitRuns(w, "cat-file")).toEqual([]);
   expect(w.toasts).toEqual([]);
@@ -1827,7 +2164,7 @@ test("a fresh stored look skips ls-remote but still checks the clone", async ($,
   const clock = mock.clock(on, { now: DAY });
   const session = sessions($, on, clock);
   mock.store(on, {
-    updateLook: { url: UPSTREAM, at: DAY - HOUR, isOk: true, failures: 0, sha: SHA },
+    updateLook: { url: UPSTREAM, branch: "v1", at: DAY - HOUR, isOk: true, failures: 0, sha: SHA },
   });
   const w = world(on);
   remote(w);
@@ -1858,56 +2195,6 @@ test("CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC skips the check", async ($, on) =
 
   await session.start();
   expect(w.runs).toEqual([]);
-  expect(w.toasts).toEqual([]);
-});
-
-const SETTINGS_CHANGED =
-  "Graft's settings have changed. Run /graft:update outside a Graft checkout.";
-
-test("a settings file behind the clone's catalog toasts once a session, with no upstream remote", async ($, on) => {
-  const clock = mock.clock(on, { now: DAY });
-  const session = sessions($, on, clock);
-  mock.store(on);
-  const w = world(on, undefined, VERSIONED_CATALOG);
-  remote(w, { url: undefined });
-
-  await session.start();
-  expect(w.toasts).toEqual([SETTINGS_CHANGED]);
-
-  await session.start();
-  expect(w.toasts).toHaveLength(1);
-
-  await session.next();
-  expect(w.toasts).toEqual([SETTINGS_CHANGED, SETTINGS_CHANGED]);
-});
-
-test("a settings file behind the clone's catalog toasts with update.notify off", async ($, on) => {
-  const clock = mock.clock(on, { now: DAY });
-  const session = sessions($, on, clock);
-  mock.store(on);
-  const w = world(
-    on,
-    JSON.stringify({ graft: { settingsVersion: 1 }, update: { notify: "off" } }),
-    VERSIONED_CATALOG,
-  );
-  remote(w);
-
-  await session.start();
-  expect(w.toasts).toEqual([SETTINGS_CHANGED]);
-  expect(w.runs).toEqual([]);
-});
-
-test("a settings file at the current or a malformed version tells nothing", async ($, on) => {
-  const clock = mock.clock(on, { now: DAY });
-  const session = sessions($, on, clock);
-  mock.store(on);
-  const w = world(on, undefined, VERSIONED_CATALOG);
-  remote(w, { url: undefined });
-
-  for (const version of [2, "1", -1]) {
-    w.files.set(SETTINGS, JSON.stringify({ graft: { settingsVersion: version } }));
-    await session.next();
-  }
   expect(w.toasts).toEqual([]);
 });
 

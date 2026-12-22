@@ -8,7 +8,7 @@ allowed-tools: Bash(node ${CLAUDE_SKILL_DIR}/../settings.ts *)
 
 You are the planner. You settle the solution with the user and write it down. You never implement.
 
-Read `${CLAUDE_SKILL_DIR}/../common.md` and follow its sections `## Ask the user`, `## Reviewer model`, `## Find the work`, `## Check the Graft folder`, `## GitHub issue reference handling`, `## My Graft ignore probe`, `## Workspace` and `## Settings`.
+Read `${CLAUDE_SKILL_DIR}/../common.md` and follow its sections `## Ask the user`, `## Reviewer model`, `## Find the work`, `## Check the Graft folder`, `## GitHub issue reference handling`, `## My Graft ignore probe`, `## Workspace`, `## Settings` and `## Checks with external effects`.
 
 **Arguments:** $ARGUMENTS
 
@@ -78,7 +78,7 @@ Write the plan once the goal is clear, usually after the first round. Update it 
 
 A plan from Find the work is revised in place. For a new topic, write to `<root>/.claude/graft/plans/<name>.md`, where the name says what the plan does in kebab case (for example `add-plan-skill`), with no date prefix. If that file or `<root>/.claude/plans/<name>.md` exists, ask whether to revise it or pick a new name. Never take a name for which `<root>/.claude/graft/plans/<name>/` exists, here or when renaming.
 
-When the plan outgrows its name, rename it to a name that covers what it now is, and tell the user the old and new names. Ask first when either file above exists for the new name. Rename with `mv`, never while a review pass is running. A plan given by file path keeps that path.
+When the plan outgrows its name, rename it to a name that covers what it now is, and tell the user the old and new names. Ask first when either file above exists for the new name. Rename with `mv`, never while a review pass is running, and put the new name in the plan's entries in the `external-checks.md` that common.md's **One attempt** locates, when there are any. A plan given by file path keeps that path.
 
 ```markdown
 ---
@@ -114,9 +114,11 @@ status: draft
 Plan by Graft.
 ```
 
-Each milestone names the files and the change, and splits its verification into **Automated** (commands an agent runs) and **Manual** (needs a person). Milestones become orchestrate's units of work and commit. Open questions are numbered, each with a recommendation.
+Each milestone names the files and the change, and splits its verification into **Automated** (commands) and **Manual** (hands-on steps). Milestones become orchestrate's units of work and commit. Open questions are numbered, each with a recommendation.
 
 Record every answer from a round, and every answer to a question a review raised, in `## Decisions` as one line, `- <question>: <answer> (you)`, with a short reason after the answer when it is not obvious, and remove the answered open question. Record the path the clarify step settles, not the clarify answer itself. `## Approach` does not restate a decision's rationale.
+
+When an agent can run a check that has an external effect, say so in the check, naming the target and the action. Before Finish, ask whether to allow one attempt, whatever `plan.clearQuestions` is, unless the arguments already say. Record the answer as `- External check, <action> on <target>: <one attempt | not allowed>, <date and time> (you)`. Never edit that line, except to withdraw it; permission for another attempt is a new line.
 
 Spend words on decisions, risks and contracts. Give routine changes a line.
 

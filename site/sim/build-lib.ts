@@ -3,6 +3,7 @@ import { stripTypeScriptTypes } from "node:module";
 import { join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import vm from "node:vm";
+import { isVersion } from "../../features/version-lib.ts";
 import type { Event, Repo, Scenario, Site } from "./events.ts";
 
 export class BuildError extends Error {}
@@ -40,12 +41,18 @@ const REPO_NAME = /^[\w.-]+\/[\w.-]+$/;
 const INSTALL_HEADING = "## Install";
 const INSTALL_PREFIX = "Claude, install Graft";
 
-// The install lines that name agent-install.md in `repo`: the public form, then the private one.
-export function installLines(repo: string): string[] {
+// The `gh api` path is quoted because zsh expands an unquoted `?`.
+export function installLines(repo: string, version: string): string[] {
   return [
-    `${INSTALL_PREFIX} https://raw.githubusercontent.com/${repo}/main/agent-install.md`,
-    `${INSTALL_PREFIX} by reading agent-install.md from ${repo} with gh api -H "Accept: application/vnd.github.raw" repos/${repo}/contents/agent-install.md`,
+    `${INSTALL_PREFIX} https://raw.githubusercontent.com/${repo}/${version}/agent-install.md`,
+    `${INSTALL_PREFIX} by reading agent-install.md from ${repo} with gh api -H "Accept: application/vnd.github.raw" "repos/${repo}/contents/agent-install.md?ref=${version}"`,
   ];
+}
+
+function installVersion(line: string): string | undefined {
+  const match = line.match(/\/([^/]+)\/agent-install\.md$|\?ref=([^"]+)"$/);
+  const version = match?.[1] ?? match?.[2];
+  return version !== undefined && isVersion(version) ? version : undefined;
 }
 
 export function resolveSite(root: string, repo?: string): Site {
@@ -72,9 +79,10 @@ export function resolveSite(root: string, repo?: string): Site {
       `README.md's ${INSTALL_HEADING} section holds ${found.length} lines starting "${INSTALL_PREFIX}", not 1`,
     );
   const installLine = found[0];
-  if (!installLines(resolved).includes(installLine))
+  const version = installVersion(installLine);
+  if (version === undefined || !installLines(resolved, version).includes(installLine))
     throw new BuildError(
-      `README.md's install line does not name agent-install.md in ${resolved}: ${installLine}`,
+      `README.md's install line does not name agent-install.md on a version branch of ${resolved}: ${installLine}`,
     );
   return { repo: resolved, installLine };
 }

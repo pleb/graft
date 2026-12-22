@@ -1,9 +1,9 @@
 ---
 name: update
-description: Merges the latest Graft from upstream into your clone, keeping your mods, reviews the merge when the registry has mods, and pushes it to your Graft repo, or raises a PR for an interstock or pleb/graft. Asks before merging unless the arguments, or update.mode when they name no mode, say auto.
-argument-hint: "[mode: ask (default) | auto]"
+description: Merges the latest Graft from upstream into your clone, keeping your mods, reviews the merge when the registry has mods, and pushes it to your Graft repo, or raises a PR for an interstock or pleb/graft. Asks before merging unless the arguments, or update.mode when they name no mode, say auto. Then offers the next version of Graft when there is one, or switches to the version the arguments name.
+argument-hint: "[<version>] [mode: ask (default) | auto]"
 disable-model-invocation: true
-allowed-tools: Bash(node ${CLAUDE_SKILL_DIR}/../settings.ts *), Bash(node ${CLAUDE_SKILL_DIR}/../catalog-diff.ts *), Bash(node ${CLAUDE_SKILL_DIR}/../settings-migrate.ts *)
+allowed-tools: Bash(node ${CLAUDE_SKILL_DIR}/../settings.ts *), Bash(node ${CLAUDE_SKILL_DIR}/../catalog-diff.ts *)
 ---
 
 You bring `<target>` up to date with Graft and keep the user's mods.
@@ -18,7 +18,17 @@ node ${CLAUDE_SKILL_DIR}/../settings.ts <target>
 
 **Arguments:** $ARGUMENTS
 
+The arguments may name the version to move to, `<wanted>`: `next`, or `v` and a number (`v[1-9][0-9]*`). Stop when they name one in another form.
+
 ## Sync
+
+When the target isn't `~/.my-graft` and `git -C <target> config --local --get graft.pending` prints no `upgrade` or `switch`, read the branch of the clone Graft runs from.
+
+```bash
+git -C ~/.my-graft branch --show-current
+```
+
+When both clones are on `main` or a numbered version, and the target's number is higher (compared as numbers, with `main` as 0), stop and tell the user to upgrade `~/.my-graft` first, by running `/graft:update` outside the target.
 
 Follow common-clone.md's `## Claude Code version`, then its `## Sync the clone`.
 
@@ -34,21 +44,33 @@ Run this step when the target is `~/.my-graft`, `~/.my-graft/.claude/plans/` hol
 git -C <target> remote add upstream <url>
 ```
 
-Fetch Graft and list what is new.
+Fetch Graft and check that `upstream` serves `<version>`.
 
 ```bash
-git -C <target> fetch upstream
-git -C <target> log --oneline HEAD..upstream/main
+git -C <target> fetch --prune upstream
+git -C <target> rev-parse --verify --quiet refs/remotes/upstream/<version>
+```
+
+When the second command exits 1 and `<version>` is `main`, go to `## Newer version`. When it exits 1 on any other branch, stop. Say this upstream doesn't serve `<version>`, and list the version branches it has, ignoring names that only resemble a version.
+
+```bash
+git -C <target> for-each-ref --format='%(refname:lstrip=3)' refs/remotes/upstream/next 'refs/remotes/upstream/v[1-9]*'
+```
+
+List what is new.
+
+```bash
+git -C <target> log --oneline HEAD..upstream/<version>
 ```
 
 The target is an interstock when the registry is `INTERSTOCK-MODS.md`.
 
-With nothing new, say Graft is up to date. If Sync pulled any commits and the target is `~/.my-graft`, ask the user to run `/reload-plugins`. Then follow common-clone.md's `## Personal clone` and run `## Migrate settings`. For an interstock that committed anything there, follow common-clone.md's `## Publish the change` with `## Commit and push`'s branch and PR guidance. Give Report's settings items, then stop.
+With nothing new, say Graft is up to date and go to `## Newer version`.
 
 Otherwise, summarise the incoming changes in a few lines from the commit subjects and the files they change.
 
 ```bash
-git -C <target> diff --stat HEAD...upstream/main
+git -C <target> diff --stat HEAD...upstream/<version>
 ```
 
 The mode is `ask` or `auto` from the arguments, else `update.mode`. With `ask`, ask before merging.
@@ -72,7 +94,7 @@ git -C <target> rev-parse HEAD
 Merge Graft into the clone without committing.
 
 ```bash
-git -C <target> merge --no-ff --no-commit upstream/main
+git -C <target> merge --no-ff --no-commit upstream/<version>
 ```
 
 When the registry is `MODS.md`, mirror upstream's `site/`.
@@ -81,10 +103,10 @@ When the registry is `MODS.md`, mirror upstream's `site/`.
 git -C <target> rm -rfq --ignore-unmatch -- site
 ```
 
-Only when `git -C <target> cat-file -e upstream/main:site` succeeds, restore it from upstream.
+Only when `git -C <target> cat-file -e upstream/<version>:site` succeeds, restore it from upstream.
 
 ```bash
-git -C <target> restore --source=upstream/main --staged --worktree -- site
+git -C <target> restore --source=upstream/<version> --staged --worktree -- site
 ```
 
 In an interstock, `site/` merges under the mod rule below like any other file. Merge, never rebase.
@@ -94,7 +116,7 @@ For the rest of the update, follow `<target>/AGENTS.md` (paths relative to the c
 For each conflicted file, list the mods that changed it.
 
 ```bash
-git -C <target> log --no-merges --format=%s upstream/main..HEAD -- <file>
+git -C <target> log --no-merges --format=%s upstream/<version>..HEAD -- <file>
 ```
 
 This prints their Change names, and the registry gives their intent. Resolve the file so upstream's change lands and each mod's intent still holds. Ask when both cannot hold, when no mod explains the clone's side, or when upstream now does what a mod did (offer to drop the mod and its row). `auto` never skips these questions. Record the conflicted files and each decision the user makes.
@@ -117,10 +139,10 @@ This is safe because Sync required a clean tree. (`merge --abort` can refuse onc
 Check that the merge kept every settings catalog key upstream did not remove.
 
 ```bash
-node ${CLAUDE_SKILL_DIR}/../catalog-diff.ts survival <target> <pre-merge OID>
+node ${CLAUDE_SKILL_DIR}/../catalog-diff.ts survival <target> <pre-merge OID> upstream/<version>
 ```
 
-It prints a JSON array with each lost key, the pre-merge `file` holding the catalog, and the key's `row` there. Skip a key whose row the user chose to drop in a Merge decision or an approved Review fix. Restore every other key's row in `<target>/skills/settings-catalog.md`, in that table's columns, asking first when no mod explains the key. When the script fails, show its error and ask whether to go on without the check or stop.
+It prints a JSON array with each lost key, the pre-merge `file` holding the catalog, and the key's `row` there. Skip a key whose row the user chose to drop in a Merge decision or an approved Review fix. Restore every other key's row in `<target>/skills/settings-catalog.md`, or in `<target>/skills/common.md`'s `## Settings` table when the target has no `settings-catalog.md`, in that table's columns, asking first when no mod explains the key. When the script fails, show its error and ask whether to go on without the check or stop.
 
 ## Interstock compliance
 
@@ -153,7 +175,7 @@ git -C <target> add -A
 Run `graft:reviewer` and `graft:adversarial-reviewer` in parallel, both on `common.reviewerModel`, else Opus. The target is the staged merge against upstream, with `<target>` by absolute path and the conflicted files named. The intent is the registry rows, the Merge decisions, and that upstream's incoming changes land intact. For an interstock, it also includes step 3 of the merged `interstock.md` and the compliance fixes. Unless the target is a publishing interstock (`gh variable get GRAFT_SIMULATOR -R <origin-repo>` prints `publish`), tell the reviewers and the worker that `site/`, `npm run test:site` and type errors confined to `site/` are out of scope.
 
 ```bash
-git -C <target> diff --cached upstream/main
+git -C <target> diff --cached upstream/<version>
 ```
 
 Weigh the findings and send fixes to a `graft:worker`, which leaves them in the uncommitted merge. Ask the user before a fix that changes a mod's behaviour or reverses a Merge decision. Record the findings acted on and their fixes.
@@ -187,8 +209,6 @@ git -C <target> commit --no-edit
 
 Staging everything is safe because Sync required a clean tree.
 
-For a shared stock, run `## Migrate settings` now.
-
 Then follow common-clone.md's `## Publish the change` with the branch `graft/update-<YYYY-MM-DD>` (today's date) and this PR guidance:
 
 - Start the body with this alert, verbatim:
@@ -200,35 +220,146 @@ Then follow common-clone.md's `## Publish the change` with the branch `graft/upd
 
 - Require as listed items the incoming changes, each conflict resolution, each compliance fix, and each review finding acted on with its fix.
 - When the user went on past a `test:site` failure, require a note that `npm run test:site` fails and deploys fail until the scenarios pass.
-- When `## Migrate settings` kept or dropped keys, require each as a listed item.
 - When Review ran, keep the PR skill's Graft line; otherwise the Graft line is `_Graft: validated, not AI-reviewed._`.
 
-For a personal clone, `## Publish the change`'s "push and stop" ends publishing, not the update; run `## Migrate settings` next.
+## Newer version
 
-## Migrate settings
+Run this step after an update, when nothing was new, and when the user declined the merge.
 
-Classify the settings files against the merged migration guide. `<user>` is `--user ~/.my-graft/graft-settings.json` when the target is `~/.my-graft`, else nothing. `<project>` is the cwd's repo top level (`git rev-parse --show-toplevel`), else the cwd.
+When `origin` and `upstream` are the same repo, there is no version to offer: its versions are its own branches. When the arguments name `<wanted>`, give `git -C <target> switch --no-guess <wanted> || git -C <target> switch --track origin/<wanted>`. Go to `## Report`.
 
-```bash
-node ${CLAUDE_SKILL_DIR}/../settings-migrate.ts <target> --project <project> <user>
-```
-
-It prints a JSON array with one entry per file found, and one for the `--user` file even when it is missing. When `<origin-repo>` is `pleb/graft`, whether Graft was up to date or merged, end this step here and give the result in Report. Otherwise:
-
-- A `newer` file: say the clone is behind it, and leave it. A `malformed` or `unreadable` file: give its error, and leave it.
-- Each `added values` row and each `removed` row with outcome `no-change`: tell the user once per key, with the row's `note`. An `unknown` row: say it was skipped.
-- Each key with a `removed` row of outcome `change` in any file: when the user dropped the key's row in a Merge decision or an approved Review fix, add the key to `--drop`. Otherwise ask once for the key whether to keep it as a custom mod, giving the row's `note` and naming every such file and each value in its `differs` with where it is set (an entry with `isUnset` as unset, with its old default).
-- A key from the previous bullet whose catalog row, at the last commit whose catalog has it, has a Shown when: settle the other keys first. Ask about it only when the condition's key is in the target's catalog (kept or restored) and, using the settled values, the condition holds in a layer (the defaults or a scope) where this key's changed value is in effect, set there or inherited; otherwise add it to `--drop`.
-- Each yes: record `git -C <target> rev-parse HEAD`, then Read `${CLAUDE_SKILL_DIR}/../modify/SKILL.md` and follow it, restoring the setting as it was at the last commit whose catalog has the row (the catalog row, its `docs/settings.md` section, and every consumer of the key in skills, agents, hooks and `features/` code), and check that the kept value behaves as before. A stop in modify ends modify, not the update. For an interstock, follow only modify's `## Read the registry`, `## Settle`, `## Implement`, `## Record` and `## Validate` on local `main`, then commit with the Change as the subject.
-- Each no, and each re-add that stops or fails: add the key to `--drop`, after a failed re-add first running `git -C <target> reset --hard <recorded OID>` and `git -C <target> clean -fd`.
-
-Write the migration with the same `<project>` and `<user>`, and one `--drop` per key added to it.
+Go on only when `HEAD` holds all of `upstream/<version>`, or `upstream` has no `main` and `<version>` is `main`. Otherwise, go to `## Report`, and say that a new version is offered once this update is in or, for a shared stock, once its PR is merged and `/graft:update` runs again.
 
 ```bash
-node ${CLAUDE_SKILL_DIR}/../settings-migrate.ts <target> --project <project> <user> --write --drop <key>
+git -C <target> merge-base --is-ancestor refs/remotes/upstream/<version> HEAD
 ```
 
-Say that each key in a file's `ignoredDrops` was kept because the target's catalog has it. Commit each written file inside `<target>` that git does not ignore, a created `--user` file included, on `main`, with the subject `Migrate settings to version <N>`. A personal clone pushes it (`git -C <target> push origin main`); an interstock's goes into the update PR. Never commit a file in another repo.
+When `<wanted>` is `<version>`, go to `## Report`. When `<version>` or `<wanted>` is `next`, follow `## Switch version` if the arguments name `<wanted>`, then go to `## Report`.
+
+List the versions that can be offered, lowest first. `<number>` is `<version>`'s number, or 0 for `main`.
+
+```bash
+git -C <target> for-each-ref --format='%(refname:lstrip=3)' 'refs/remotes/upstream/v[1-9]*' | grep -E '^v[1-9][0-9]*$' | sort -k 1.2n | while read -r branch; do
+  if [ "${branch#v}" -gt <number> ] && [ "$(git -C <target> show "refs/remotes/upstream/${branch}:agent-upgrade.md" 2>/dev/null | head -n 1)" = "# Upgrade to $branch" ]; then printf '%s\n' "$branch"; fi
+done
+```
+
+The first is `<newer>`, even when `<wanted>` is a later one. With none, go to `## Report`. When `<wanted>` isn't listed, don't offer an upgrade: say that `upstream` doesn't offer it or, for a number below `<version>`'s, that the clone is past it, and go to `## Report`.
+
+Read the upgrade.
+
+```bash
+git -C <target> show refs/remotes/upstream/<newer>:agent-upgrade.md
+```
+
+Show the user its `## What changes` in full, then ask **Upgrade to <newer>** or **Stay on <version>**, in `auto` too. To stay changes nothing. To upgrade, follow the rest of that file from its `## Before you start`, then report what its `## Report` lists as well. When `<wanted>` is a later version, tell the user to run `/reload-plugins`, then `/graft:update <wanted>` again.
+
+## Finish a stopped upgrade
+
+Sync read `<from>` and `<to>` from `graft.pending`. Fetch `upstream` as `## Check upstream` does, run `git -C <target> fetch --prune origin`, and tell the user what was left unfinished. When `upstream` no longer has `<to>` or, for an upgrade, the first line of its `agent-upgrade.md` isn't `# Upgrade to <to>`, say so, ask whether to clear `graft.pending`, and stop.
+
+**`upgrade`.** Follow `refs/remotes/upstream/<to>:agent-upgrade.md` from its `## Before you start`, then go to `## Report`.
+
+**`switch`.** Look at the clone.
+
+```bash
+git -C <target> branch --show-current
+git -C <target> status --short --untracked-files=all
+git -C <target> rev-parse --verify --quiet MERGE_HEAD
+```
+
+With changed files on a branch other than `<to>`, stop and ask the user to commit or stash them. With changed files or a merge in progress on `<to>`, list every changed file and ask:
+
+- **Continue**, offered when the last command prints a commit: resolve and commit that merge. When it is the tip of `refs/heads/<from>`, it is the first merge in `### Make the switch`; otherwise it is the one in `## Merge`, and goes through to `## Commit and push`'s commit.
+- **Discard these files**: clear them as `## Merge` says.
+- **Leave them**: stop, changing nothing.
+
+Then follow `### Make the switch` with `<from>` as `<version>` and `<to>` as `<wanted>`, and go to `## Report`.
+
+**`waiting`.** When the clone isn't on `<to>`, clear `graft.pending`. Otherwise, try what is left: for an upgrade, `### Make <to> the default` in `refs/remotes/upstream/<to>:agent-upgrade.md`; for a switch to `next` or from it, the end of `### Make the switch`. When it still can't be done, ask **Remind me next time** or **Drop it**, which clears `graft.pending`.
+
+```bash
+git -C <target> config --local --unset graft.pending
+```
+
+## Switch version
+
+This moves the clone from `<version>` to `<wanted>`, where one of them is `next`. When `refs/remotes/upstream/<wanted>` doesn't exist, say so and stop. From `main`, stop and tell the user to upgrade to a numbered version first.
+
+From `next`, check that `<wanted>` holds the work on `next` that the clone has.
+
+```bash
+git -C <target> merge-base HEAD refs/remotes/upstream/next
+git -C <target> merge-base --is-ancestor <merge base> refs/remotes/upstream/<wanted>
+```
+
+When the second command exits 1, stop. Say that `<wanted>` is older than the clone, and give `git -C <target> switch <branch>` for the version branch it was on before `next`, when `git -C <target> branch --list <branch>` still prints it, with `gh repo edit <origin-repo> --default-branch <branch>` for a personal clone. The newest of these lines that names a version has it.
+
+```bash
+git -C <target> log --walk-reflogs --format=%gs --grep-reflog='checkout: moving from .* to next$' HEAD
+```
+
+Show what comes in.
+
+```bash
+git -C <target> fetch --prune origin
+git -C <target> log --oneline HEAD..refs/remotes/upstream/<wanted>
+git -C <target> diff --stat HEAD...refs/remotes/upstream/<wanted>
+```
+
+Say that this makes `<wanted>` the default branch of a personal clone's repo and, for `next`, that it can break at any time. Ask **Switch to <wanted>** or **Stay on <version>**, in `auto` too. For a shared stock whose `origin` doesn't have `<wanted>`, the question also says that `<wanted>` is pushed there without a PR, where colleagues can get it straight away.
+
+### Make the switch
+
+For a shared stock, first follow common-clone.md's `## Personal clone` and the merge commit check in `## Check upstream`, if this run hasn't.
+
+When the clone has `<wanted>`, list the commits only it has. Leave out `refs/remotes/origin/<wanted>` when `origin` doesn't have it.
+
+```bash
+git -C <target> log --oneline refs/heads/<wanted> --not refs/remotes/origin/<wanted> refs/heads/<version> refs/remotes/upstream/<wanted>
+```
+
+When it prints any, show them and ask whether to publish them with the switch. On a resumed switch, say that a merge there may be the switch's own. On a no, a first run stops, changing nothing. A resumed switch goes back to `<version>`, clears `graft.pending`, then stops.
+
+```bash
+git -C <target> switch --no-guess <version>
+git -C <target> config --local --unset graft.pending
+```
+
+Mark the switch as unfinished.
+
+```bash
+git -C <target> config --local graft.pending "switch <version> <wanted>"
+```
+
+When neither the clone nor `origin` has `<wanted>`, create it from the clone's branch.
+
+```bash
+git -C <target> switch --no-track -c <wanted> refs/heads/<version>
+```
+
+When either has it, switch to it, and pull it as Sync does when `origin` has it. Then merge the clone's branch into it. Resolve conflicts as `## Merge` says, with `<wanted>..<version>` as the range that lists the mods, and commit unless the merge says `Already up to date`.
+
+```bash
+git -C <target> switch --no-guess <wanted> || git -C <target> switch --track origin/<wanted>
+git -C <target> merge --no-ff --no-commit refs/heads/<version>
+git -C <target> commit --no-edit
+```
+
+From here, `<version>` is the branch switched to. Go through `## Merge` to `## Commit and push`, skipping to the push when the merge is `Already up to date`. For an interstock, that skip still runs `## Interstock compliance`, and commits what it changed with `git -C <target> commit -am "Follow <version>"`. For a shared stock whose `origin` doesn't have the branch, push it with `git -C <target> push --set-upstream origin refs/heads/<version>` in place of a PR. When the user stops, list every changed file and ask before clearing them as `## Merge` says, then switch back to the branch the clone was on and clear `graft.pending`. When they keep the files, leave both as they are.
+
+For a personal clone, make it the default branch.
+
+```bash
+gh repo edit <origin-repo> --default-branch <version>
+```
+
+Then clear `graft.pending` with the first command. When the default branch can't be changed now, say so and run the second, with the version the clone came from as `<from>`: the next `/graft:update` tries it again.
+
+```bash
+git -C <target> config --local --unset graft.pending
+git -C <target> config --local graft.pending "waiting <from> <version>"
+```
 
 ## Report
 
@@ -239,5 +370,5 @@ Say that each key in a file's `ignoredDrops` was kept because the target's catal
 - Review findings acted on, with their fixes.
 - For a shared stock, the PR URL and that it needs merging with a merge commit, not squash or rebase. When no PR was raised, the branch, with the PR guidance above (the Graft line chosen and the items filled in) as the arguments to pass to `/graft:pr`.
 - When `## Personal clone` set the gh default, say so.
-- Settings items: each file's settings version before and after, each notice, each key kept as a mod, each dropped key with how its behaviour changes, and each written file outside `<target>`, uncommitted, for the user to commit. For `pleb/graft`, what migrating would do.
-- When the target is `~/.my-graft`, ask the user to run `/reload-plugins`.
+- The version the clone is on, when it changed, or the version offered and declined.
+- When the target is `~/.my-graft` and Sync, the update, an upgrade or a switch changed it, ask the user to run `/reload-plugins`.
