@@ -118,7 +118,7 @@ Each milestone names the files and the change, and splits its verification into 
 
 Record every answer from a round, and every answer to a question a review raised, in `## Decisions` as one line, `- <question>: <answer> (you)`, with a short reason after the answer when it is not obvious, and remove the answered open question. Record the path the clarify step settles, not the clarify answer itself. `## Approach` does not restate a decision's rationale.
 
-When an agent can run a check that has an external effect, say so in the check, naming the target and the action. Before Finish, ask whether to allow one attempt, whatever `plan.clearQuestions` is, unless the arguments already say. Record the answer as `- External check, <action> on <target>: <one attempt | not allowed> (you)`.
+When an agent can run a check that has an external effect, say so in the check, naming the target and the action. Before Finish, ask whether to allow one attempt, whatever `plan.clearQuestions` is, unless the arguments already say. Record the answer as `- External check, <action> on <target>: <one attempt | not allowed>, <date and time> (you)`. Never edit that line, except to withdraw it; permission for another attempt is a new line.
 
 Spend words on decisions, risks and contracts. Give routine changes a line.
 

@@ -108,7 +108,7 @@ git -C ~/.my-graft ls-tree --name-only HEAD INTERSTOCK-MODS.md
 git -C ~/.my-graft show HEAD:INTERSTOCK-MODS.md
 ```
 
-The candidates are the `upstream` of a clone that stays, the team and the source, in that order. `<branch>` is the branch that clone is on, or the default branch of the repo you will clone. When it is `next` or matches `v[1-9][0-9]*`, check that each candidate has it: this prints nothing when one doesn't.
+The candidates are the `upstream` of a clone that stays, the team and the source, in that order. `<branch>` is the branch the clone will be on: `<version>` when step 4 clones the source, the repo's default branch when it clones `<repo>`, or the branch a clone that stays has checked out. When it is `next` or matches `v[1-9][0-9]*`, check that each candidate has it: this prints nothing when one doesn't.
 
 ```bash
 git -c credential.helper= -c credential.helper='!gh auth git-credential' ls-remote https://github.com/<candidate>.git refs/heads/<branch>

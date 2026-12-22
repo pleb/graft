@@ -14,7 +14,7 @@ Read `${CLAUDE_SKILL_DIR}/../common.md` and follow its sections `## Ask the user
 
 ## Start
 
-The arguments may also guide the PR, such as `raise a ready pr that resolves #42`, or say not to raise one. That request, including any issue it names, is for `## Raise a PR`, not the work. Permission for a check with an external effect is for `## Agent checks`.
+The arguments may also guide the PR, such as `raise a ready pr that resolves #42`, or say not to raise one. That request, including any issue it names, is for `## Raise a PR`, not the work. Permission for a check with an external effect is for `## Agent checks`; when the arguments give one, note when this run started with `date '+%Y-%m-%d %H:%M'`.
 
 Find the root with `git rev-parse --show-toplevel`, then get settings. When it exits non-zero, follow common.md's `## Workspace`. In workspace mode, Read `${CLAUDE_SKILL_DIR}/../orchestrate/workspace.md` and follow it, and get settings for each repo too (`node ${CLAUDE_SKILL_DIR}/../settings.ts <repo>`): `common.reviewerModel` and `pr.state` come from the repo, the rest from the root.
 
@@ -112,10 +112,10 @@ A risky change is one that changes a contract, a schema, stored data, security, 
 
 Run this step when `## Execute` sorted any check as agent-runnable, or a check with an external effect was left to it; a PR milestone's run once `## Raise a PR` has raised the PR.
 
-- Send one `graft:worker` with every isolated agent-runnable check and its milestone. Its brief: run each check on the branch as committed and report pass or fail with what it observed; report any check it cannot run as person-only; stop every process it starts; leave the tree as it found it; never commit.
+- Send one `graft:worker` with every isolated agent-runnable check and its milestone, leaving out those that need the result of a check with an external effect. Its brief: run each check on the branch as committed and report pass or fail with what it observed; report any check it cannot run as person-only; stop every process it starts; leave the tree as it found it; never commit.
 - Send each failing check, with what the worker observed, to a fix worker, and commit the fix. Run a pass over the fixes as `### Each pass` describes, from the commit before the first fix to HEAD, with the failing checks as its intent. That pass's fixes get no further pass. Then run `## Final checks` and every agent check again.
-- Once the isolated checks have settled, take each check with an external effect an agent can run through common.md's `## Checks with external effects`. Then run any isolated check that needs its result. A failed attempt goes to a fix worker as above.
-- Give each check up to three fix attempts. When it still fails, ask the user: **Go on** with it failing, or **Stop** (to Report).
+- Once the isolated checks have settled, take each check with an external effect an agent can run through common.md's `## Checks with external effects`. Then run the isolated checks that need its result or, when it is deferred, defer them for the same reason. A failed attempt goes to a fix worker as above.
+- Give each check up to three fix attempts. When it still fails, ask the user: **Go on** with it failing, or **Stop** (to Report). A no to another attempt at a check with an external effect is **Go on**.
 - A check the worker reports as person-only goes to Report as deferred.
 - Run this step again before pushing or going on after any later fix commit, such as a fix pushed to the PR's branch.
 - Once the PR is raised, push this step's fix commits to the PR's branch. When the checks still failing then differ from those the PR body flags, edit the body to flag exactly those: read it with `gh pr view <url> --json body`, and set it with `gh pr edit <url> --body-file <file>`, `<file>` being a new file outside the repo holding the whole body.
@@ -167,7 +167,7 @@ Follow `orchestrate.finishedPlan`:
 - Review findings acted on, and those dismissed with the reason.
 - Each milestone's person-only Manual checks, as deferred, including each check the agent-checks worker reported as person-only.
 - Each agent-run check, with its result and the commit it ran on.
-- Each check with an external effect that was deferred, with the reason; each attempt, with its outcome; and each result a later fix may have made stale.
+- Each check with an external effect that was deferred, with the reason; each that is unresolved; each attempt, with its outcome; and each result a later fix may have made stale.
 - Items the cleanup agents flagged for a decision.
 - Existing branch description lines this run kept but did not decide.
 - Each screenshot attached, with its PR and final path, each image dropped, and the commit the before shots show, per repo.

@@ -17,7 +17,7 @@ You run execute, making the calls the user would usually make. Read `${CLAUDE_SK
 - Answer yourself every other question plan, execute, orchestrate, pr, common.md or common-screenshots.md say to ask, with the option you would recommend, except these fixed answers:
   - Common.md's legacy plans question: **Leave them**.
   - Common-screenshots.md's linked-worktree question: **Capture here anyway**.
-  - Permission for a check with an external effect, from plan or before another attempt: do not grant it. Defer the check.
+  - Permission for a check with an external effect, from plan or before another attempt: do not grant it.
   - A plan name that already exists for a new topic: pick a new name. Never revise the existing plan.
   - Common.md's `## Find the work` rule 5: the word is the work.
   - A draft plan given as the work with no revision named: answer its open questions and finalise.

@@ -313,13 +313,18 @@ Say that this makes `<wanted>` the default branch of a personal clone's repo and
 
 For a shared stock, first follow common-clone.md's `## Personal clone` and the merge commit check in `## Check upstream`, if this run hasn't.
 
-When the clone has `<wanted>`, list the commits only it has. Leave out `refs/remotes/origin/<wanted>` when `origin` doesn't have it. On a resumed switch, add `--no-merges`, because the switch may have made the merges.
+When the clone has `<wanted>`, list the commits only it has. Leave out `refs/remotes/origin/<wanted>` when `origin` doesn't have it.
 
 ```bash
 git -C <target> log --oneline refs/heads/<wanted> --not refs/remotes/origin/<wanted> refs/heads/<version> refs/remotes/upstream/<wanted>
 ```
 
-When it prints any, show them and ask whether to publish them with the switch. On a no, stop as the end of this section says.
+When it prints any, show them and ask whether to publish them with the switch. On a resumed switch, say that a merge there may be the switch's own. On a no, a first run stops, changing nothing. A resumed switch goes back to `<version>`, clears `graft.pending`, then stops.
+
+```bash
+git -C <target> switch --no-guess <version>
+git -C <target> config --local --unset graft.pending
+```
 
 Mark the switch as unfinished.
 

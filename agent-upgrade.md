@@ -108,7 +108,7 @@ Take the first that applies. With none, go to `## Upgrade`.
 git -C <target> show refs/remotes/origin/v1:agent-upgrade.md | head -n 1
 ```
 
-When that isn't `# Upgrade to v1`, the branch isn't Graft's: stop, and ask the user to rename it on `origin`. Otherwise, follow `### Switch to v1`, then `### Newer commits on main`. For a personal clone, follow `## Settings` when `graft.pending` read `upgrade main v1` at the start, then push. Then follow `### Make v1 the default` and go to `## Report`.
+When that isn't `# Upgrade to v1`, the branch isn't Graft's: stop, and ask the user to rename it on `origin`. Otherwise, follow `### Switch to v1`, then `### Newer commits on main`. For a personal clone, follow `## Settings`, then push. Then follow `### Make v1 the default` and go to `## Report`.
 
 ```bash
 git -C <target> push origin refs/heads/v1
@@ -166,14 +166,14 @@ git -C <target> rev-parse HEAD
 git -C <target> merge --no-ff --no-commit refs/heads/main
 ```
 
-When it says `Already up to date`, skip to the PR. Otherwise, go through `### Resolve` to `### Commit`, with these differences:
+Unless it says `Already up to date`, go through `### Resolve` to `### Commit`, with these differences:
 
 - List `main`'s mods with `git -C <target> log --no-merges --format=%s <before>..refs/heads/main -- <file>`.
 - In `graft-settings.json`, keep the settings from both sides.
 - Check for lost settings with `refs/heads/main` as `<before>`.
 - The review's target is `git -C <target> diff --cached <before>`.
 
-Then, unless `<base>` is `<work>` and its `## Settings` is still to come, follow `## Settings` for the removed settings the merge put in `graft-settings.json` only, and commit the answers as `Settle settings from main`.
+Then, merged now or before, follow `## Settings`, unless `<base>` is `<work>`, whose `## Settings` comes later.
 
 On a PR branch, then follow `### Raise a PR` into `<base>`, and stop.
 
@@ -309,11 +309,13 @@ git -C <target> config --local --unset graft.pending
 
 ## Settings
 
-Skip this section when this lists `Settle the settings v1 removed`, unless `### Newer commits on main` sent you here.
+Find the last commit that settled these settings.
 
 ```bash
-git -C <target> log --format=%s HEAD --not refs/heads/main refs/remotes/upstream/v1
+git -C <target> log -1 --format=%H --grep='^Settle the settings v1 removed$' HEAD --not refs/heads/main refs/remotes/upstream/v1
 ```
+
+With none, every setting below is unanswered. Otherwise, only a value `<target>/graft-settings.json` has now is, and only when `git -C <target> show <settled>:graft-settings.json` doesn't have the same value in the same place; no such file there means it has none. Ask only about unanswered settings, and skip this section when there are none to ask about.
 
 Find the values in `<target>/graft-settings.json`. `pr.mode` is written `{ "pr": { "mode": "<value>" } }`, at the top level or under a path key that limits it to a repo or folder. A setting with no top-level value has its default.
 
