@@ -155,7 +155,7 @@ When they are, everything is committed and you want the PR, run this from the br
 
 It pushes the branch and opens a PR, or updates the one that's open. It worked when Graft gives you the PR's address.
 
-With no GitHub remote, `/graft:pr` can't help, and your commits are only on your machine unless you pushed them. If the repo lives on another host, open the request there. If it has no remote and belongs on GitHub, add that GitHub repo as `origin`, then run `/graft:pr`.
+With no GitHub remote, `/graft:pr` can't help, and your commits are only on your machine unless you pushed them. If the repo lives on another host, open the request there. If it has no remote and belongs on GitHub, add that GitHub repo as `origin`. If the repo is new and empty, push your default branch first, so it becomes the default on GitHub and the PR has a base. Then run `/graft:pr` from the branch with your changes.
 
 When you work across repos, check each repo the report names. For a roadmap, the Progress table in `roadmap.md` has a PR column for each child.
 
@@ -193,18 +193,18 @@ If Claude Code still has the conversation, reopen it with `/resume` and ask Clau
 
 Otherwise, stay on the run's branch and deal with the uncommitted files first. Commit the ones you want to keep, and ask Claude about any you don't recognise. Then:
 
-- **For a plan,** Graft doesn't record which milestones are finished. Tell it what is done and revise the plan to cover the rest:
+- **For a plan,** Graft doesn't record which milestones are finished. Tell it what is done and revise the plan to cover the rest, along with the Manual checks (a plan's hands-on checks) of the finished milestones:
 
   ```text
-  /graft:plan dark-mode the first two milestones are already committed, so plan only what is left
+  /graft:plan dark-mode the first two milestones are already committed, so plan only what is left, and keep their Manual checks as checks still to run
   ```
 
-  When the plan looks right, run `/clear`, then `/graft:orchestrate dark-mode`.
+  When the plan looks right, run `/clear`, then `/graft:orchestrate dark-mode`. That run reviews only the commits it adds, even though its pull request says the changes were reviewed. Before you merge, run [`/graft:review`](./commands.md#graftreview) on the branch to cover the earlier ones.
 
 - **For a roadmap,** run `/graft:orchestrate` with its name. Graft works out each child's state from the repos. For a child that was started, it asks which milestones the branch already holds.
 
 - **For `/graft:update`,** run it again, and don't clean up `~/.my-graft` yourself. If you were upgrading, see [An upgrade stopped part-way](#an-upgrade-stopped-part-way).
 
-You're back on track when each milestone in the plan matches a commit or is still to be built, and `git status` doesn't list files you can't explain.
+You're back on track when each milestone matches a commit or is still to be built, the plan still lists the Manual checks that haven't run, and `git status` doesn't list files you can't explain. For a plan you revised this way, review the whole branch before you merge.
 
 Back to the [README](../README.md).

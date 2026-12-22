@@ -44,7 +44,7 @@ Once you've approved the change and reloaded, try it. On your next run, check th
 /graft:execute add a dark mode toggle to the settings page, and raise a PR
 ```
 
-This change is only about opening PRs. Other actions outside your repo keep their own rules. For example, Graft still pushes new commits to a PR that's already open, and a check that sends a message still needs your permission.
+This change is only about opening PRs. Other actions outside your repo keep their own rules. For example, Graft still pushes new commits to a PR that's already open unless you say `no PR`, and a check that sends a message still needs your permission.
 
 It covers yolo and roadmaps too. To keep automatic PRs for those, use [the narrower version](#raise-prs-automatically-only-in-yolo-and-roadmaps) instead.
 

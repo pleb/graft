@@ -58,7 +58,7 @@ A roadmap child's branch follows `### Branch` in `${CLAUDE_SKILL_DIR}/../orchest
 
 Otherwise, on the default branch or the base, create a feature branch with `git switch -c <branch> --no-track <base ref>`; never commit on the base. On any other branch, stay on it, except that with a recorded base, when `git merge-base --is-ancestor <base ref> HEAD` fails, ask whether to **Stay and save the base** (Recommended), **Create a feature branch from the base ref**, or **Stay without saving the base**.
 
-For a branch other than a roadmap child's, with a recorded base, the saved base conflicts when `git config branch.<branch>.gh-merge-base` or the base of the branch's open PR (looked up as pr's `## Preconditions` does) names another branch. Ask, naming the PR and the change: **Save the recorded base** (Recommended), **Keep the saved base**, or **Stop**. When the question above also applies, ask it alone, naming the conflict; its **Stay and save the base** saves the recorded base. Saving the recorded base also runs `gh pr edit <url> --base <base>` for an open PR. **Keep the saved base** and **Stay without saving the base** leave the saved base and the PR's base as they are. **Stop** ends the run before any work.
+For a branch other than a roadmap child's, with a recorded base, the saved base conflicts when `git config branch.<branch>.gh-merge-base` or the base of the branch's open PR (looked up as pr's `## Preconditions` does) names another branch. Ask, naming the PR and the change: **Save the recorded base** (Recommended), **Keep the saved base**, or **Stop**. When the question above also applies, ask it alone, naming the conflict; its **Stay and save the base** saves the recorded base. Saving the recorded base also runs `gh pr edit <url> --base <base>` for an open PR, unless `## Raise a PR`'s first rule gives the repo no PR. **Keep the saved base** and **Stay without saving the base** leave the saved base and the PR's base as they are. **Stop** ends the run before any work.
 
 For a branch other than a roadmap child's, with a recorded base, unless the user chose to keep the saved base or stay without saving it, when the branch created, switched to or kept has no saved base (`git config branch.<branch>.gh-merge-base` exits 1 with no output) or the user chose to save the recorded base, save it with `git config branch.<branch>.gh-merge-base <base>`.
 
@@ -72,7 +72,7 @@ Once `## Branch` has run and before the first worker starts, read `${CLAUDE_SKIL
 
 ## Execute
 
-- Sort each milestone's Manual checks before the first worker starts, by common.md's `## Manual check sorting`: agent-runnable checks run in `## Agent checks`, and person-only checks go to Report as deferred. Leave every check with an external effect, Automated and unsplit ones included, to `## Agent checks`.
+- Sort each milestone's Manual checks before the first worker starts, by common.md's `## Manual check sorting`: agent-runnable checks run in `## Agent checks`, and person-only checks go to Report as deferred. Leave every check with an external effect and its dependants, Automated and unsplit ones included, to `## Agent checks`.
 - Use `graft:worker` agents on Opus for all implementation. Each brief is self-contained: the goal, the files, the decisions already made, and how to verify.
 - When a milestone's verification is split into **Automated** and **Manual**, its brief and its commit use only the Automated checks. Verification without the split is used as written.
 - Run workers in parallel only when their work is independent and touches different files. Each parallel brief limits its checks to the worker's own files (narrow tests, lint on those files) and leaves whole-project checks (typecheck, build) to Final checks.
@@ -99,7 +99,7 @@ A risky change is one that changes a contract, a schema, stored data, security, 
 
 ## Final checks
 
-- Run the repo's checks (tests, typecheck, lint, build, whichever exist) on the whole branch, leaving each with an external effect to `## Agent checks`. When the repo has none, note it in Report.
+- Run the repo's checks (tests, typecheck, lint, build, whichever exist) on the whole branch, leaving each with an external effect and its dependants to `## Agent checks`. When the repo has none, note it in Report.
 - Report or ask (routine) about a check the environment cannot run (no database, credentials or network), recommending report. Never send it to a worker to fix.
 - For every other failure, rerun the failing check at the commit Execute started from, in a temporary `git worktree` set up like the main tree (dependencies installed, same setup), then remove the worktree. The cause predates this run only when that rerun fails the same way (same test, same error). Otherwise, including when the worktree cannot run the check, the cause is the branch's.
 - When the cause predates this run, look for an open PR or a newer commit on the base ref that fixes it. When there is one, ask the user whether to fix it here or rely on it. To rely on it, record the failure and the PR or commit in Report and go on.
@@ -112,9 +112,9 @@ A risky change is one that changes a contract, a schema, stored data, security, 
 
 Run this step when `## Execute` sorted any check as agent-runnable, or a check with an external effect was left to it; a PR milestone's run once `## Raise a PR` has raised the PR.
 
-- Send one `graft:worker` with every isolated agent-runnable check and its milestone, leaving out those that need the result of a check with an external effect. Its brief: run each check on the branch as committed and report pass or fail with what it observed; report any check it cannot run as person-only; stop every process it starts; leave the tree as it found it; never commit.
+- Send one `graft:worker` with every isolated agent-runnable check and its milestone, leaving out dependants. Its brief: run each check on the branch as committed and report pass or fail with what it observed; report any check it cannot run as person-only; stop every process it starts; leave the tree as it found it; never commit.
 - Send each failing check, with what the worker observed, to a fix worker, and commit the fix. Run a pass over the fixes as `### Each pass` describes, from the commit before the first fix to HEAD, with the failing checks as its intent. That pass's fixes get no further pass. Then run `## Final checks` and every agent check again.
-- Once the isolated checks have settled, take each check with an external effect an agent can run through common.md's `## Checks with external effects`. Then run the isolated checks that need its result or, when it is deferred, defer them for the same reason. A failed attempt goes to a fix worker as above.
+- Once the isolated checks have settled, take each check with an external effect an agent can run through common.md's `## Checks with external effects`. A failed attempt goes to a fix worker as above. Once the check passes, run its dependants as the isolated checks run. When it is deferred, defer them for the same reason. When it ends unresolved, do not run them or send them to a fix worker: Report lists them as blocked by it.
 - Give each check up to three fix attempts. When it still fails, ask the user: **Go on** with it failing, or **Stop** (to Report). A no to another attempt at a check with an external effect is **Go on**.
 - A check the worker reports as person-only goes to Report as deferred.
 - Run this step again before pushing or going on after any later fix commit, such as a fix pushed to the PR's branch.
@@ -129,9 +129,9 @@ Settle which repos `## Raise a PR` sends a pr worker for, then run common-screen
 
 Raise one PR per changed repo after Screenshots, not during Execute.
 
-- Raise none for a repo when the user says not to raise one for it, or when the plan's `## Decisions` says not to and the user does not ask for one for it. A request or decision that names no repo covers every repo.
+- A repo gets no PR when the user says so, or when the plan's `## Decisions` says so and the user does not ask for one for it: do not open, push to or edit any PR for it, one already open included, unless the user says to push. A request or decision that names no repo covers every repo.
 - A repo with no GitHub remote (`gh repo view --json url` reports none of its remotes point to a GitHub host) gets no PR and a Report line, not a question; any other failure of it goes to common.md's `## Command failures`.
-- When no PR was asked for and the branch has an open PR (looked up as pr's `## Preconditions` does), decide whether to send the pr worker as below or only push the new commits with `git push origin <branch>`, leaving the PR's title, body and images as they are. Push only when no agent check is still failing and the body names each issue from this run, asking the user when unclear. After a push, set any state the **Arguments** below name with `gh pr ready <url>` or `gh pr ready <url> --undo`.
+- When neither the user nor the plan says whether to raise a PR and the branch has an open one (looked up as pr's `## Preconditions` does), decide whether to send the pr worker as below or only push the new commits with `git push origin <branch>`, leaving the PR's title, body and images as they are. Push only when no agent check is still failing and the body names each issue from this run, asking the user when unclear. After a push, set any state the **Arguments** below name with `gh pr ready <url>` or `gh pr ready <url> --undo`.
 
 Send a `graft:worker` to read `${CLAUDE_SKILL_DIR}/../pr/SKILL.md` and follow it, reading `CLAUDE_SKILL_DIR` in that file as `${CLAUDE_SKILL_DIR}/../pr`. Read `${CLAUDE_SKILL_DIR}/../common-screenshots.md` before following its rules below, if this run has not.
 
@@ -167,7 +167,7 @@ Follow `orchestrate.finishedPlan`:
 - Review findings acted on, and those dismissed with the reason.
 - Each milestone's person-only Manual checks, as deferred, including each check the agent-checks worker reported as person-only.
 - Each agent-run check, with its result and the commit it ran on.
-- Each check with an external effect that was deferred, with the reason; each that is unresolved; each attempt, with its outcome; and each result a later fix may have made stale.
+- Each check with an external effect that was deferred, with the reason; each that is unresolved, with the dependants it blocks; each attempt, with its outcome; and each result a later fix may have made stale.
 - Items the cleanup agents flagged for a decision.
 - Existing branch description lines this run kept but did not decide.
 - Each screenshot attached, with its PR and final path, each image dropped, and the commit the before shots show, per repo.

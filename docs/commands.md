@@ -134,7 +134,7 @@ What Graft pushes depends on the repo and what you ask for:
 
 - **No open PR on the branch.** Graft pushes the branch and opens a PR, as a draft unless you ask for a ready one or change [`pr.state`](./settings.md#prstate).
 - **An open PR on the branch.** Graft pushes the new commits, or pushes them and rewrites the PR's title and body. It asks when it can't tell which. The PR stays draft or ready unless you name a state. When its base differs from the one the plan records, Graft asks before changing it.
-- **You say `no PR`,** or the plan records that you don't want one. Graft doesn't open a PR, and the commits stay on your machine. If the branch already has an open PR, say whether to push the new commits to it.
+- **You say `no PR`,** or the plan records that you don't want one. Graft doesn't open a PR, and the commits stay on your machine. If the branch already has an open PR, Graft leaves it alone unless you say to push. Roadmaps [work differently](#roadmaps).
 - **No GitHub remote.** Graft doesn't push that repo or raise a PR for it, and the report says so.
 - **Several repos.** Each repo gets its own PR, linked to the others. See [Work across repos](./workspaces.md).
 
@@ -154,7 +154,7 @@ Before the build:
 During the build:
 
 - Each child's `<roadmap>/<child>` branch starts from the branch of the previous unmerged child that changes the same repo, so no child waits for a merge.
-- A child runs once the children it needs are built (milestones done, checks passed, PRs raised).
+- A child runs once the children it needs are built (milestones done, checks passed, PRs raised). A check you chose to go on with while it fails doesn't hold it back, and neither does a PR you said not to raise.
 - It raises a PR for every child unless you say not to. It still pushes the branch of a child that gets no PR.
 - A fix to code from a lower child is committed on that child's branch, then merged up the stack. Graft pushes the branches this changes once their checks pass, which adds commits to their open PRs.
 - A Progress table in `roadmap.md`, and in the parent issue when the roadmap is published, shows each child's state.

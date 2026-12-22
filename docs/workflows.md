@@ -97,7 +97,7 @@ Graft works through the planning questions with you, then writes `.claude/graft/
 Graft asks how to move between children: stop after each one, continue automatically or choose where to stop. It builds them as stacked pull requests:
 
 - **Branches.** Each child's branch starts from the branch of the previous unmerged child that changes the same repo, so a child doesn't wait for a merge.
-- **Dependencies.** A child runs once the children it needs are built: their milestones are done, their checks passed and their pull requests raised.
+- **Dependencies.** A child runs once the children it needs are built: their milestones are done, their checks passed and their pull requests raised. A check you chose to go on with while it fails doesn't hold a child back, and neither does a pull request you said not to raise.
 - **Progress.** A table in `roadmap.md` tracks each child's state.
 
 Building a child doesn't merge it. You can review its pull request while Graft builds the next one. If you want changes to a child that hasn't merged, revise the roadmap with `/graft:roadmap themes`, then run orchestrate again.
