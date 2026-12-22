@@ -276,7 +276,7 @@ With changed files on a branch other than `<to>`, stop and ask the user to commi
 
 Then follow `### Make the switch` with `<from>` as `<version>` and `<to>` as `<wanted>`, and go to `## Report`.
 
-**`waiting`.** When the clone is back on `<from>`, clear `graft.pending`. When it is on `<to>`, try what is left: for an upgrade, `### Make <to> the default` in `refs/remotes/upstream/<to>:agent-upgrade.md`; for a switch to `next` or from it, the end of `### Make the switch`. When it still can't be done, ask **Remind me next time** or **Drop it**, which clears `graft.pending`.
+**`waiting`.** When the clone isn't on `<to>`, clear `graft.pending`. Otherwise, try what is left: for an upgrade, `### Make <to> the default` in `refs/remotes/upstream/<to>:agent-upgrade.md`; for a switch to `next` or from it, the end of `### Make the switch`. When it still can't be done, ask **Remind me next time** or **Drop it**, which clears `graft.pending`.
 
 ```bash
 git -C <target> config --local --unset graft.pending
@@ -311,7 +311,17 @@ Say that this makes `<wanted>` the default branch of a personal clone's repo and
 
 ### Make the switch
 
-For a shared stock, first follow common-clone.md's `## Personal clone` and the merge commit check in `## Check upstream`, if this run hasn't. Then mark the switch as unfinished.
+For a shared stock, first follow common-clone.md's `## Personal clone` and the merge commit check in `## Check upstream`, if this run hasn't.
+
+When the clone has `<wanted>`, list the commits only it has. Leave out `refs/remotes/origin/<wanted>` when `origin` doesn't have it. On a resumed switch, add `--no-merges`, because the switch may have made the merges.
+
+```bash
+git -C <target> log --oneline refs/heads/<wanted> --not refs/remotes/origin/<wanted> refs/heads/<version> refs/remotes/upstream/<wanted>
+```
+
+When it prints any, show them and ask whether to publish them with the switch. On a no, stop as the end of this section says.
+
+Mark the switch as unfinished.
 
 ```bash
 git -C <target> config --local graft.pending "switch <version> <wanted>"
@@ -323,12 +333,6 @@ When neither the clone nor `origin` has `<wanted>`, create it from the clone's b
 git -C <target> switch --no-track -c <wanted> refs/heads/<version>
 ```
 
-When both have it, list the commits only the clone's has. When it prints any, show them and ask whether to publish them with the switch; on a no, stop.
-
-```bash
-git -C <target> log --oneline --no-merges refs/heads/<wanted> --not refs/remotes/origin/<wanted> refs/heads/<version> refs/remotes/upstream/<wanted>
-```
-
 When either has it, switch to it, and pull it as Sync does when `origin` has it. Then merge the clone's branch into it. Resolve conflicts as `## Merge` says, with `<wanted>..<version>` as the range that lists the mods, and commit unless the merge says `Already up to date`.
 
 ```bash
@@ -337,7 +341,7 @@ git -C <target> merge --no-ff --no-commit refs/heads/<version>
 git -C <target> commit --no-edit
 ```
 
-From here, `<version>` is the branch switched to. Go through `## Merge` to `## Commit and push`, skipping to the push when the merge is `Already up to date`. For a shared stock whose `origin` doesn't have the branch, push it with `git -C <target> push --set-upstream origin refs/heads/<version>` in place of a PR. When the user stops, list every changed file and ask before clearing them as `## Merge` says, then switch back to the branch the clone was on and clear `graft.pending`. When they keep the files, leave both as they are.
+From here, `<version>` is the branch switched to. Go through `## Merge` to `## Commit and push`, skipping to the push when the merge is `Already up to date`. For an interstock, that skip still runs `## Interstock compliance`, and commits what it changed with `git -C <target> commit -am "Follow <version>"`. For a shared stock whose `origin` doesn't have the branch, push it with `git -C <target> push --set-upstream origin refs/heads/<version>` in place of a PR. When the user stops, list every changed file and ask before clearing them as `## Merge` says, then switch back to the branch the clone was on and clear `graft.pending`. When they keep the files, leave both as they are.
 
 For a personal clone, make it the default branch.
 

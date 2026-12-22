@@ -594,6 +594,12 @@ async function syncClone(
   if (!isClone) {
     return refuse("~/.my-graft is not the Graft clone. Install Graft as its README says.");
   }
+  const pending = await git("config", "--local", "--get", "graft.pending");
+  if (/^(?:upgrade|switch) /.test(pending.stdout)) {
+    return refuse(
+      "~/.my-graft has an unfinished upgrade or version switch. Run `/graft:update` to finish it.",
+    );
+  }
   const branch = await currentBranch($, clone);
   if (branch === undefined || !isVersion(branch)) {
     return refuse(await switchAdvice($, clone, branch));

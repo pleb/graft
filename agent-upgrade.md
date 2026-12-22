@@ -61,7 +61,7 @@ With changed files on a branch other than `<work>` or a `graft/main-into-*` one,
 
 - **Continue**, offered when the last command prints a commit: finish that merge from `### Resolve` to `### Commit`, with `git -C <target> rev-parse HEAD` as `<before>`. When `refs/heads/main` holds the commit it printed, `### Newer commits on main` says what differs. This answers the **Continue** question below too.
 - **Discard these files**: run the first block of `### Stop`.
-- **Leave them**: stop here, changing nothing.
+- **Leave them**: stop here, changing nothing, and say how to carry on, as `### Stop` does.
 
 Then go to `main`.
 
@@ -108,20 +108,7 @@ Take the first that applies. With none, go to `## Upgrade`.
 git -C <target> show refs/remotes/origin/v1:agent-upgrade.md | head -n 1
 ```
 
-When that isn't `# Upgrade to v1`, the branch isn't Graft's: stop, and ask the user to rename it on `origin`. Otherwise, list the commits only this clone's `v1` has.
-
-```bash
-git -C <target> log --oneline --no-merges refs/heads/v1 --not refs/remotes/origin/v1 refs/heads/main refs/remotes/upstream/v1
-```
-
-When it prints any, show them and ask: **Publish them** (personal clone only), or **Keep them apart**, which renames the branch with `git -C <target> branch -m v1 v1-old`, adding `-2`, `-3` and so on while the name is taken. Then switch to `v1` and bring it up to date, merging `origin/v1` when it can't fast-forward.
-
-```bash
-git -C <target> switch --no-guess v1 || git -C <target> switch --track origin/v1
-git -C <target> pull --ff-only origin refs/heads/v1
-```
-
-Follow `### Newer commits on main`. For a personal clone, push. Then follow `### Make v1 the default` and go to `## Report`.
+When that isn't `# Upgrade to v1`, the branch isn't Graft's: stop, and ask the user to rename it on `origin`. Otherwise, follow `### Switch to v1`, then `### Newer commits on main`. For a personal clone, follow `## Settings` when `graft.pending` read `upgrade main v1` at the start, then push. Then follow `### Make v1 the default` and go to `## Report`.
 
 ```bash
 git -C <target> push origin refs/heads/v1
@@ -189,6 +176,32 @@ When it says `Already up to date`, skip to the PR. Otherwise, go through `### Re
 Then, unless `<base>` is `<work>` and its `## Settings` is still to come, follow `## Settings` for the removed settings the merge put in `graft-settings.json` only, and commit the answers as `Settle settings from main`.
 
 On a PR branch, then follow `### Raise a PR` into `<base>`, and stop.
+
+### Switch to v1
+
+When `git -C <target> rev-parse --verify --quiet refs/heads/v1` succeeds, this clone has a `v1` of its own. Check it for commits `origin` lacks.
+
+- Personal clone: when this prints any, show them and ask **Publish them** or **Keep them apart**.
+  ```bash
+  git -C <target> log --oneline refs/heads/v1 --not refs/remotes/origin/v1 refs/heads/main refs/remotes/upstream/v1
+  ```
+- Interstock: when this exits 1, keep them apart, and tell the user.
+  ```bash
+  git -C <target> merge-base --is-ancestor refs/heads/v1 refs/remotes/origin/v1
+  ```
+
+To keep them apart, rename the branch with `git -C <target> branch -m v1 v1-old`, adding `-2`, `-3` and so on while the name is taken. Then switch to `v1` and bring it up to date, merging `origin/v1` when it can't fast-forward.
+
+```bash
+git -C <target> switch --no-guess v1 || git -C <target> switch --track origin/v1
+git -C <target> pull --ff-only origin refs/heads/v1
+```
+
+Go on only when the clone holds what `origin` has. When this fails, stop.
+
+```bash
+git -C <target> merge-base --is-ancestor refs/remotes/origin/v1 HEAD
+```
 
 ## Upgrade
 
@@ -280,7 +293,7 @@ git -C <target> commit --no-edit
 
 ### Stop
 
-With changed files, list every one with `git -C <target> status --short --untracked-files=all` and ask whether to discard them. On a no, leave the clone as it is, and the next `/graft:update` carries on from there.
+With changed files, list every one with `git -C <target> status --short --untracked-files=all` and ask whether to discard them. On a no, leave the clone as it is, and say that `/graft:update` carries on from there or, when their Graft is too old to know how, that they can ask Claude to follow `git -C <target> show upstream/v1:agent-upgrade.md` from `## Before you start`.
 
 ```bash
 git -C <target> reset --hard
@@ -371,15 +384,14 @@ Then go back to `main` and clear the mark as `### Stop` says, even when the PR w
 
 ### Finish an interstock
 
-Follow `### Newer commits on main` with `v1-staging` as `<base>`. Then create `v1` from `v1-staging` and switch to it.
+Follow `### Newer commits on main` with `v1-staging` as `<base>`. Then create `v1` from `v1-staging`.
 
 ```bash
 git -C <target> push origin refs/remotes/origin/v1-staging:refs/heads/v1
 git -C <target> fetch origin
-git -C <target> switch --no-guess v1 || git -C <target> switch --track origin/v1
 ```
 
-Then follow `### Make v1 the default`.
+Then follow `### Switch to v1` and `### Make v1 the default`.
 
 ### Make v1 the default
 

@@ -332,6 +332,7 @@ test("a first save to a missing file creates, adds, commits and pushes it", asyn
   expect(w.runs.filter((argv) => argv[0] === "git").map((argv) => argv[3])).toEqual([
     "config",
     "rev-parse",
+    "config",
     "branch",
     "rev-parse",
     "status",
@@ -406,6 +407,16 @@ test("a save that changes nothing stops after the re-read", async ($, on) => {
   await ui.unmount();
 });
 
+test("a save goes ahead while a last upgrade step waits on someone", async ($, on) => {
+  const w = world(on, "{}");
+  w.git("config --local --get graft.pending", { exitCode: 0, stdout: "waiting main v1\n" });
+  const ui = await mountOn($, "terminal");
+  await ui.select({ key: "orchestrate.deletePlan", value: "never" });
+  expect(gitRuns(w, "push")).toHaveLength(1);
+  expect(w.toasts).toEqual([]);
+  await ui.unmount();
+});
+
 const REFUSALS: [string, string, Answer, RegExp][] = [
   [
     "not the clone",
@@ -430,6 +441,18 @@ const REFUSALS: [string, string, Answer, RegExp][] = [
     "status",
     { exitCode: 0, stdout: "?? notes.md\n" },
     /changed or untracked files/,
+  ],
+  [
+    "an unfinished upgrade",
+    "config --local --get graft.pending",
+    { exitCode: 0, stdout: "upgrade main v1\n" },
+    /unfinished upgrade or version switch\. Run `\/graft:update` to finish it\.$/,
+  ],
+  [
+    "an unfinished switch",
+    "config --local --get graft.pending",
+    { exitCode: 0, stdout: "switch next v1\n" },
+    /unfinished upgrade or version switch/,
   ],
   ["a merge in progress", "rev-parse -q", { exitCode: 0, stdout: "abc\n" }, /merge in progress/],
   ["unpushed commits", "rev-list", { exitCode: 0, stdout: "2\n" }, /not pushed to origin/],

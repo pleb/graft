@@ -25,10 +25,8 @@ The install needs all of these:
 `<version>` is the branch in the link this file was fetched by: what sits between `<owner>/<repo>/` and `/agent-install.md` in a raw URL, or `ref` in a `gh api` call, without a leading `refs/heads/`. List the source's default branch and its versions.
 
 ```bash
-git ls-remote --symref https://github.com/pleb/graft.git HEAD refs/heads/main refs/heads/next 'refs/heads/v*'
+git -c credential.helper= -c credential.helper='!gh auth git-credential' ls-remote --symref https://github.com/pleb/graft.git HEAD refs/heads/main refs/heads/next 'refs/heads/v*'
 ```
-
-When this can't sign in to a private repo, offer to run `gh auth setup-git`, then try again.
 
 With no branch in the link, `<version>` is the default branch, on the `ref:` line. It must be in the list, and be `main`, `next` or match `v[1-9][0-9]*`. Never put any other name in a command: say that `/graft:update` can't follow it, and ask which of the listed versions to install, or to stop.
 
@@ -71,7 +69,7 @@ When the first command prints anything, `/graft:update` has work to finish in th
 `<repo>` is `<login>/my-graft`. Compare each `owner/repo` case-insensitively, whatever the URL form: HTTPS or SSH, with or without `.git`. When `origin` is another repo, show both and ask whether to keep it, which makes it `<repo>`, or stop.
 
 ```bash
-gh repo view <repo> --json isEmpty
+gh repo view <repo> --json isEmpty,visibility,defaultBranchRef
 ```
 
 The repo is absent only when this says "Could not resolve to a Repository". On any other failure, you don't know whether it exists: stop unless the user can fix it.
@@ -99,17 +97,24 @@ This decides step 4:
 | Yes   | `<repo>` | Empty       | Push                                                                                                                          |
 | Yes   | `<repo>` | Has commits | Nothing                                                                                                                       |
 
-To push from an existing clone, its branch must be `main`, `next` or match `v[1-9][0-9]*`. On any other, ask the user to switch to one first.
+When step 4 pushes to a repo that exists and its visibility isn't `PRIVATE`, say who can see it, and ask whether to push there, or stop. To push from an existing clone, its branch must be `main`, `next` or match `v[1-9][0-9]*`. On any other, ask the user to switch to one first.
 
 ### Where updates come from
 
-The team is the `owner/repo` on the first line of `INTERSTOCK-MODS.md`, unless that is `origin`. For a clone that stays, read it here. When this fails, there is no team.
+The team is the `owner/repo` on the first line of `INTERSTOCK-MODS.md`, unless that is `origin`. For a clone that stays, there is no team when the first command prints nothing; otherwise, read the file with the second. When either fails, stop unless the user can fix it.
 
 ```bash
+git -C ~/.my-graft ls-tree --name-only HEAD INTERSTOCK-MODS.md
 git -C ~/.my-graft show HEAD:INTERSTOCK-MODS.md
 ```
 
-When the `upstream` of a clone that stays, or the team, is a different repo from the source, show each of them and ask which one to get updates from. List `upstream` first as the recommended choice, then the team, then the source. Otherwise, it is the source.
+The candidates are the `upstream` of a clone that stays, the team and the source, in that order. `<branch>` is the branch that clone is on, or the default branch of the repo you will clone. When it is `next` or matches `v[1-9][0-9]*`, check that each candidate has it: this prints nothing when one doesn't.
+
+```bash
+git -c credential.helper= -c credential.helper='!gh auth git-credential' ls-remote https://github.com/<candidate>.git refs/heads/<branch>
+```
+
+When the candidates are one repo, and it isn't missing `<branch>`, updates come from it. Otherwise, show each one and ask which to get updates from, or stop. Recommend the first that has `<branch>`. For one that doesn't, or can't be read, say so, and that `/graft:update` would stop there.
 
 ## 4. Set up the clone
 
@@ -127,13 +132,13 @@ Create the repo. When the clone already has `origin`, leave out `--source` and `
 gh repo create <repo> --private --description "My copy of Graft" --source ~/.my-graft --remote origin
 ```
 
-Add `origin`. `<url>` is `git@github.com:<repo>.git` when `gh config get git_protocol` prints `ssh`, otherwise `https://github.com/<repo>.git`.
+Add `origin`. `<url>` is `git@github.com:<repo>.git` when `gh config get git_protocol -h github.com` prints `ssh`, otherwise `https://github.com/<repo>.git`.
 
 ```bash
 git -C ~/.my-graft remote add origin <url>
 ```
 
-Push the clone's branch, which becomes the repo's default branch.
+Push the clone's branch, which becomes the repo's default branch. When git can't sign in, here or to `upstream` below, offer to run `gh auth setup-git`, then try again.
 
 ```bash
 git -C ~/.my-graft push --set-upstream origin refs/heads/<branch>
@@ -149,6 +154,12 @@ Add `upstream` when the clone has none. Use the chosen repo's URL when it isn't 
 
 ```bash
 git -C ~/.my-graft remote add upstream https://github.com/pleb/graft.git
+```
+
+After you clone or change `upstream`, check that git can read it with its own sign-in, as `/graft:update` does.
+
+```bash
+git -C ~/.my-graft ls-remote upstream HEAD
 ```
 
 ## 5. Install
