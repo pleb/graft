@@ -31,7 +31,7 @@ A finished mod is a commit named after the change, with a row in `~/.my-graft/MO
 - **The commit and the row are there.** The mod may not say what you meant. Read its row, then describe the behaviour you expected with `/graft:modify`. Graft revises the mod you have.
 - **There are uncommitted files.** `/graft:modify` stopped before it finished. Go back to that conversation and ask Claude to finish. If you can't, run `/graft:modify` again, and it works through those files with you before it starts.
 - **It isn't there, and you made it on another machine.** Run [`/graft:update`](./commands.md#graftupdate), which brings in the mods you pushed, then `/reload-plugins`.
-- **It isn't there, and you changed version since.** Mods made on a newer version stay on its branch when you [go back](./commands.md#going-back). The first line of the status output names the branch you're on.
+- **It isn't there, and you changed version since.** Mods made on a newer version stay on its branch when you [go back](#go-back-after-an-upgrade). The first line of the status output names the branch you're on.
 - **You made it in a team copy.** Its pull request needs merging first. Then run `/graft:update` for your own copy, and `/reload-plugins`.
 
 If `/graft:modify` stops and tells you to run `/graft:update`, an upgrade or a change of version is unfinished. Run `/graft:update`, then try your mod again.
@@ -46,7 +46,7 @@ Most likely, another settings file or a path override replaces the value you set
 node ~/.my-graft/skills/settings.ts "$PWD" --explain
 ```
 
-This only reads. It prints each setting with its `value` and its `source`:
+It prints each setting with its `value` and its `source`:
 
 | `source`                  | Where the value comes from                                     |
 | ------------------------- | -------------------------------------------------------------- |
@@ -81,7 +81,7 @@ You can see what would change without upgrading. Run:
 Graft first brings in any updates to the version you're on. When you have those, it shows what the new version changes and asks whether to upgrade or stay. It asks in `auto` mode too.
 
 - **To stay,** choose **Stay on** your version. That doesn't change anything. The next `/graft:update` offers the new version again.
-- **To upgrade,** choose **Upgrade to** the new version. Your copy moves to a new branch, which Graft pushes to your `my-graft` repo and makes the default there. Your mods come with you, and Graft asks when one can't work with the new version. Your old branch stays.
+- **To upgrade,** choose **Upgrade to** the new version. Your mods come with you, and Graft asks when one can't work with the new version. Your old branch stays, so you can go back.
 
 After an upgrade, run `/reload-plugins`. This prints the version you're on:
 
@@ -101,7 +101,7 @@ Graft switches your copy to the old branch and makes that branch the default aga
 
 ### An upgrade stopped part-way
 
-Run `/graft:update` again, and don't clean up the clone yourself. If the upgrade is still marked as unfinished, Graft says so, asks what to do with any changed files and carries on. If it was stopped cleanly, Graft offers the upgrade again. Either way, it's finished when Graft reports the version your copy is on.
+Run `/graft:update` again, and don't clean up the clone yourself. If the upgrade is still marked as unfinished, Graft says so, asks what to do with any changed files, then carries on unless you choose to leave them. If it was stopped cleanly, Graft offers the upgrade again. Either way, it's finished when Graft reports the version your copy is on.
 
 [`/graft:update`](./commands.md#new-versions) has the rest, including following `next`. If you look after a team copy, see [Upgrade to a new version](./interstocks.md#upgrade-to-a-new-version).
 
@@ -133,7 +133,7 @@ Read the report at the end of the run first. When Graft doesn't open a pull requ
 - **The repo has no GitHub remote.** Graft doesn't push that repo or open a PR for it.
 - **The run stopped early.** The report says what it couldn't get past. Fix that before you open a PR.
 
-If you no longer have the report, look at the repo. These commands only read:
+If you no longer have the report, look at the repo:
 
 ```bash
 git status --short --branch

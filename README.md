@@ -14,7 +14,7 @@ If something isn't working, see [Troubleshooting](./docs/troubleshooting.md).
 
 With `/graft:plan`, you can read the plan before Graft changes any code. Each milestone gets its own commit, so you can follow the work as it lands on your branch.
 
-One reviewer looks for bugs and an adversarial reviewer looks for reasons the change shouldn't ship, and each reports a finding only when it can show how the change would fail.
+Two reviewers check the work. One looks for bugs, and the other, an adversarial reviewer, looks for reasons the change shouldn't ship. Each reports a finding only when it can show how the change would fail.
 
 Graft runs several agents per task, which costs more tokens than a plain session. It also asks a lot of questions by default, and you can [cut them down](#fewer-questions).
 
@@ -53,7 +53,7 @@ Open Claude Code in a GitHub repo where you can push a branch. Start on the defa
 3. Reviewers check the changes. Graft runs the project's checks and tries the hands-on checks in the plan. Its report lists anything you still need to check.
 4. Graft pushes the branch and opens a draft pull request. It includes screenshots when it can capture the UI change.
 
-This is how Graft works before you change its settings or add mods. Reviewers can check finished milestones while others are still to be built.
+This is what happens with Graft's default settings and no mods. The steps can overlap: reviews can start before every milestone is built.
 
 To skip the pull request, use this version instead.
 

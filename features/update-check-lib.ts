@@ -57,7 +57,6 @@ export function parseLsRemote(stdout: string, branch: string): string | undefine
   return sha !== undefined && SHA.test(sha) ? sha.toLowerCase() : undefined;
 }
 
-// The names of the branches in `ls-remote` output, whether or not they name a version.
 export function parseBranches(stdout: string): string[] {
   return stdout
     .split(/\r?\n/)
@@ -142,7 +141,7 @@ export function noticeText(result: Behind): string | undefined {
     : `Graft is ${result.count} ${result.count === 1 ? "commit" : "commits"} behind upstream. Run /graft:update.`;
 }
 
-// `ls-remote` cannot read agent-upgrade.md, so this doesn't say that `/graft:update` offers it.
+// `ls-remote` cannot read agent-upgrade.md, so the text doesn't promise that `/graft:update` offers this version.
 export function versionNoticeText(version: string): string {
   return `Graft ${version} is available. Run /graft:update.`;
 }

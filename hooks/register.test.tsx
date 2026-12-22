@@ -66,9 +66,6 @@ type World = {
   ) => void;
 };
 
-// A fake engine: HOME set, an in-memory file system, and git answering as a
-// clean, up-to-date clone on v1. Other directories are repos only when
-// `tops` maps them to a top level.
 function world(
   on: On,
   settings?: string,
@@ -1497,8 +1494,7 @@ const DAY = 24 * HOUR;
 const AVAILABLE = "Graft updates are available. Run /graft:update.";
 const THREE_BEHIND = "Graft is 3 commits behind upstream. Run /graft:update.";
 
-// The clone's upstream: `url` undefined is no upstream remote, `local` the
-// commits the clone has, `current` those reachable from HEAD or origin/<branch>.
+// `local` is the commits the clone has, `current` those reachable from HEAD or origin/<branch>.
 type Remote = {
   url: string | undefined;
   tip: Answer;

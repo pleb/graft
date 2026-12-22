@@ -30,7 +30,7 @@ Execute suits a job small enough to plan and build in one session.
 
 You answer the planning questions. Graft reviews the plan and starts building in the same conversation. If planning didn't raise a question for you, Graft asks whether to go ahead before it builds.
 
-The build runs on a branch. A worker agent builds each milestone (a step small enough to build and check on its own) and Graft commits it. Two reviewers check the milestone commits before the run ends: one looks for bugs, the other for reasons the change shouldn't ship.
+The build runs on a branch. A worker agent builds each milestone (a step small enough to build and check on its own) and Graft commits it. Two reviewers check the milestone commits before the run ends.
 
 Graft then pushes the branch and opens a pull request, as a draft unless you ask for a ready one or change [`pr.state`](./settings.md#prstate). It attaches screenshots when the work changes a UI it can capture. Add `no PR` to the request if you don't want one.
 
@@ -70,17 +70,13 @@ Yolo plans and builds as execute does, but asks you only when the request is unc
 
 Graft records each decision it makes in the plan's `## Decisions` section and lists them in its report.
 
-Before it starts, Graft sorts the uncommitted changes in your repo:
-
-- Changes related to the request go on the branch, in a commit of their own.
-- Unrelated changes are stashed. Graft puts them back once its pull request work has settled, if they apply cleanly. Otherwise its report names the stash it left.
-- Files that look like secrets, such as `.env`, are never committed. Untracked ones stay where they are, and changes to tracked ones are stashed.
+Before it starts, Graft commits your uncommitted changes that relate to the request and stashes the unrelated ones. It never commits files that look like secrets. Once its pull request work has settled, it puts the stash back if it applies cleanly. Otherwise its report names the stash it left.
 
 New pull requests open ready for review unless you name a state. If the branch already has a draft open, Graft marks it ready too. Graft doesn't merge either one.
 
 Yolo doesn't give itself permission for a check that affects something outside the repo, such as sending a message. It lists the check in its report unless you allowed it.
 
-See [`/graft:yolo`](./commands.md#graftyolo) for the full behaviour, including roadmaps.
+See [`/graft:yolo`](./commands.md#graftyolo) for the full behaviour, including secrets, stashes and roadmaps.
 
 ## I need several pull requests
 

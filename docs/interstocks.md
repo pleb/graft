@@ -2,7 +2,7 @@
 
 An interstock is your team's copy of Graft. It receives updates from Graft and passes them on to each person's private copy.
 
-The name comes from horticulture, where an interstock is the middle piece of a double graft. Here it sits between `pleb/graft` and your team, and takes the place of `pleb/graft` as the upstream (the repo each person's copy gets updates from).
+The name comes from horticulture, where an interstock is the middle piece of a double graft. Yours sits between `pleb/graft` and your team.
 
 - To use a copy your team already has, go to [Join a team](#join-a-team).
 - To create one, go to [Set up the team copy](#set-up-the-team-copy).
@@ -34,7 +34,7 @@ If the team repo is private, you need read access to it. Run `gh auth setup-git`
 
 ## Maintain the team copy
 
-A caretaker keeps the team copy current. Start Claude Code in your clone of the team repo, not in `~/.my-graft`, then run the commands below. Graft works on the clone you're in and tells you which one it is. The commands need Claude Code 2.1.273 or later.
+A caretaker keeps the team copy current. Start Claude Code in your clone of the team repo, not in `~/.my-graft`, then run the commands below. Graft works on the clone you're in and tells you which one it is.
 
 In that clone, `/graft:update` and `/graft:modify` raise a pull request instead of pushing straight to the repo as they do in your own copy. Colleagues can get a change once its pull request is merged.
 

@@ -1,7 +1,4 @@
-// `parseCatalog` reads the `## Settings` table in settings-catalog.md; `parseSettingsPage`
-// reads docs/settings.md and throws on an entry it cannot read. Keep this file
-// free of JSX and Node or claude-code imports: hooks/register.tsx and vitest both
-// load it.
+// Keep free of JSX and Node or claude-code imports: hooks/register.tsx and vitest load it.
 
 export type CatalogSetting = {
   key: string;
@@ -26,7 +23,7 @@ const KEY = /^`([A-Za-z0-9_-]+)\.([A-Za-z0-9_-]+)`$/;
 const CONDITION = /^`([A-Za-z0-9_-]+\.[A-Za-z0-9_-]+) = ([^`\s]+)`$/;
 const VALUE = /^`([^`]+)`$/;
 const TEXT = "text";
-// Must match GRAFT_KEY in settings-lib.ts, which settings files ignore.
+// Must match GRAFT_KEY in settings-lib.ts.
 const RESERVED_SKILL = "graft";
 
 export function cells(line: string): string[] {

@@ -328,13 +328,13 @@ async function networkEnv($: EngineInterface, clone: string): Promise<Record<str
   return { GIT_TERMINAL_PROMPT: "0", GIT_SSH_COMMAND: sshCommand };
 }
 
-// `sha` is the last SHA found for `branch` at `url`; a failed look keeps it, and a look on `main` has none.
+// A failed look keeps the previous `sha`. A look on `main` has none.
 type StoredLook = Look & { sha?: string };
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === "object" && value !== null;
 
-// A look stored before looks had a branch is dropped, so the next session looks again.
+// Older Graft versions stored looks without `branch`. Dropping one makes a new look due.
 function storedLook(value: unknown): StoredLook | undefined {
   return isRecord(value) &&
     typeof value.url === "string" &&
@@ -353,7 +353,6 @@ function storedNotice(value: unknown): Notice | undefined {
     : undefined;
 }
 
-// The last version announced for the upstream at `url`.
 type VersionNotice = { url: string; version: string };
 
 function storedVersionNotice(value: unknown): VersionNotice | undefined {
@@ -422,7 +421,6 @@ async function notify($: EngineInterface, mode: Mode, sha: string, result: Behin
   }
 }
 
-// Tells the user once about each version upstream has that is newer than the clone's.
 async function notifyVersion(
   $: EngineInterface,
   url: string,
@@ -442,9 +440,7 @@ async function notifyVersion(
   await $.prompt.suggest({ text: "/graft:update" });
 }
 
-// Tells the user when ~/.my-graft lacks commits from upstream's branch of the version it follows,
-// and when upstream has a newer version. On `main`, the line before `v1`, only the second applies.
-// Never writes to the clone.
+// Never writes to the clone. On `main`, only the newer-version notice applies.
 async function checkForUpdate($: EngineInterface) {
   const quiet = await $.env.get("CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC");
   const clone = await clonePath($);
@@ -519,7 +515,6 @@ async function checkForUpdate($: EngineInterface) {
   }
 }
 
-// Clears the persistent status line once the clone has the SHA it named or is on another branch.
 async function recheckStatus($: EngineInterface) {
   const clone = await clonePath($);
   const look = storedLook(await $.store.get(LOOK_KEY));
@@ -540,8 +535,7 @@ async function recheckStatus($: EngineInterface) {
   }
 }
 
-// Says how to get ~/.my-graft onto a version branch. `git switch <version>` alone can create the
-// branch from upstream, without the user's mods, so it is given only for a local branch.
+// `git switch <version>` can create the branch from upstream, without the user's mods, so only a local branch gets it.
 async function switchAdvice(
   $: EngineInterface,
   clone: string,
@@ -575,7 +569,6 @@ async function switchAdvice(
     : `${why}. Run ${commands.join(" or ")}.`;
 }
 
-// Pulls the clone's version branch, or says why a save is refused.
 async function syncClone(
   $: EngineInterface,
   clone: string,

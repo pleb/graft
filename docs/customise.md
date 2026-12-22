@@ -22,8 +22,6 @@ In your own copy of Graft, `~/.my-graft`:
 
 A team copy works differently. When you start Claude Code in your clone of your team's [interstock](./interstocks.md#change-how-the-teams-graft-works), Graft records the change in `INTERSTOCK-MODS.md` and raises a pull request. The change lands once that pull request is merged.
 
-`/graft:modify` needs Claude Code 2.1.273 or later.
-
 ## Change when Graft opens a PR
 
 By default, orchestrate, execute and yolo open a pull request when they finish.

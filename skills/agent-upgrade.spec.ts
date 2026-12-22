@@ -7,7 +7,7 @@ const read = (path: string) => readFileSync(new URL(path, import.meta.url), "utf
 
 const UPGRADE = read("../agent-upgrade.md");
 
-// Removes fenced blocks, whose `#` lines are not headings.
+// `#` lines in fenced blocks are not headings.
 const headings = (markdown: string) =>
   markdown
     .replace(/^```[\s\S]*?^```$/gm, "")

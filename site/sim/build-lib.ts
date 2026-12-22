@@ -41,8 +41,7 @@ const REPO_NAME = /^[\w.-]+\/[\w.-]+$/;
 const INSTALL_HEADING = "## Install";
 const INSTALL_PREFIX = "Claude, install Graft";
 
-// The install lines that name agent-install.md on the `version` branch of `repo`: the public form,
-// then the private one, quoted because zsh expands an unquoted `?`.
+// The `gh api` path is quoted because zsh expands an unquoted `?`.
 export function installLines(repo: string, version: string): string[] {
   return [
     `${INSTALL_PREFIX} https://raw.githubusercontent.com/${repo}/${version}/agent-install.md`,

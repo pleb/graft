@@ -138,7 +138,7 @@ What Graft pushes depends on the repo and what you ask for:
 - **No GitHub remote.** Graft doesn't push that repo or raise a PR for it, and the report says so.
 - **Several repos.** Each repo gets its own PR, linked to the others. See [Work across repos](./workspaces.md).
 
-You can add other guidance for the PR to the arguments. It includes screenshots when the work changes a UI Graft can capture. Before and after shots of the same screen sit side by side in a table.
+You can add other guidance for the PR to the arguments. The PR includes screenshots when the work changes a UI Graft can capture. Before and after shots of the same screen sit side by side in a table.
 
 #### Roadmaps
 
@@ -178,7 +178,7 @@ Plans and builds in one session, then raises pull requests as `/graft:orchestrat
 /graft:execute add a dark mode toggle to the settings page
 ```
 
-You answer the planning questions. Graft reviews the plan and starts building in the same conversation. It doesn't ask whether to review the plan, as `/graft:plan` does. If planning didn't raise a question for you, Graft asks whether to go ahead before it builds. Name a finished plan and it goes straight to the build.
+You answer the planning questions. Graft reviews the plan and starts building in the same conversation. Unlike `/graft:plan`, it doesn't ask first whether to review the plan. If planning didn't raise a question for you, Graft asks whether to go ahead before it builds. Name a finished plan and it goes straight to the build.
 
 - **When to use it.** Use it for work small enough that the plan and the build fit in one conversation. There is no `/clear` in between. For bigger work, or to read the plan before any code changes, [plan first](./workflows.md#i-want-to-read-the-plan-first), then run `/graft:orchestrate`.
 - **Pull requests.** Graft pushes the branch and raises or updates the PR by the same [pull request rules](#pull-requests) as `/graft:orchestrate`, including for a repo with no GitHub remote. Add a PR request, such as `raise a ready PR`, to guide it, or [`no PR`](./customise.md#change-when-graft-opens-a-pr) to skip it.
@@ -202,14 +202,14 @@ Graft makes the planning decisions and records them in the plan. It asks only wh
 
 - Changes related to the work are committed on its branch.
 - Unrelated changes are stashed. Once the run's PR work has settled, whether or not it raised a PR, Graft puts the stash back if it applies cleanly. Otherwise its closing summary names the stash it left.
-- Files that look like secrets are never committed. [I want Graft to make the decisions](./workflows.md#i-want-graft-to-make-the-decisions) says what happens to them.
+- Files that look like secrets, such as `.env`, are never committed. Untracked ones stay where they are, and changes to tracked ones are stashed.
 
 **Pull requests.** Graft pushes the branch and raises or updates the PR by the same [pull request rules](#pull-requests) as `/graft:orchestrate`, including for a repo with no GitHub remote, with these differences:
 
 - A PR is ready for review unless the arguments name a state. That includes a draft the branch already has open.
 - Graft decides for itself whether to update an open PR or only push to it.
 
-Ready for review doesn't mean merged. Graft leaves the merge to you. The PR has screenshots when Graft can capture them.
+Graft doesn't merge the PR. The PR has screenshots when Graft can capture them.
 
 **Checks.** It never asks to run a check that affects something outside the repo. Without your permission, or once that is used, it lists the check in its report.
 
@@ -332,13 +332,13 @@ To follow the version being prepared:
 
 #### Going back
 
-After an upgrade, ask Claude to undo it. Graft switches to your old branch and makes it the default again. The new version's branch stays, with any mods and settings you changed on it, so you can upgrade again later.
+After an upgrade, ask Claude to undo it. [Go back after an upgrade](./troubleshooting.md#go-back-after-an-upgrade) has the prompt and what happens to your mods and settings.
 
 To leave `next`, run `/graft:update` with the version you were on. When that version is older than your copy, Graft doesn't switch for you. It gives you the commands to go back, if your clone still has the old branch.
 
 #### If an upgrade stops part-way
 
-Run `/graft:update` again. Graft tells you what was left unfinished, asks what to do with any changed files, then carries on unless you choose to leave them. Until then, `/graft:modify` stops and tells you to run `/graft:update`, unless all that's left is a last step waiting on someone, such as a repo admin.
+Run `/graft:update` again, and don't clean up the clone yourself. [An upgrade stopped part-way](./troubleshooting.md#an-upgrade-stopped-part-way) says what to expect. Until the upgrade is finished, `/graft:modify` stops and tells you to run `/graft:update`, unless all that's left is a last step waiting on someone, such as a repo admin.
 
 ### /graft:modify
 

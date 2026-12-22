@@ -1,8 +1,4 @@
-// `survival <target> <pre-merge OID> <upstream ref>` prints, as a JSON array of { key, file, row },
-// each settings catalog key the pre-merge commit has, the target's working-tree catalog lacks, and
-// the upstream ref did not remove. `file` is where the pre-merge commit keeps the catalog and `row` is the key's table
-// row there. A commit or working tree keeps the catalog in skills/settings-catalog.md, or in skills/common.md's
-// `## Settings` table before that file existed.
+// `survival` prints the settings keys a merge lost, except those upstream removed.
 
 import { spawnSync } from "node:child_process";
 import { existsSync } from "node:fs";
@@ -11,6 +7,7 @@ import { join, resolve } from "node:path";
 import { cells, parseCatalog } from "./settings-catalog.ts";
 
 const USAGE = "Usage: node catalog-diff.ts survival <target> <pre-merge OID> <upstream ref>";
+// In lookup order: skills/common.md holds the catalog only in commits without skills/settings-catalog.md.
 const CATALOG_FILES = ["skills/settings-catalog.md", "skills/common.md"];
 
 type Missing = { key: string; file: string; row: string };
