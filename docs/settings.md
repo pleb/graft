@@ -129,15 +129,15 @@ Asking before `/graft:update` merges, when the command doesn't name a mode.
 
 ### `update.notify`
 
-When Graft tells you your clone is behind upstream. Only the value at the top level of `~/.my-graft/graft-settings.json` counts, whatever `--explain` shows for a repo.
+When Graft tells you your clone is behind upstream. A new version of Graft gets one notice of its own, unless this is `off`. Only the value at the top level of `~/.my-graft/graft-settings.json` counts, whatever `--explain` shows for a repo.
 
 - `session` (default): a notice at each session start.
 - `daily`: at most once a day.
 - `sha`: once per new upstream commit.
 - `persistent`: a status line until you update.
-- `off`: never, and Graft doesn't check.
+- `off`: never, and Graft doesn't check, for new versions either.
 
-Graft checks at session start, at most once a day, with a read-only `git ls-remote` for the version branch `~/.my-graft` is on, against its `upstream` remote: `pleb/graft`, or your organisation's [interstock](../README.md#interstocks). After a failed check it waits an hour, then two, four and so on, up to a day. It doesn't check in non-interactive runs, when `CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC` is set, when there is no `upstream` remote, or when `~/.my-graft` isn't on a version branch (`next`, or `v1`, `v2` and so on).
+Graft checks at session start, at most once a day, with a read-only `git ls-remote` against the `upstream` remote of `~/.my-graft`: `pleb/graft`, or your organisation's [interstock](../README.md#interstocks). It looks at the version branch your clone is on and, unless that is `next`, for newer versions. On `main`, the line before `v1`, it looks only for newer versions. After a failed check it waits an hour, then two, four and so on, up to a day. It doesn't check in non-interactive runs, when `CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC` is set, when there is no `upstream` remote, or when `~/.my-graft` is on any other branch.
 
 ## How settings combine
 

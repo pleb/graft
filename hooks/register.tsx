@@ -33,11 +33,13 @@ import {
   lsRemoteEnv,
   noticeAction,
   noticeText,
+  parseBranches,
   parseLsRemote,
   readMode,
+  versionNoticeText,
 } from "../features/update-check-lib";
 import type { Behind, Git, Look, Mode, Notice } from "../features/update-check-lib";
-import { isVersion } from "../features/version-lib";
+import { isVersion, newestVersionAfter, versionNumber } from "../features/version-lib";
 import type { GraftSettingsPane } from "../types";
 
 const PANE = "graft-settings";
@@ -61,6 +63,7 @@ const notice = atom({ plugin: "graft", key: "notice" } as const, "");
 const effectivePath = atom({ plugin: "graft", key: "effectivePath" } as const, "");
 const LOOK_KEY = "updateLook";
 const NOTICE_KEY = "updateNotice";
+const VERSION_NOTICE_KEY = "versionNotice";
 
 type Json = Record<string, unknown>;
 
@@ -325,7 +328,7 @@ async function networkEnv($: EngineInterface, clone: string): Promise<Record<str
   return { GIT_TERMINAL_PROMPT: "0", GIT_SSH_COMMAND: sshCommand };
 }
 
-// `sha` is the last SHA found for `branch` at `url`; a failed look keeps it.
+// `sha` is the last SHA found for `branch` at `url`; a failed look keeps it, and a look on `main` has none.
 type StoredLook = Look & { sha?: string };
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
@@ -347,6 +350,18 @@ function storedLook(value: unknown): StoredLook | undefined {
 function storedNotice(value: unknown): Notice | undefined {
   return isRecord(value) && typeof value.at === "number" && typeof value.sha === "string"
     ? { at: value.at, sha: value.sha }
+    : undefined;
+}
+
+// The last version announced for the upstream at `url`.
+type VersionNotice = { url: string; version: string };
+
+function storedVersionNotice(value: unknown): VersionNotice | undefined {
+  return isRecord(value) &&
+    typeof value.url === "string" &&
+    typeof value.version === "string" &&
+    versionNumber(value.version) !== undefined
+    ? { url: value.url, version: value.version }
     : undefined;
 }
 
@@ -407,7 +422,28 @@ async function notify($: EngineInterface, mode: Mode, sha: string, result: Behin
   }
 }
 
-// Tells the user when ~/.my-graft lacks commits from upstream's branch of the version it follows.
+// Tells the user once about each version upstream has that is newer than the clone's.
+async function notifyVersion(
+  $: EngineInterface,
+  url: string,
+  branch: string,
+  branches: readonly string[],
+) {
+  const last = storedVersionNotice(await $.store.get(VERSION_NOTICE_KEY));
+  const newest = newestVersionAfter(branch, branches);
+  if (
+    newest === undefined ||
+    (last?.url === url && newestVersionAfter(last.version, [newest]) === undefined)
+  ) {
+    return;
+  }
+  await $.store.set(VERSION_NOTICE_KEY, { url, version: newest } satisfies VersionNotice);
+  $.ui.toast(versionNoticeText(newest));
+  await $.prompt.suggest({ text: "/graft:update" });
+}
+
+// Tells the user when ~/.my-graft lacks commits from upstream's branch of the version it follows,
+// and when upstream has a newer version. On `main`, the line before `v1`, only the second applies.
 // Never writes to the clone.
 async function checkForUpdate($: EngineInterface) {
   const quiet = await $.env.get("CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC");
@@ -427,12 +463,14 @@ async function checkForUpdate($: EngineInterface) {
   if (url === "") {
     await $.store.delete(LOOK_KEY);
     await $.store.delete(NOTICE_KEY);
+    await $.store.delete(VERSION_NOTICE_KEY);
     await clearStatus($);
 
     return;
   }
   const branch = await currentBranch($, clone);
-  if (branch === undefined || !isVersion(branch)) {
+  const isNumbered = branch !== undefined && versionNumber(branch) !== undefined;
+  if (branch === undefined || (!isVersion(branch) && !isNumbered)) {
     await clearStatus($);
 
     return;
@@ -453,23 +491,31 @@ async function checkForUpdate($: EngineInterface) {
   if (!isLookDue(look, url, branch, now)) {
     return;
   }
+  const refs = [
+    ...(isVersion(branch) ? [`refs/heads/${branch}`] : []),
+    ...(isNumbered ? ["refs/heads/v[1-9]*"] : []),
+  ];
   const listed = await run(
     $,
-    ["git", "-C", clone, "ls-remote", "upstream", `refs/heads/${branch}`],
+    ["git", "-C", clone, "ls-remote", "upstream", ...refs],
     lsRemoteEnv(await networkEnv($, clone)),
   );
-  const sha = listed.isOk ? parseLsRemote(listed.stdout, branch) : undefined;
-  const failures = sha !== undefined ? 0 : previous?.isOk === false ? previous.failures + 1 : 1;
+  const sha = listed.isOk && isVersion(branch) ? parseLsRemote(listed.stdout, branch) : undefined;
+  const isOk = isVersion(branch) ? sha !== undefined : listed.isOk;
+  const failures = isOk ? 0 : previous?.isOk === false ? previous.failures + 1 : 1;
   await $.store.set(LOOK_KEY, {
     url,
     branch,
     at: now,
-    isOk: sha !== undefined,
+    isOk,
     failures,
     sha: sha ?? known,
   } satisfies StoredLook);
   if (sha !== undefined && (sha !== known || first === undefined || first.kind === "unknown")) {
     await notify($, mode, sha, await checkBehind(sha, branch, git));
+  }
+  if (listed.isOk) {
+    await notifyVersion($, url, branch, parseBranches(listed.stdout));
   }
 }
 
