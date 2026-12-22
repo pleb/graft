@@ -419,18 +419,11 @@ const REFUSALS: [string, string, Answer, RegExp][] = [
     { exitCode: 128, stderr: "fatal" },
     /not the Graft clone/,
   ],
-  ["main", "branch --show-current", { exitCode: 0, stdout: "main\n" }, /not on a version branch/],
   [
-    "a feature branch",
+    "main",
     "branch --show-current",
-    { exitCode: 0, stdout: "feature\n" },
-    /not on a version branch/,
-  ],
-  [
-    "a detached HEAD",
-    "branch --show-current",
-    { exitCode: 0, stdout: "\n" },
-    /not on a version branch/,
+    { exitCode: 0, stdout: "main\n" },
+    /is on main, not a version branch\. Run `\/graft:update`\.$/,
   ],
   [
     "a dirty tree",
@@ -466,6 +459,62 @@ for (const [name, sub, answer, toast] of REFUSALS) {
   });
 }
 
+const NOT_A_VERSION = "~/.my-graft is not on a version branch (`next`, or `v1`, `v2` and so on)";
+const NO_VERSION = `${NOT_A_VERSION}, and neither it nor origin has one.`;
+
+for (const [name, answer, refs, advice] of [
+  [
+    "a feature branch, naming local and origin's version branches",
+    { exitCode: 0, stdout: "feature\n" },
+    [
+      "refs/heads/feature",
+      "refs/heads/v1",
+      "refs/heads/v1-fix",
+      "refs/remotes/origin/HEAD",
+      "refs/remotes/origin/next",
+      "refs/remotes/origin/v1",
+    ],
+    `${NOT_A_VERSION}. Run \`git -C ~/.my-graft switch v1\` or \`git -C ~/.my-graft switch --track origin/next\`.`,
+  ],
+  [
+    "a feature branch with no version branch to switch to",
+    { exitCode: 0, stdout: "feature\n" },
+    ["refs/heads/feature", "refs/heads/main", "refs/remotes/origin/main"],
+    NO_VERSION,
+  ],
+  [
+    "a detached HEAD",
+    { exitCode: 0, stdout: "\n" },
+    ["refs/heads/next"],
+    `${NOT_A_VERSION}. Run \`git -C ~/.my-graft switch next\`.`,
+  ],
+  [
+    "a feature branch whose clone cannot list its branches",
+    { exitCode: 0, stdout: "feature\n" },
+    undefined,
+    `${NOT_A_VERSION}, and listing its branches failed (fatal).`,
+  ],
+] satisfies [string, Answer, string[] | undefined, string][]) {
+  test(`a save is refused on ${name}`, async ($, on) => {
+    const w = world(on);
+    w.git("branch --show-current", answer);
+    w.git(
+      "for-each-ref",
+      refs === undefined
+        ? { exitCode: 128, stderr: "fatal" }
+        : { exitCode: 0, stdout: `${refs.join("\n")}\n` },
+    );
+    const ui = await mountOn($, "terminal");
+    await ui.select({ key: "orchestrate.deletePlan", value: "never" });
+
+    expect(w.toasts).toEqual([`Graft settings: orchestrate.deletePlan was not saved: ${advice}`]);
+    expect(gitRuns(w, "for-each-ref")[0]!.slice(-2)).toEqual(["refs/heads", "refs/remotes/origin"]);
+    expect(gitRuns(w, "commit")).toHaveLength(0);
+    expect(gitRuns(w, "push")).toHaveLength(0);
+    await ui.unmount();
+  });
+}
+
 for (const branch of ["v1", "next"]) {
   test(`a save on ${branch} pulls and pushes ${branch}`, async ($, on) => {
     const w = world(on);
@@ -475,9 +524,11 @@ for (const branch of ["v1", "next"]) {
 
     expect(gitRuns(w, "rev-list")[0]!.at(-1)).toBe(`origin/${branch}..HEAD`);
     expect(gitRuns(w, "pull")).toEqual([
-      ["git", "-C", CLONE, "pull", "--ff-only", "origin", branch],
+      ["git", "-C", CLONE, "pull", "--ff-only", "origin", `refs/heads/${branch}`],
     ]);
-    expect(gitRuns(w, "push")).toEqual([["git", "-C", CLONE, "push", "origin", branch]]);
+    expect(gitRuns(w, "push")).toEqual([
+      ["git", "-C", CLONE, "push", "origin", `refs/heads/${branch}`],
+    ]);
     expect(w.toasts).toEqual([]);
     await ui.unmount();
   });
@@ -605,7 +656,9 @@ for (const [name, answer] of [
 
     expect(JSON.parse(w.files.get(SETTINGS)!)).toEqual({ orchestrate: { deletePlan: "never" } });
     expect(gitRuns(w, "commit")).toHaveLength(1);
-    expect(w.toasts[0]).toMatch(/committed but not pushed.*git -C ~\/\.my-graft push origin v1/);
+    expect(w.toasts[0]).toMatch(
+      /committed but not pushed.*git -C ~\/\.my-graft push origin refs\/heads\/v1/,
+    );
     await ui.unmount();
   });
 }
@@ -1795,6 +1848,42 @@ test("leaving the version branch clears the persistent status line", async ($, o
   w.branch = "feature";
   await session.start();
   expect(w.statuses.at(-1)).toBeUndefined();
+});
+
+test("a switch between versions clears the status line even when the new look fails", async ($, on) => {
+  const clock = mock.clock(on, { now: DAY });
+  const session = sessions($, on, clock);
+  mock.store(on);
+  const w = world(on, notifyIn("persistent"));
+  const r = remote(w);
+
+  await session.start();
+  expect(w.statuses).toEqual([AVAILABLE]);
+
+  w.branch = "next";
+  r.tip = { exitCode: 128, stderr: "fatal: could not read from remote" };
+  await session.start();
+  expect(gitRuns(w, "ls-remote")).toHaveLength(2);
+  expect(w.statuses).toEqual([AVAILABLE, undefined]);
+});
+
+test("a prompt clears the status line after a switch of branch, but not when git fails", async ($, on) => {
+  const clock = mock.clock(on, { now: DAY });
+  const session = sessions($, on, clock);
+  mock.store(on);
+  const w = world(on, notifyIn("persistent"));
+  remote(w);
+  await session.start();
+
+  w.git("branch --show-current", "reject");
+  await $.prompt.submit({ text: "hi", wait: false, origin: { kind: "composer" } });
+  await clock.settle();
+  expect(w.statuses).toEqual([AVAILABLE]);
+
+  w.git("branch --show-current", { exitCode: 0, stdout: "next\n" });
+  await $.prompt.submit({ text: "again", wait: false, origin: { kind: "composer" } });
+  await clock.settle();
+  expect(w.statuses).toEqual([AVAILABLE, undefined]);
 });
 
 test("a switch of branch looks again and ignores the other branch's SHA", async ($, on) => {

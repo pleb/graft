@@ -286,12 +286,11 @@ async function run(
   }
 }
 
-// The version branch the clone is on. Undefined on any other branch, `main` included.
-async function followedVersion($: EngineInterface, clone: string): Promise<string | undefined> {
+// Empty when HEAD is detached, undefined when git fails.
+async function currentBranch($: EngineInterface, clone: string): Promise<string | undefined> {
   const ran = await run($, ["git", "-C", clone, "branch", "--show-current"]);
-  const branch = ran.stdout.trim();
 
-  return ran.isOk && isVersion(branch) ? branch : undefined;
+  return ran.isOk ? ran.stdout.trim() : undefined;
 }
 
 const firstLine = (ran: Ran) =>
@@ -432,8 +431,8 @@ async function checkForUpdate($: EngineInterface) {
 
     return;
   }
-  const branch = await followedVersion($, clone);
-  if (branch === undefined) {
+  const branch = await currentBranch($, clone);
+  if (branch === undefined || !isVersion(branch)) {
     await clearStatus($);
 
     return;
@@ -441,6 +440,9 @@ async function checkForUpdate($: EngineInterface) {
   const git = localGit($, clone);
   const look = storedLook(await $.store.get(LOOK_KEY));
   const previous = look?.url === url && look.branch === branch ? look : undefined;
+  if (previous === undefined) {
+    await clearStatus($);
+  }
   const known = previous?.sha;
   let first: Behind | undefined;
   if (known !== undefined) {
@@ -471,16 +473,60 @@ async function checkForUpdate($: EngineInterface) {
   }
 }
 
-// Clears the persistent status line once the clone has the SHA it named.
+// Clears the persistent status line once the clone has the SHA it named or is on another branch.
 async function recheckStatus($: EngineInterface) {
   const clone = await clonePath($);
   const look = storedLook(await $.store.get(LOOK_KEY));
   if (clone === undefined || look?.sha === undefined) {
     return;
   }
+  const branch = await currentBranch($, clone);
+  if (branch === undefined) {
+    return;
+  }
+  if (branch !== look.branch) {
+    await setStatus($, undefined);
+
+    return;
+  }
   if ((await checkBehind(look.sha, look.branch, localGit($, clone))).kind === "current") {
     await setStatus($, undefined);
   }
+}
+
+// Says how to get ~/.my-graft onto a version branch. `git switch <version>` alone can create the
+// branch from upstream, without the user's mods, so it is given only for a local branch.
+async function switchAdvice(
+  $: EngineInterface,
+  clone: string,
+  branch: string | undefined,
+): Promise<string> {
+  if (branch === "main") {
+    return "~/.my-graft is on main, not a version branch. Run `/graft:update`.";
+  }
+  const listed = await run($, [
+    ...["git", "-C", clone, "for-each-ref", "--format=%(refname)"],
+    ...["refs/heads", "refs/remotes/origin"],
+  ]);
+  const why = "~/.my-graft is not on a version branch (`next`, or `v1`, `v2` and so on)";
+  if (!listed.isOk) {
+    return `${why}, and listing its branches failed (${firstLine(listed)}).`;
+  }
+  const refs = listed.stdout.split(/\r?\n/);
+  const versionsUnder = (prefix: string) =>
+    refs
+      .filter((ref) => ref.startsWith(prefix))
+      .map((ref) => ref.slice(prefix.length))
+      .filter(isVersion);
+  const local = versionsUnder("refs/heads/");
+  const remote = versionsUnder("refs/remotes/origin/").filter((name) => !local.includes(name));
+  const commands = [...local, ...remote.map((name) => `--track origin/${name}`)].map(
+    (target) => `\`git -C ~/.my-graft switch ${target}\``,
+  );
+
+  return commands.length === 0
+    ? `${why}, and neither it nor origin has one.`
+    : `${why}. Run ${commands.join(" or ")}.`;
 }
 
 // Pulls the clone's version branch, or says why a save is refused.
@@ -502,11 +548,9 @@ async function syncClone(
   if (!isClone) {
     return refuse("~/.my-graft is not the Graft clone. Install Graft as its README says.");
   }
-  const branch = await followedVersion($, clone);
-  if (branch === undefined) {
-    return refuse(
-      "~/.my-graft is not on a version branch (`next`, or `v1`, `v2` and so on). Run `git -C ~/.my-graft switch <version>`.",
-    );
+  const branch = await currentBranch($, clone);
+  if (branch === undefined || !isVersion(branch)) {
+    return refuse(await switchAdvice($, clone, branch));
   }
   const merge = await git("rev-parse", "-q", "--verify", "MERGE_HEAD");
   if (merge.isOk) {
@@ -523,13 +567,17 @@ async function syncClone(
   const ahead = await git("rev-list", "--count", `origin/${branch}..HEAD`);
   if (!ahead.isOk || ahead.stdout.trim() !== "0") {
     return refuse(
-      `~/.my-graft has commits not pushed to origin. Run \`git -C ~/.my-graft push origin ${branch}\`.`,
+      `~/.my-graft has commits not pushed to origin. Run \`git -C ~/.my-graft push origin refs/heads/${branch}\`.`,
     );
   }
-  const pull = await run($, ["git", "-C", clone, "pull", "--ff-only", "origin", branch], network);
+  const pull = await run(
+    $,
+    ["git", "-C", clone, "pull", "--ff-only", "origin", `refs/heads/${branch}`],
+    network,
+  );
   if (!pull.isOk) {
     return refuse(
-      `pulling origin ${branch} failed (${firstLine(pull)}). Run \`git -C ~/.my-graft pull --ff-only origin ${branch}\`.`,
+      `pulling origin ${branch} failed (${firstLine(pull)}). Run \`git -C ~/.my-graft pull --ff-only origin refs/heads/${branch}\`.`,
     );
   }
 
@@ -612,9 +660,13 @@ async function saveSetting(
 
     return `${notSaved} the commit failed (${firstLine(committed)}), so ${FILE} was restored. Run \`git -C ~/.my-graft status\` to see why.`;
   }
-  const pushed = await run($, ["git", "-C", clone, "push", "origin", branch], network);
+  const pushed = await run(
+    $,
+    ["git", "-C", clone, "push", "origin", `refs/heads/${branch}`],
+    network,
+  );
   if (!pushed.isOk) {
-    return `Graft settings: ${setting.key} is committed but not pushed (${firstLine(pushed)}). Run \`git -C ~/.my-graft push origin ${branch}\`.`;
+    return `Graft settings: ${setting.key} is committed but not pushed (${firstLine(pushed)}). Run \`git -C ~/.my-graft push origin refs/heads/${branch}\`.`;
   }
 
   return undefined;

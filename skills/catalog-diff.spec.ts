@@ -201,6 +201,38 @@ describe("catalog-diff.ts survival", () => {
     expect(stderr).toContain(`the settings catalog in ${COMMON} at ${clone}`);
   });
 
+  it("reads the working tree's catalog from common.md in the old layout", () => {
+    const dir = repo();
+    const base = commit(dir, { [COMMON]: common(["a.one", "b.two"]) });
+    const clone = commit(dir, { [COMMON]: common(["a.one", "b.two", "c.mine"]) }, [base]);
+    setUpstream(dir, commit(dir, { [COMMON]: common(["a.one"]) }, [base]), "main");
+    rmSync(join(dir, "skills"), { recursive: true });
+    setWorkingTree(dir, { [COMMON]: common(["a.one"]) });
+
+    const { status, missing } = run(dir, clone, "upstream/main");
+
+    expect(status).toBe(0);
+    expect(missing).toEqual([
+      { key: "c.mine", file: COMMON, row: "| `c.mine` | `on`   | off     | Does c.mine. |" },
+    ]);
+  });
+
+  it("exits non-zero when the working tree has no catalog", () => {
+    const dir = repo();
+    const clone = commit(dir, { [CATALOG]: catalog(["a.one"]) });
+    setUpstream(dir, clone);
+    rmSync(join(dir, "skills"), { recursive: true });
+
+    const neither = run(dir, clone);
+    expect(neither.status).toBe(1);
+    expect(neither.stderr).toContain(`has neither ${CATALOG} nor ${COMMON}`);
+
+    setWorkingTree(dir, { [COMMON]: "# Common\n\n## Settings\n\nNo table.\n" });
+    const unparsed = run(dir, clone);
+    expect(unparsed.status).toBe(1);
+    expect(unparsed.stderr).toContain(`does not parse (there is no ${CATALOG})`);
+  });
+
   it("compares with the upstream ref it is given", () => {
     const dir = repo();
     const base = commit(dir, { [CATALOG]: catalog(["a.one", "b.two"]) });

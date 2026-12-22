@@ -34,10 +34,22 @@ Run this step when the target is `~/.my-graft`, `~/.my-graft/.claude/plans/` hol
 git -C <target> remote add upstream <url>
 ```
 
-Fetch Graft and list what is new.
+Fetch Graft and check that `upstream` serves `<version>`.
 
 ```bash
-git -C <target> fetch upstream
+git -C <target> fetch --prune upstream
+git -C <target> rev-parse --verify --quiet refs/remotes/upstream/<version>
+```
+
+When the second command exits 1, stop. Say this upstream doesn't serve `<version>`, and list the version branches it has, ignoring names that only resemble a version.
+
+```bash
+git -C <target> for-each-ref --format='%(refname:lstrip=3)' refs/remotes/upstream/next 'refs/remotes/upstream/v[1-9]*'
+```
+
+List what is new.
+
+```bash
 git -C <target> log --oneline HEAD..upstream/<version>
 ```
 
@@ -120,7 +132,7 @@ Check that the merge kept every settings catalog key upstream did not remove.
 node ${CLAUDE_SKILL_DIR}/../catalog-diff.ts survival <target> <pre-merge OID> upstream/<version>
 ```
 
-It prints a JSON array with each lost key, the pre-merge `file` holding the catalog, and the key's `row` there. Skip a key whose row the user chose to drop in a Merge decision or an approved Review fix. Restore every other key's row in `<target>/skills/settings-catalog.md`, in that table's columns, asking first when no mod explains the key. When the script fails, show its error and ask whether to go on without the check or stop.
+It prints a JSON array with each lost key, the pre-merge `file` holding the catalog, and the key's `row` there. Skip a key whose row the user chose to drop in a Merge decision or an approved Review fix. Restore every other key's row in `<target>/skills/settings-catalog.md`, or in `<target>/skills/common.md`'s `## Settings` table when the target has no `settings-catalog.md`, in that table's columns, asking first when no mod explains the key. When the script fails, show its error and ask whether to go on without the check or stop.
 
 ## Interstock compliance
 

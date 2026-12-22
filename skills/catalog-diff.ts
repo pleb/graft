@@ -1,10 +1,11 @@
 // `survival <target> <pre-merge OID> <upstream ref>` prints, as a JSON array of { key, file, row },
 // each settings catalog key the pre-merge commit has, the target's working-tree catalog lacks, and
 // the upstream ref did not remove. `file` is where the pre-merge commit keeps the catalog and `row` is the key's table
-// row there. A commit keeps the catalog in skills/settings-catalog.md, or in skills/common.md's
+// row there. A commit or working tree keeps the catalog in skills/settings-catalog.md, or in skills/common.md's
 // `## Settings` table before that file existed.
 
 import { spawnSync } from "node:child_process";
+import { existsSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 import { join, resolve } from "node:path";
 import { cells, parseCatalog } from "./settings-catalog.ts";
@@ -68,21 +69,31 @@ function rowOf(markdown: string, key: string): string {
   );
 }
 
-async function survival(target: string, revision: string, upstreamRef: string): Promise<Missing[]> {
-  const oid = commit(target, revision);
-  const upstream = commit(target, upstreamRef);
-  const path = join(target, "skills", "settings-catalog.md");
+async function workingTreeKeys(target: string): Promise<Set<string>> {
+  const file = CATALOG_FILES.find((path) => existsSync(join(target, path)));
+  if (file === undefined) {
+    fail(`the working tree of ${target} has neither ${CATALOG_FILES.join(" nor ")}`);
+  }
+  const path = join(target, file);
   let text;
   try {
     text = await readFile(path, "utf8");
   } catch (error) {
     fail(`cannot read ${path}: ${(error as Error).message}`);
   }
-  const working = parseCatalog(text);
-  if (!working.isParsed) {
-    fail(`the settings catalog in ${path} does not parse: ${working.error}`);
+  const catalog = parseCatalog(text);
+  if (!catalog.isParsed) {
+    const missing = file === CATALOG_FILES[0] ? "" : ` (there is no ${CATALOG_FILES[0]})`;
+    fail(`the settings catalog in ${path} does not parse${missing}: ${catalog.error}`);
   }
-  const workingKeys = new Set(working.settings.map(({ key }) => key));
+
+  return new Set(catalog.settings.map(({ key }) => key));
+}
+
+async function survival(target: string, revision: string, upstreamRef: string): Promise<Missing[]> {
+  const oid = commit(target, revision);
+  const upstream = commit(target, upstreamRef);
+  const workingKeys = await workingTreeKeys(target);
   const before = catalogAt(target, oid, revision);
   const lost = [...before.keys].filter((key) => !workingKeys.has(key));
   if (lost.length === 0) {

@@ -8,7 +8,8 @@ on:
 permissions: {}
 
 concurrency:
-  group: pages
+  # One queue per branch, so a push to another version can't replace the default branch's pending deploy.
+  group: pages-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:

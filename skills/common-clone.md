@@ -44,11 +44,14 @@ The clone is `<target>`, or `~/.my-graft` for a caller that does not follow `## 
 git -C <target> branch --show-current
 ```
 
-`<version>` is that branch. It must be `next` or match `v[1-9][0-9]*`, or be `main` when `/graft:update` is the caller. On any other branch, or none, list the version branches the clone has, tell the user to switch to one with `git -C <target> switch <version>` and run the command again, and stop.
+`<version>` is that branch. It must be `next` or match `v[1-9][0-9]*`, or be `main` when `/graft:update` is the caller. On `main` with any other caller, stop and tell the user to run `/graft:update`; give no switch command. On any other branch, or none, list the version branches the clone and `origin` have, ignoring names that only resemble a version.
 
 ```bash
-git -C <target> branch --list next 'v[1-9]*'
+git -C <target> fetch origin
+git -C <target> for-each-ref --format='%(refname)' refs/heads/next 'refs/heads/v[1-9]*' refs/remotes/origin/next 'refs/remotes/origin/v[1-9]*'
 ```
+
+Then stop, and tell the user to switch to one of them and run the command again. The command is `git -C <target> switch <version>` for a branch under `refs/heads/`, and `git -C <target> switch --track origin/<version>` for one only under `refs/remotes/origin/`. When it lists none, say that neither the clone nor `origin` has a version branch.
 
 Check that the clone has no changed or untracked files.
 
@@ -61,7 +64,7 @@ It prints only the `## <version>...origin/<version>` line. If it prints more, wo
 Bring in mods pushed to `origin` from the user's other machines.
 
 ```bash
-git -C <target> pull --ff-only origin <version>
+git -C <target> pull --ff-only origin refs/heads/<version>
 ```
 
 If the pull cannot fast-forward, help the user merge `origin/<version>`; never rebase. For any conflicts, read the registry to understand what each mod changes, and get a decision from the user on how to resolve them.
@@ -101,7 +104,7 @@ The caller gives a branch name and PR guidance. A personal clone pushes to `<ver
 For a personal clone, push and stop.
 
 ```bash
-git -C <target> push origin <version>
+git -C <target> push origin refs/heads/<version>
 ```
 
 For a shared stock, with the commit on local `<version>`, pick the branch: the caller's name, with `-2`, `-3`, ... appended while the name is taken. A name is taken when it exists locally, on `origin`, or as the head of any PR.
