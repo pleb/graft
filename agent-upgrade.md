@@ -42,25 +42,31 @@ For each one that would change how Graft works for you, you're asked whether to 
 
 ## Before you start
 
-When `origin` and `upstream` are the same repo, stop: that repo's versions are its own branches, and `git -C <target> switch v1` moves the clone to one.
+When `origin` and `upstream` are the same repo, stop: that repo's versions are its own branches, and `git -C <target> switch --no-guess v1 || git -C <target> switch --track origin/v1` moves the clone to one.
 
 ### Look for an interrupted upgrade
 
+`graft.pending`, in the clone's own git config, says what is unfinished.
+
 ```bash
+git -C <target> config --local --get graft.pending
 git -C <target> branch --show-current
-git -C <target> status --short
+git -C <target> status --short --untracked-files=all
 git -C <target> rev-parse --verify --quiet MERGE_HEAD
 ```
 
-On `main`, go to `### Check main`. On another branch with changed files, the upgrade was interrupted before a commit. Say what is there and ask:
+When the first prints nothing or `waiting main v1`, go to `### Check main`. When it prints anything else but `upgrade main v1`, stop and tell the user to run `/graft:update`, which finishes that first.
 
-- **Continue**, offered when the last command prints a commit: finish that merge from `### Resolve` to `### Commit`, with `git -C <target> rev-parse HEAD` as `<before>`. When `refs/heads/main` holds the commit it printed, `### Newer commits on main` says what differs. Then carry on below, taking this answer for the **Continue** question there too.
-- **Start again**: clear it as `### Stop before the commit` says.
+With changed files on a branch other than `<work>` or a `graft/main-into-*` one, stop and ask the user to commit or stash them. With changed files or a merge in progress on one of those, list every changed file and ask:
+
+- **Continue**, offered when the last command prints a commit: finish that merge from `### Resolve` to `### Commit`, with `git -C <target> rev-parse HEAD` as `<before>`. When `refs/heads/main` holds the commit it printed, `### Newer commits on main` says what differs. This answers the **Continue** question below too.
+- **Discard these files**: run the first block of `### Stop`.
+- **Leave them**: stop here, changing nothing.
 
 Then go to `main`.
 
 ```bash
-git -C <target> switch main
+git -C <target> switch --no-guess main || git -C <target> switch --track origin/main
 ```
 
 ### Check main
@@ -79,7 +85,7 @@ The last command prints only `## main...origin/main`. If it prints more, work wi
 git -C <target> merge-base --is-ancestor refs/remotes/upstream/main refs/heads/main
 ```
 
-When it exits 1, stop and tell the user to run `/graft:update` first or, for an interstock whose update PR is open, to merge that PR first.
+When it exits 1, clear `graft.pending` if it is set, with the last command in `### Stop`, then stop and tell the user to run `/graft:update` first or, for an interstock whose update PR is open, to merge that PR first.
 
 For an interstock, also:
 
@@ -87,6 +93,12 @@ For an interstock, also:
 - Check that merge commits are allowed with `gh repo view <origin-repo> --json mergeCommitAllowed`. When it is `false`, ask the user to enable them, then check again; stop if they decline.
 
 ### Pick up earlier work
+
+Mark the upgrade as unfinished. From here, each stop follows `### Stop`.
+
+```bash
+git -C <target> config --local graft.pending "upgrade main v1"
+```
 
 Take the first that applies. With none, go to `## Upgrade`.
 
@@ -96,11 +108,16 @@ Take the first that applies. With none, go to `## Upgrade`.
 git -C <target> show refs/remotes/origin/v1:agent-upgrade.md | head -n 1
 ```
 
-When that isn't `# Upgrade to v1`, the branch isn't Graft's: stop, and ask the user to rename it on `origin`. Otherwise switch to it, with the first command when `git -C <target> branch --list v1` prints it, else the second. Then bring it up to date, merging `origin/v1` when it can't fast-forward.
+When that isn't `# Upgrade to v1`, the branch isn't Graft's: stop, and ask the user to rename it on `origin`. Otherwise, list the commits only this clone's `v1` has.
 
 ```bash
-git -C <target> switch v1
-git -C <target> switch --track origin/v1
+git -C <target> log --oneline --no-merges refs/heads/v1 --not refs/remotes/origin/v1 refs/heads/main refs/remotes/upstream/v1
+```
+
+When it prints any, show them and ask: **Publish them** (personal clone only), or **Keep them apart**, which renames the branch with `git -C <target> branch -m v1 v1-old`, adding `-2`, `-3` and so on while the name is taken. Then switch to `v1` and bring it up to date, merging `origin/v1` when it can't fast-forward.
+
+```bash
+git -C <target> switch --no-guess v1 || git -C <target> switch --track origin/v1
 git -C <target> pull --ff-only origin refs/heads/v1
 ```
 
@@ -162,14 +179,14 @@ git -C <target> rev-parse HEAD
 git -C <target> merge --no-ff --no-commit refs/heads/main
 ```
 
-Go through `### Resolve` to `### Commit`, with these differences:
+When it says `Already up to date`, skip to the PR. Otherwise, go through `### Resolve` to `### Commit`, with these differences:
 
 - List `main`'s mods with `git -C <target> log --no-merges --format=%s <before>..refs/heads/main -- <file>`.
 - In `graft-settings.json`, keep the settings from both sides.
 - Check for lost settings with `refs/heads/main` as `<before>`.
 - The review's target is `git -C <target> diff --cached <before>`.
 
-Then follow `## Settings` for the removed settings the merge put in `graft-settings.json` only.
+Then, unless `<base>` is `<work>` and its `## Settings` is still to come, follow `## Settings` for the removed settings the merge put in `graft-settings.json` only, and commit the answers as `Settle settings from main`.
 
 On a PR branch, then follow `### Raise a PR` into `<base>`, and stop.
 
@@ -261,19 +278,29 @@ git -C <target> add -A
 git -C <target> commit --no-edit
 ```
 
-### Stop before the commit
+### Stop
 
-When the user stops, clear the merge and go back to `main`. `<work>` stays, and the next `/graft:update` picks it up.
+With changed files, list every one with `git -C <target> status --short --untracked-files=all` and ask whether to discard them. On a no, leave the clone as it is, and the next `/graft:update` carries on from there.
 
 ```bash
 git -C <target> reset --hard
 git -C <target> clean -fd
-git -C <target> switch main
+```
+
+With a clean tree, go back to `main` and clear the mark. `<work>` stays, and the next upgrade picks it up.
+
+```bash
+git -C <target> switch --no-guess main || git -C <target> switch --track origin/main
+git -C <target> config --local --unset graft.pending
 ```
 
 ## Settings
 
-Skip this section when `git -C <target> log --format=%s refs/heads/main..HEAD` lists `Settle the settings v1 removed`, unless `### Newer commits on main` sent you here.
+Skip this section when this lists `Settle the settings v1 removed`, unless `### Newer commits on main` sent you here.
+
+```bash
+git -C <target> log --format=%s HEAD --not refs/heads/main refs/remotes/upstream/v1
+```
 
 Find the values in `<target>/graft-settings.json`. `pr.mode` is written `{ "pr": { "mode": "<value>" } }`, at the top level or under a path key that limits it to a repo or folder. A setting with no top-level value has its default.
 
@@ -294,7 +321,7 @@ Ask about each setting once, all in one call, with the options **Keep it as a mo
 
 For each one to keep, read `<target>/skills/modify/SKILL.md` and follow its sections `## Implement`, `## Record`, `## Validate` and `## Commit and push`, up to and including its commit, with the table's text as the approved plan and `<work>` as the branch. When a mod fails, clear its changes with `git -C <target> reset --hard` and `git -C <target> clean -fd`, and leave its setting where it is.
 
-Remove a setting from `<target>/graft-settings.json` once its mod is committed or the user chose v1's behaviour, with each object that leaves empty. Leave a value you didn't ask about, which matches v1 and does nothing there. Then commit the answers, with one line for each setting saying whether it was kept, dropped or left, and why.
+After the last mod, edit `<target>/graft-settings.json` once: remove each setting whose mod is committed or for which the user chose v1's behaviour, with each object that leaves empty. Leave a value you didn't ask about, which matches v1 and does nothing there. Then commit the answers, with one line for each setting saying whether it was kept, dropped or left, and why.
 
 ```bash
 git -C <target> add -A
@@ -340,11 +367,7 @@ Read `<target>/skills/pr/SKILL.md` and follow it, running each command from `<ta
 - When the user went on past an `npm run test:site` failure, require a note that it fails and that deploys fail until it passes.
 - When no review ran, the Graft line is `_Graft: validated, not AI-reviewed._`.
 
-Then go back to `main`, even when the PR wasn't raised. Say that the PR needs merging with a merge commit, and that `/graft:update` finishes the upgrade after that.
-
-```bash
-git -C <target> switch main
-```
+Then go back to `main` and clear the mark as `### Stop` says, even when the PR wasn't raised. Say that the PR needs merging with a merge commit, and that `/graft:update` finishes the upgrade after that.
 
 ### Finish an interstock
 
@@ -353,7 +376,7 @@ Follow `### Newer commits on main` with `v1-staging` as `<base>`. Then create `v
 ```bash
 git -C <target> push origin refs/remotes/origin/v1-staging:refs/heads/v1
 git -C <target> fetch origin
-git -C <target> switch --track origin/v1
+git -C <target> switch --no-guess v1 || git -C <target> switch --track origin/v1
 ```
 
 Then follow `### Make v1 the default`.
@@ -364,33 +387,45 @@ Then follow `### Make v1 the default`.
 gh repo view <origin-repo> --json defaultBranchRef --jq .defaultBranchRef.name
 ```
 
-When it isn't `v1`, change it. For an interstock, when the user isn't an admin of the repo, say that an admin has to change it, and carry on.
+When it isn't `v1`, change it.
 
 ```bash
 gh repo edit <origin-repo> --default-branch v1
 ```
 
-A personal clone is done. For an interstock, when `origin` still has `v1-staging` and the first command below succeeds, delete it.
+For an interstock, when `origin` still has `v1-staging` and the first command below succeeds, delete it.
 
 ```bash
 git -C <target> merge-base --is-ancestor refs/remotes/origin/v1-staging refs/remotes/origin/v1
 git -C <target> push origin --delete refs/heads/v1-staging
 ```
 
-For a publishing interstock, when `gh run list --workflow pages.yml --branch v1 --status success --limit 1 -R <origin-repo>` lists no run, ask the user to add `v1` to the allowed branches of the `github-pages` environment, in the repo's Settings under Environments. Once they have, run the Pages workflow, and read its result as `## Publish the simulator` in `<target>/interstock.md` does.
+For a publishing interstock whose default branch is `v1`, when `gh run list --workflow pages.yml --branch v1 --status success --limit 1 -R <origin-repo>` lists no run, ask the user to add `v1` to the allowed branches of the `github-pages` environment, in the repo's Settings under Environments. Once they have, run the Pages workflow, and read its result as `## Publish the simulator` in `<target>/interstock.md` does.
 
 ```bash
 gh workflow run pages.yml -R <origin-repo> --ref v1
+```
+
+When all of this is done, clear the mark with the first command. When a step has to wait, such as for a repo admin, say what is left and who does it, and run the second: the next `/graft:update` tries it again, and nothing else is held up.
+
+```bash
+git -C <target> config --local --unset graft.pending
+git -C <target> config --local graft.pending "waiting main v1"
 ```
 
 ## Undo
 
 Follow this section when the user asks to go back. `v1` stays, here and on `origin`, and a later upgrade merges newer commits on `main` into it.
 
-With a clean tree, switch back and restore the default branch.
+With a clean tree, switch back. When that fails because there is no `main` here or on `origin`, say there is no earlier version to go back to, and stop.
 
 ```bash
-git -C <target> switch main
+git -C <target> switch --no-guess main || git -C <target> switch --track origin/main
+```
+
+Then restore the default branch, and clear `graft.pending` when it is set.
+
+```bash
 gh repo edit <origin-repo> --default-branch main
 ```
 

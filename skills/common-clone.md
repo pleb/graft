@@ -38,21 +38,23 @@ Picking the registry edits nothing. When `INTERSTOCK-MODS.md` exists, read it as
 
 ## Sync the clone
 
-The clone is `<target>`, or `~/.my-graft` for a caller that does not follow `## Target clone`. Read the branch it has checked out.
+The clone is `<target>`, or `~/.my-graft` for a caller that does not follow `## Target clone`. Before anything else, read whether an upgrade or a switch of version is unfinished in it.
+
+```bash
+git -C <target> config --local --get graft.pending
+```
+
+- Nothing: carry on.
+- `upgrade <from> <to>` or `switch <from> <to>`: `/graft:update` goes to its `## Finish a stopped upgrade`. Any other caller stops and tells the user to run `/graft:update`.
+- `waiting <from> <to>`: a last step waits on someone. `/graft:update` follows its `## Finish a stopped upgrade`, then carries on. Any other caller carries on.
+
+Read the branch it has checked out.
 
 ```bash
 git -C <target> branch --show-current
 ```
 
-`<version>` is that branch. It must be `next` or match `v[1-9][0-9]*`, or be `main` when `/graft:update` is the caller. On `main` with any other caller, stop and tell the user to run `/graft:update`; give no switch command.
-
-An upgrade or a switch stopped part-way when the branch name starts with `graft/upgrade-` or `graft/main-into-`, or when it is a version that the next command doesn't print. `/graft:update` then follows its `## Finish a stopped upgrade`; any other caller stops and tells the user to run `/graft:update`.
-
-```bash
-git -C <target> ls-remote --heads origin refs/heads/<version>
-```
-
-On any other branch, or none, list the version branches the clone and `origin` have, ignoring names that only resemble a version.
+`<version>` is that branch. It must be `next` or match `v[1-9][0-9]*`, or be `main` when `/graft:update` is the caller. On `main` with any other caller, stop and tell the user to run `/graft:update`; give no switch command. On any other branch, or none, list the version branches the clone and `origin` have, ignoring names that only resemble a version.
 
 ```bash
 git -C <target> fetch origin
