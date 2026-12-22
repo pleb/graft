@@ -3,7 +3,7 @@ name: update
 description: Merges the latest Graft from upstream into your clone, keeping your mods, reviews the merge when the registry has mods, and pushes it to your Graft repo, or raises a PR for an interstock or pleb/graft. Asks before merging unless the arguments, or update.mode when they name no mode, say auto.
 argument-hint: "[mode: ask (default) | auto]"
 disable-model-invocation: true
-allowed-tools: Bash(node ${CLAUDE_SKILL_DIR}/../settings.ts *), Bash(node ${CLAUDE_SKILL_DIR}/../catalog-diff.ts *), Bash(node ${CLAUDE_SKILL_DIR}/../settings-migrate.ts *)
+allowed-tools: Bash(node ${CLAUDE_SKILL_DIR}/../settings.ts *), Bash(node ${CLAUDE_SKILL_DIR}/../catalog-diff.ts *)
 ---
 
 You bring `<target>` up to date with Graft and keep the user's mods.
@@ -43,7 +43,7 @@ git -C <target> log --oneline HEAD..upstream/main
 
 The target is an interstock when the registry is `INTERSTOCK-MODS.md`.
 
-With nothing new, say Graft is up to date. If Sync pulled any commits and the target is `~/.my-graft`, ask the user to run `/reload-plugins`. Then follow common-clone.md's `## Personal clone` and run `## Migrate settings`. For an interstock that committed anything there, follow common-clone.md's `## Publish the change` with `## Commit and push`'s branch and PR guidance. Give Report's settings items, then stop.
+With nothing new, say Graft is up to date and stop. If Sync pulled any commits and the target is `~/.my-graft`, first ask the user to run `/reload-plugins`.
 
 Otherwise, summarise the incoming changes in a few lines from the commit subjects and the files they change.
 
@@ -187,8 +187,6 @@ git -C <target> commit --no-edit
 
 Staging everything is safe because Sync required a clean tree.
 
-For a shared stock, run `## Migrate settings` now.
-
 Then follow common-clone.md's `## Publish the change` with the branch `graft/update-<YYYY-MM-DD>` (today's date) and this PR guidance:
 
 - Start the body with this alert, verbatim:
@@ -200,35 +198,7 @@ Then follow common-clone.md's `## Publish the change` with the branch `graft/upd
 
 - Require as listed items the incoming changes, each conflict resolution, each compliance fix, and each review finding acted on with its fix.
 - When the user went on past a `test:site` failure, require a note that `npm run test:site` fails and deploys fail until the scenarios pass.
-- When `## Migrate settings` kept or dropped keys, require each as a listed item.
 - When Review ran, keep the PR skill's Graft line; otherwise the Graft line is `_Graft: validated, not AI-reviewed._`.
-
-For a personal clone, `## Publish the change`'s "push and stop" ends publishing, not the update; run `## Migrate settings` next.
-
-## Migrate settings
-
-Classify the settings files against the merged migration guide. `<user>` is `--user ~/.my-graft/graft-settings.json` when the target is `~/.my-graft`, else nothing. `<project>` is the cwd's repo top level (`git rev-parse --show-toplevel`), else the cwd.
-
-```bash
-node ${CLAUDE_SKILL_DIR}/../settings-migrate.ts <target> --project <project> <user>
-```
-
-It prints a JSON array with one entry per file found, and one for the `--user` file even when it is missing. When `<origin-repo>` is `pleb/graft`, whether Graft was up to date or merged, end this step here and give the result in Report. Otherwise:
-
-- A `newer` file: say the clone is behind it, and leave it. A `malformed` or `unreadable` file: give its error, and leave it.
-- Each `added values` row and each `removed` row with outcome `no-change`: tell the user once per key, with the row's `note`. An `unknown` row: say it was skipped.
-- Each key with a `removed` row of outcome `change` in any file: when the user dropped the key's row in a Merge decision or an approved Review fix, add the key to `--drop`. Otherwise ask once for the key whether to keep it as a custom mod, giving the row's `note` and naming every such file and each value in its `differs` with where it is set (an entry with `isUnset` as unset, with its old default).
-- A key from the previous bullet whose catalog row, at the last commit whose catalog has it, has a Shown when: settle the other keys first. Ask about it only when the condition's key is in the target's catalog (kept or restored) and, using the settled values, the condition holds in a layer (the defaults or a scope) where this key's changed value is in effect, set there or inherited; otherwise add it to `--drop`.
-- Each yes: record `git -C <target> rev-parse HEAD`, then Read `${CLAUDE_SKILL_DIR}/../modify/SKILL.md` and follow it, restoring the setting as it was at the last commit whose catalog has the row (the catalog row, its `docs/settings.md` section, and every consumer of the key in skills, agents, hooks and `features/` code), and check that the kept value behaves as before. A stop in modify ends modify, not the update. For an interstock, follow only modify's `## Read the registry`, `## Settle`, `## Implement`, `## Record` and `## Validate` on local `main`, then commit with the Change as the subject.
-- Each no, and each re-add that stops or fails: add the key to `--drop`, after a failed re-add first running `git -C <target> reset --hard <recorded OID>` and `git -C <target> clean -fd`.
-
-Write the migration with the same `<project>` and `<user>`, and one `--drop` per key added to it.
-
-```bash
-node ${CLAUDE_SKILL_DIR}/../settings-migrate.ts <target> --project <project> <user> --write --drop <key>
-```
-
-Say that each key in a file's `ignoredDrops` was kept because the target's catalog has it. Commit each written file inside `<target>` that git does not ignore, a created `--user` file included, on `main`, with the subject `Migrate settings to version <N>`. A personal clone pushes it (`git -C <target> push origin main`); an interstock's goes into the update PR. Never commit a file in another repo.
 
 ## Report
 
@@ -239,5 +209,4 @@ Say that each key in a file's `ignoredDrops` was kept because the target's catal
 - Review findings acted on, with their fixes.
 - For a shared stock, the PR URL and that it needs merging with a merge commit, not squash or rebase. When no PR was raised, the branch, with the PR guidance above (the Graft line chosen and the items filled in) as the arguments to pass to `/graft:pr`.
 - When `## Personal clone` set the gh default, say so.
-- Settings items: each file's settings version before and after, each notice, each key kept as a mod, each dropped key with how its behaviour changes, and each written file outside `<target>`, uncommitted, for the user to commit. For `pleb/graft`, what migrating would do.
 - When the target is `~/.my-graft`, ask the user to run `/reload-plugins`.

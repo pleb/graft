@@ -1,7 +1,7 @@
 import { atom, read, update } from "claude-code";
 import type { Elements, EngineInterface, Register } from "claude-code";
 
-import { parseCatalog, parseMigrations } from "../skills/settings-catalog";
+import { parseCatalog } from "../skills/settings-catalog";
 import type { Catalog, CatalogSetting } from "../skills/settings-catalog";
 import {
   DEFAULT_SOURCE,
@@ -60,8 +60,6 @@ const notice = atom({ plugin: "graft", key: "notice" } as const, "");
 const effectivePath = atom({ plugin: "graft", key: "effectivePath" } as const, "");
 const LOOK_KEY = "updateLook";
 const NOTICE_KEY = "updateNotice";
-const SETTINGS_CHANGED =
-  "Graft's settings have changed. Run /graft:update outside a Graft checkout.";
 
 type Json = Record<string, unknown>;
 
@@ -160,11 +158,10 @@ function parseFile(text: string | undefined): ParsedJson {
   };
 }
 
-const readCatalog = ($: EngineInterface) =>
-  readText($, `${$.plugin.root}/skills/settings-catalog.md`).catch(() => undefined);
-
 async function load($: EngineInterface): Promise<Loaded> {
-  const markdown = await readCatalog($);
+  const markdown = await readText($, `${$.plugin.root}/skills/settings-catalog.md`).catch(
+    () => undefined,
+  );
   const catalog: Catalog =
     markdown === undefined
       ? { isParsed: false, error: "skills/settings-catalog.md cannot be read" }
@@ -452,27 +449,6 @@ async function checkForUpdate($: EngineInterface) {
   if (sha !== undefined && (sha !== known || first === undefined || first.kind === "unknown")) {
     await notify($, mode, sha, await checkBehind(sha, git));
   }
-}
-
-async function checkSettingsVersion($: EngineInterface) {
-  const clone = await clonePath($);
-  const notified = await $.state.get({ plugin: "graft", key: "hasNotifiedSettings" } as const);
-  if (clone === undefined || notified.value === true) {
-    return;
-  }
-  const markdown = await readText($, `${clone}/skills/settings-catalog.md`);
-  const guide = markdown === undefined ? undefined : parseMigrations(markdown);
-  const parsed = parseSettingsFile(await readText($, `${clone}/${FILE}`));
-  if (
-    !guide?.isParsed ||
-    !parsed.isParsed ||
-    parsed.file.versionError !== undefined ||
-    parsed.file.version >= guide.currentVersion
-  ) {
-    return;
-  }
-  await $.state.set({ plugin: "graft", key: "hasNotifiedSettings" } as const, true);
-  $.ui.toast(SETTINGS_CHANGED);
 }
 
 // Clears the persistent status line once the clone has the SHA it named.
@@ -983,7 +959,6 @@ export const register: Register = (on) => {
     if (e.isInteractive) {
       try {
         $.clock.after(0, () => void checkForUpdate($).catch(() => undefined));
-        $.clock.after(0, () => void checkSettingsVersion($).catch(() => undefined));
       } catch {
         // A Claude Code without $.clock.after shows no update notices.
       }

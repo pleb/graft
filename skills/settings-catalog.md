@@ -20,20 +20,3 @@ Code reads this file; skills and agents only edit it.
 | `pr.state` | `ready` | draft | | The state `/graft:pr` opens a new PR in when the command doesn't name one. |
 | `update.mode` | `auto` | ask | | Whether `/graft:update` asks before merging when the command doesn't name a mode. With `auto`, it merges straight away. |
 | `update.notify` | `daily`, `sha`, `persistent`, `off` | session | | When Graft tells you your clone is behind upstream. `daily` tells you at most once a day, `sha` once per new upstream commit, `persistent` as a status line until you update, and `off` never, with no check. Only the top-level value counts; per-repo and path overrides don't apply. |
-
-## Migrations
-
-A stock change that adds values to a setting or removes one adds a row with the next Version.
-
-- Added values: Values lists the new values, and Default and Behaves as are empty.
-- Removed: Values lists every value the setting allowed, its default included, or is `text` for a free-text setting. Default is its old default. Behaves as is the value whose behaviour stock now has.
-- Note: what `/graft:update` tells the user about the change.
-
-<!-- oxfmt-ignore -->
-| Version | Key | Change | Values | Default | Behaves as | Note |
-| --- | --- | --- | --- | --- | --- | --- |
-| 1 | `pr.mode` | removed | `auto`, `manual` | manual | auto | `/graft:orchestrate` and `/graft:execute` now raise one PR per changed repo unless you tell them not to, and they and `/graft:pr` attach screenshots when the work changes a UI they can capture. |
-| 1 | `orchestrate.agentDoesManualChecks` | removed | `true`, `false` | false | true | `/graft:orchestrate` and `/graft:execute` now have an agent run every Manual check it can, and list the checks that need a person in their report. Some checks may write to a shared database or service. |
-| 1 | `orchestrate.manualChecks` | removed | `pause`, `defer`, `ask` | ask | defer | `/graft:orchestrate` and `/graft:execute` no longer pause for Manual checks or ask how to handle them; they list the checks that need a person in their report. |
-| 1 | `plan.manualChecksQuestion` | removed | `finish`, `orchestrate` | orchestrate | orchestrate | `/graft:plan` and `/graft:orchestrate` no longer ask how to handle a plan's Manual checks. |
-| 1 | `diff.fileList` | removed | `tree`, `flat` | flat | tree | New `/graft:diff` pages start with the tree file list; you can still switch to flat on the page. |

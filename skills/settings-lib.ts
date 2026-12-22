@@ -8,13 +8,7 @@ export type SkillValues = Record<string, Record<string, unknown>>;
 
 export type Scope = { key: string; overrides: SkillValues };
 
-// `version` is `graft.settingsVersion`, 0 when absent or malformed; `versionError` says why it is malformed.
-export type SettingsFile = {
-  defaults: SkillValues;
-  scopes: Scope[];
-  version: number;
-  versionError?: string;
-};
+export type SettingsFile = { defaults: SkillValues; scopes: Scope[] };
 
 export type ParsedFile =
   | { isParsed: true; file: SettingsFile }
@@ -56,8 +50,8 @@ export const DEFAULTS_SOURCE = "Defaults";
 
 const SUBTREE = "/*";
 
-// The top-level key that holds `settingsVersion`; it is never a skill.
-export const GRAFT_KEY = "graft";
+// A top-level key some files hold (`"graft": { "settingsVersion": 1 }`); it is ignored, never a skill.
+const GRAFT_KEY = "graft";
 
 const isObject = (value: unknown): value is Record<string, unknown> =>
   typeof value === "object" && value !== null && !Array.isArray(value);
@@ -87,27 +81,9 @@ function skillValues(entry: Record<string, unknown>, where: string): SkillValues
   return values;
 }
 
-function settingsVersion(entry: unknown): { version: number; versionError?: string } {
-  const version = isObject(entry) ? entry.settingsVersion : undefined;
-  if (entry === undefined || (isObject(entry) && version === undefined)) {
-    return { version: 0 };
-  }
-  if (typeof version === "number" && Number.isSafeInteger(version) && version >= 0) {
-    return { version };
-  }
-  const shown = isObject(entry) ? JSON.stringify(version) : JSON.stringify(entry);
-
-  return {
-    version: 0,
-    versionError: isObject(entry)
-      ? `graft.settingsVersion is not a non-negative integer: ${shown}`
-      : `graft is not an object: ${shown}`,
-  };
-}
-
 export function parseSettingsFile(text: string | undefined): ParsedFile {
   if (text === undefined) {
-    return { isParsed: true, file: { defaults: {}, scopes: [], version: 0 } };
+    return { isParsed: true, file: { defaults: {}, scopes: [] } };
   }
   let json: unknown;
   try {
@@ -141,12 +117,6 @@ export function parseSettingsFile(text: string | undefined): ParsedFile {
         error: `the overrides of ${JSON.stringify(key)} are not an object`,
       };
     }
-    if (GRAFT_KEY in overrides) {
-      return {
-        isParsed: false,
-        error: `the overrides of ${JSON.stringify(key)} hold ${JSON.stringify(GRAFT_KEY)}, which only the top level can`,
-      };
-    }
     const values = skillValues(overrides, `in ${JSON.stringify(key)}, the skill `);
     if (typeof values === "string") {
       return { isParsed: false, error: values };
@@ -158,7 +128,7 @@ export function parseSettingsFile(text: string | undefined): ParsedFile {
     return { isParsed: false, error: defaults };
   }
 
-  return { isParsed: true, file: { defaults, scopes, ...settingsVersion(json[GRAFT_KEY]) } };
+  return { isParsed: true, file: { defaults, scopes } };
 }
 
 const runningPlatform = () => (globalThis as { process?: { platform?: string } }).process?.platform;

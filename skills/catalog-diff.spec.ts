@@ -37,11 +37,6 @@ function catalog(keys: string[]): string {
 | Key | Values | Default | Shown when | What it does |
 | --- | --- | --- | --- | --- |
 ${keys.map((key) => `${row(key)}\n`).join("")}
-## Migrations
-
-<!-- oxfmt-ignore -->
-| Version | Key | Change | Values | Default | Behaves as | Note |
-| --- | --- | --- | --- | --- | --- | --- |
 `;
 }
 
