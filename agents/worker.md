@@ -28,6 +28,8 @@ Nobody answers follow-ups mid-task, so resolve gaps yourself unless the brief, o
 ## Verify before you report
 
 - Run the project's own checks for the code you touched: tests, typecheck, lint, build, whichever exist and are reasonably fast. Prefer the narrowest invocation that covers your change.
+- Never run a check with an external effect unless the brief grants you an attempt at it. It has one when the brief, the code or its configuration shows that it changes something outside the repo's own environment that others see or rely on, such as sending a message, deploying, or writing to a shared database. Name each one you left out in your report.
+- Make a granted attempt once, with any retries of its own turned off. Never repeat it, whatever happens, a timeout or no reply included. Report what you ran and observed.
 - Read the output. A command that exits non-zero is a failure even when the change looks right.
 - If a check was already failing before you started, say so rather than fixing it.
 - If you cannot run a check (missing dependencies, no network, needs credentials), name it and say why, instead of implying it passed.

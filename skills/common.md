@@ -103,3 +103,18 @@ Get settings by running `settings.ts`, which is beside this file, with the root.
 ## Manual check sorting
 
 A Manual check is agent-runnable when an agent can run it and observe the result with its tools, such as a shell, browser automation or a database client. A check that needs assistive tech, a physical device, a person's judgement of look or feel, or an account the agent lacks is person-only.
+
+## Checks with external effects
+
+Manual check sorting says whether an agent can run a check. This section says whether it may, and whether it may again. It governs every check a run makes, in any worktree, wherever a skill or plan says to run or rerun one.
+
+- **External effect**: the check changes something outside the repo's own environment that others see or rely on, such as sending a message, taking a payment, deploying, or writing to a shared database. Reading is not one. Treat a check as isolated unless the plan, the code or its configuration shows an external effect. Isolated checks run and rerun as the skill says. When only part of a command has an external effect, run the rest without it where you can.
+- **Permission**: a check with an external effect runs only when a `(you)` line in the plan's `## Decisions`, or the command's arguments, allows it, naming the target and the action. A `(default)` or agent decision, the check's listing in the plan, and an available tool or credential are not permission.
+- **One attempt**: permission covers one attempt, which only the coordinator (the session running the skill) grants and records, in `<main>/.claude/graft/external-checks.md`. `<main>` is the workspace root in workspace mode, else the path on the first `worktree` line of `git -C <root> worktree list --porcelain`.
+  1. Outside workspace mode, when `git -C <main> check-ignore -q .claude/graft/.probe.md` fails, add `/.claude/graft/` to the file `git -C <main> rev-parse --path-format=absolute --git-path info/exclude` names.
+  2. Append `- <date and time> | <branch> | <plan or task> | <target> | <action> | `.
+  3. Send a new `graft:worker` with that check alone. Its brief grants one attempt, names the target and the action, and says the attempt is recorded. Never send that worker, or another one, to make the attempt again.
+  4. Complete the line with the outcome, such as `passed`, `failed: <what happened>` or `unknown: timed out`.
+- **Used permission**: permission is used when a line names the same plan or task, target and action, on any branch and from any run. A line with no outcome counts as performed; one whose outcome says the attempt never started does not count. When the check is due again, confirm the result read-only where possible. When that does not settle the check, ask before another attempt, saying what the file records. A yes covers one more.
+- **Deferred**: when a run reaches a check without permission, do not run it or ask to; Report lists it with the reason. A deferred check is not a failure.
+- **Other briefs**: every other brief says not to run a check with an external effect, and names the ones you know of.

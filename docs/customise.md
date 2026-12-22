@@ -2,7 +2,7 @@
 
 Prompts for common changes to your copy of Graft. Each section says what Graft does now and gives a [`/graft:modify`](./commands.md#graftmodify) prompt that changes it. Edit the prompt to fit, then paste it into Claude Code.
 
-Manual checks are the hands-on checks a plan lists, such as trying a page in a browser.
+Manual checks are the hands-on checks a plan lists, such as trying a page in a browser. Any check that affects something outside the repo, such as sending a message, runs only with your permission.
 
 ## Raise PRs automatically only in yolo
 
@@ -14,7 +14,7 @@ Graft raises a PR at the end of orchestrate and execute unless you say not to.
 
 ## Never run Manual checks
 
-The agent runs every Manual check it can and lists the rest in its report.
+The agent runs every Manual check it can and may, and lists the rest in its report.
 
 ```text
 /graft:modify The agent never runs a plan's Manual checks. It runs only Automated checks, such as tests, and lists every Manual check in Report.
@@ -22,7 +22,7 @@ The agent runs every Manual check it can and lists the rest in its report.
 
 ## Leave some Manual checks to me
 
-The agent runs every Manual check it can, including ones you may want to do yourself.
+The agent runs every Manual check it can and may, including ones you may want to do yourself.
 
 ```text
 /graft:modify The agent runs the Manual checks it can, except those that meet any of these conditions, which it lists in Report:

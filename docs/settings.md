@@ -45,7 +45,7 @@ The most questions `/graft:plan` and `/graft:research` ask at once.
 Plan questions that have a clear recommendation.
 
 - `ask` (default)
-- `default`: record the recommendation as a decision in the plan. Plan still asks about risky parts (contracts, schemas, stored data, security, migrations) and about naming.
+- `default`: record the recommendation as a decision in the plan. Plan still asks about risky parts (contracts, schemas, stored data, security, migrations), about naming, and before it allows a check that affects something outside the repo.
 
 ### `plan.finishQuestion`
 

@@ -29,7 +29,7 @@ You run plan's phase to write a roadmap: a parent plan and one child plan per fe
   - `## Children`: one line per child in run order, `- <child>: <what it ships>`, followed by ` after <child>, ...` when it needs others built first. Every child comes after the children it needs.
   - `## Progress`: only a `<!-- graft-progress:start -->` line and a `<!-- graft-progress:end -->` line. Orchestrate owns it; reviews and revisions never edit it.
   - `## Integration`: each contract the children share, and the child that defines it.
-  - `## End-to-end checks`: **Automated** and **Manual** checks, run once every child has merged.
+  - `## End-to-end checks`: **Automated** and **Manual** checks, run once every child has merged. Permission for one with an external effect goes in the parent's `## Decisions`.
 - Issues in the arguments go on the parent as Resolves, never on a child.
 - Each child is an ordinary plan with no PR, push or merge-up milestones.
 - Each child records the base of every repo it changes, the default branch included: on its `## Repos` lines in workspace mode, else as `base:` in its front matter. A repo's base is its final merge target, and every child that changes the repo records the same one.

@@ -279,7 +279,7 @@ const scenario: Scenario = {
     },
     {
       type: "say",
-      text: "The plan is untracked, so its edits get no commits. Before shots: started a screenshot run; the work adds a 429 reply, not a UI fix, so no before-shot step, and the run records that. Milestone 3's Manual check is agent-runnable, so it runs in Agent checks once the branch is finished, and no person-only check is left to defer. Milestones 1 and 2 touch different files, so two workers run in parallel.",
+      text: "The plan is untracked, so its edits get no commits. Before shots: started a screenshot run; the work adds a 429 reply, not a UI fix, so no before-shot step, and the run records that. Milestone 3's Manual check calls a local server, so it is agent-runnable and has no external effect: it runs in Agent checks once the branch is finished, and no person-only check is left to defer. Milestones 1 and 2 touch different files, so two workers run in parallel.",
     },
     {
       type: "agent.start",

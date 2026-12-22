@@ -19,7 +19,7 @@ Ask every question with `AskUserQuestion`, whatever the mode. If a command fails
 
 **Pull requests.** `/graft:orchestrate` and `/graft:execute` finish by raising a pull request for each repo they changed. Say `no PR` when you don't want one. They, and `/graft:pr`, attach screenshots when the work changes a UI they can capture.
 
-**Manual checks.** An agent runs the hands-on checks in a plan that it can, and some of those may write to a shared database or service. Graft doesn't pause for the rest or ask how to handle them; it lists them for you in its report.
+**Manual checks.** An agent runs the hands-on checks in a plan that it can. Graft doesn't pause for the rest; it lists them for you in its report. A check of any kind that affects something outside your repo, such as sending a message or writing to a shared database, runs only when you allow it, and once each time you do. `/graft:plan` asks when a plan needs one.
 
 **Diff pages.** New `/graft:diff` pages start with the file list as a tree. You can still switch to flat on the page.
 
@@ -29,7 +29,7 @@ Ask every question with `AskUserQuestion`, whatever the mode. If a command fails
 | Setting | Its default was | What v1 does |
 | --- | --- | --- |
 | `pr.mode` | `manual` | Raises pull requests and attaches screenshots, as `auto` did |
-| `orchestrate.agentDoesManualChecks` | `false` | Has an agent run the manual checks it can, as `true` did |
+| `orchestrate.agentDoesManualChecks` | `false` | Has an agent run the manual checks it can, as `true` did, but one that affects something outside your repo only when you allow it |
 | `orchestrate.manualChecks` | `ask` | Lists the checks left for you in the report, as `defer` did |
 | `plan.manualChecksQuestion` | `orchestrate` | Nothing, because the question it moved is gone |
 | `diff.fileList` | `flat` | Starts with the tree, as `tree` did |

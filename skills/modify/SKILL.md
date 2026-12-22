@@ -47,7 +47,7 @@ Read `<target>/skills/orchestrate/SKILL.md` and follow its sections `## Execute`
 - Work in the clone on `<version>`, with no feature branch.
 - One commit for the whole mod, not one per milestone, made in Commit and push.
 - Skip `## Clean up`.
-- Do not sort Manual checks.
+- Do not sort Manual checks. Leave every check with an external effect to Report.
 - Review the whole mod once before Record: `graft:reviewer` and `graft:adversarial-reviewer` in parallel, both on `common.reviewerModel`, else Opus. This single review replaces Execute's review cadence. The target is the clone's uncommitted changes, by absolute path; the approved plan is the intent. Act on findings as Execute says.
 - Put review fixes in the uncommitted mod, not a separate fix commit.
 
@@ -94,7 +94,7 @@ A mod is done once `origin` has it, or its PR is raised.
 - The registry row.
 - The commit.
 - For a shared stock, the PR URL and that it needs merging, or the branch when no PR was raised.
-- Each Manual check in the plan.
+- Each Manual check in the plan, and each check left because it has an external effect.
 - When `## Personal clone` set the gh default, say so.
 - Anything left undone.
 - When the target is `~/.my-graft`, ask the user to run `/reload-plugins`.
