@@ -1,6 +1,6 @@
 # Graft settings
 
-Settings change how Graft's commands behave. To make Graft ask fewer questions, see [Fewer questions](../README.md#fewer-questions). When a setting lets Graft answer a question for you, it says what it picked.
+Settings change how Graft's commands behave. To make Graft ask fewer questions, see [Fewer questions](#fewer-questions). When a setting lets Graft answer a question for you, it says what it picked.
 
 ## Change a setting
 
@@ -11,6 +11,21 @@ You can also edit that file yourself, then commit and push it. Settings nest by 
 ```bash
 node ~/.my-graft/skills/settings.ts <repo path> --explain
 ```
+
+## Fewer questions
+
+These settings remove questions Graft asks. Opting in trades questions for risk: for each, the agent decides instead and says what it chose.
+
+- `plan.finishQuestion: skip` removes the Finish question, the last one `/graft:plan` and `/graft:research` ask before they wrap up.
+- `plan.clearQuestions: default` removes the plan questions that have a clear recommendation.
+- `research.steer: auto` removes the question of which threads to follow after each round of research.
+- `common.routineQuestions: auto` removes routine questions, such as linking an issue, ignoring the Graft folder or setting up research worktrees.
+- `plan.outsideRepoPlans: always` or `never` removes the question of whether to save plans and research outside a repo.
+- `research.uncommittedChanges: always` or `never` removes the question of whether experiments run on your uncommitted changes.
+- `update.mode: auto` removes the question before `/graft:update` merges.
+- `diff.comments: auto` removes the go-ahead `/graft:diff` waits for before changing code.
+
+For the fewest questions, use [`/graft:yolo`](./commands.md#graftyolo). It asks only when the request is unclear.
 
 ## General
 
