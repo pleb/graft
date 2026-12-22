@@ -1,6 +1,6 @@
-// `survival <target> <pre-merge OID>` prints, as a JSON array of { key, file, row }, each settings
-// catalog key the pre-merge commit has, the target's working-tree catalog lacks, and upstream did
-// not remove. `file` is where the pre-merge commit keeps the catalog and `row` is the key's table
+// `survival <target> <pre-merge OID> <upstream ref>` prints, as a JSON array of { key, file, row },
+// each settings catalog key the pre-merge commit has, the target's working-tree catalog lacks, and
+// the upstream ref did not remove. `file` is where the pre-merge commit keeps the catalog and `row` is the key's table
 // row there. A commit keeps the catalog in skills/settings-catalog.md, or in skills/common.md's
 // `## Settings` table before that file existed.
 
@@ -9,8 +9,7 @@ import { readFile } from "node:fs/promises";
 import { join, resolve } from "node:path";
 import { cells, parseCatalog } from "./settings-catalog.ts";
 
-const USAGE = "Usage: node catalog-diff.ts survival <target> <pre-merge OID>";
-const UPSTREAM = "upstream/main";
+const USAGE = "Usage: node catalog-diff.ts survival <target> <pre-merge OID> <upstream ref>";
 const CATALOG_FILES = ["skills/settings-catalog.md", "skills/common.md"];
 
 type Missing = { key: string; file: string; row: string };
@@ -69,9 +68,9 @@ function rowOf(markdown: string, key: string): string {
   );
 }
 
-async function survival(target: string, revision: string): Promise<Missing[]> {
+async function survival(target: string, revision: string, upstreamRef: string): Promise<Missing[]> {
   const oid = commit(target, revision);
-  const upstream = commit(target, UPSTREAM);
+  const upstream = commit(target, upstreamRef);
   const path = join(target, "skills", "settings-catalog.md");
   let text;
   try {
@@ -93,7 +92,7 @@ async function survival(target: string, revision: string): Promise<Missing[]> {
   const merged = git(target, ["merge-base", "--all", oid, upstream]);
   const bases = merged.stdout.split("\n").filter((line) => line !== "");
   const baseKeys = bases.map((base) => catalogAt(target, base, base).keys);
-  const upstreamKeys = catalogAt(target, upstream, UPSTREAM).keys;
+  const upstreamKeys = catalogAt(target, upstream, upstreamRef).keys;
   const isRemovedUpstream = (key: string) =>
     bases.length > 0 && baseKeys.every((keys) => keys.has(key)) && !upstreamKeys.has(key);
 
@@ -103,11 +102,11 @@ async function survival(target: string, revision: string): Promise<Missing[]> {
 }
 
 async function main(): Promise<void> {
-  const [command, target, revision, ...rest] = process.argv.slice(2);
-  if (command !== "survival" || !target || !revision || rest.length > 0) {
+  const [command, target, revision, upstreamRef, ...rest] = process.argv.slice(2);
+  if (command !== "survival" || !target || !revision || !upstreamRef || rest.length > 0) {
     fail(USAGE);
   }
-  console.log(JSON.stringify(await survival(resolve(target), revision), null, 2));
+  console.log(JSON.stringify(await survival(resolve(target), revision, upstreamRef), null, 2));
 }
 
 await main();

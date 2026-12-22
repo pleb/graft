@@ -37,6 +37,7 @@ import {
   readMode,
 } from "../features/update-check-lib";
 import type { Behind, Git, Look, Mode, Notice } from "../features/update-check-lib";
+import { isVersion } from "../features/version-lib";
 import type { GraftSettingsPane } from "../types";
 
 const PANE = "graft-settings";
@@ -285,6 +286,14 @@ async function run(
   }
 }
 
+// The version branch the clone is on. Undefined on any other branch, `main` included.
+async function followedVersion($: EngineInterface, clone: string): Promise<string | undefined> {
+  const ran = await run($, ["git", "-C", clone, "branch", "--show-current"]);
+  const branch = ran.stdout.trim();
+
+  return ran.isOk && isVersion(branch) ? branch : undefined;
+}
+
 const firstLine = (ran: Ran) =>
   ran.stderr.trim().split("\n")[0] || ran.stdout.trim().split("\n")[0] || "no output";
 
@@ -317,15 +326,17 @@ async function networkEnv($: EngineInterface, clone: string): Promise<Record<str
   return { GIT_TERMINAL_PROMPT: "0", GIT_SSH_COMMAND: sshCommand };
 }
 
-// `sha` is the last SHA found for `url`; a failed look keeps it.
+// `sha` is the last SHA found for `branch` at `url`; a failed look keeps it.
 type StoredLook = Look & { sha?: string };
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === "object" && value !== null;
 
+// A look stored before looks had a branch is dropped, so the next session looks again.
 function storedLook(value: unknown): StoredLook | undefined {
   return isRecord(value) &&
     typeof value.url === "string" &&
+    typeof value.branch === "string" &&
     typeof value.at === "number" &&
     typeof value.isOk === "boolean" &&
     typeof value.failures === "number" &&
@@ -397,7 +408,8 @@ async function notify($: EngineInterface, mode: Mode, sha: string, result: Behin
   }
 }
 
-// Tells the user when ~/.my-graft lacks upstream's main. Never writes to the clone.
+// Tells the user when ~/.my-graft lacks commits from upstream's branch of the version it follows.
+// Never writes to the clone.
 async function checkForUpdate($: EngineInterface) {
   const quiet = await $.env.get("CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC");
   const clone = await clonePath($);
@@ -420,54 +432,64 @@ async function checkForUpdate($: EngineInterface) {
 
     return;
   }
+  const branch = await followedVersion($, clone);
+  if (branch === undefined) {
+    await clearStatus($);
+
+    return;
+  }
   const git = localGit($, clone);
   const look = storedLook(await $.store.get(LOOK_KEY));
-  const known = look?.url === url ? look.sha : undefined;
+  const previous = look?.url === url && look.branch === branch ? look : undefined;
+  const known = previous?.sha;
   let first: Behind | undefined;
   if (known !== undefined) {
-    first = await checkBehind(known, git);
+    first = await checkBehind(known, branch, git);
     await notify($, mode, known, first);
   }
   const now = await $.clock.now();
-  if (!isLookDue(look, url, now)) {
+  if (!isLookDue(look, url, branch, now)) {
     return;
   }
   const listed = await run(
     $,
-    ["git", "-C", clone, "ls-remote", "upstream", "refs/heads/main"],
+    ["git", "-C", clone, "ls-remote", "upstream", `refs/heads/${branch}`],
     lsRemoteEnv(await networkEnv($, clone)),
   );
-  const sha = listed.isOk ? parseLsRemote(listed.stdout) : undefined;
-  const failures = sha !== undefined ? 0 : look?.url === url && !look.isOk ? look.failures + 1 : 1;
+  const sha = listed.isOk ? parseLsRemote(listed.stdout, branch) : undefined;
+  const failures = sha !== undefined ? 0 : previous?.isOk === false ? previous.failures + 1 : 1;
   await $.store.set(LOOK_KEY, {
     url,
+    branch,
     at: now,
     isOk: sha !== undefined,
     failures,
     sha: sha ?? known,
   } satisfies StoredLook);
   if (sha !== undefined && (sha !== known || first === undefined || first.kind === "unknown")) {
-    await notify($, mode, sha, await checkBehind(sha, git));
+    await notify($, mode, sha, await checkBehind(sha, branch, git));
   }
 }
 
 // Clears the persistent status line once the clone has the SHA it named.
 async function recheckStatus($: EngineInterface) {
   const clone = await clonePath($);
-  const sha = storedLook(await $.store.get(LOOK_KEY))?.sha;
-  if (clone === undefined || sha === undefined) {
+  const look = storedLook(await $.store.get(LOOK_KEY));
+  if (clone === undefined || look?.sha === undefined) {
     return;
   }
-  if ((await checkBehind(sha, localGit($, clone))).kind === "current") {
+  if ((await checkBehind(look.sha, look.branch, localGit($, clone))).kind === "current") {
     await setStatus($, undefined);
   }
 }
 
-async function refusal(
+// Pulls the clone's version branch, or says why a save is refused.
+async function syncClone(
   $: EngineInterface,
   clone: string,
   network: Record<string, string>,
-): Promise<string | undefined> {
+): Promise<{ isSynced: true; branch: string } | { isSynced: false; why: string }> {
+  const refuse = (why: string) => ({ isSynced: false as const, why });
   const git = (...args: string[]) => run($, ["git", "-C", clone, ...args]);
   const top = await git("rev-parse", "--show-toplevel");
   const real = await $.fs
@@ -478,30 +500,40 @@ async function refusal(
     top.isOk &&
     [clone, real].some((path) => path !== undefined && isSamePath(path, top.stdout.trim()));
   if (!isClone) {
-    return "~/.my-graft is not the Graft clone. Install Graft as its README says.";
+    return refuse("~/.my-graft is not the Graft clone. Install Graft as its README says.");
   }
-  const branch = await git("symbolic-ref", "--short", "-q", "HEAD");
-  if (!branch.isOk || branch.stdout.trim() !== "main") {
-    return "~/.my-graft is not on main. Run `git -C ~/.my-graft switch main`.";
+  const branch = await followedVersion($, clone);
+  if (branch === undefined) {
+    return refuse(
+      "~/.my-graft is not on a version branch (`next`, or `v1`, `v2` and so on). Run `git -C ~/.my-graft switch <version>`.",
+    );
   }
   const merge = await git("rev-parse", "-q", "--verify", "MERGE_HEAD");
   if (merge.isOk) {
-    return "~/.my-graft has a merge in progress. Finish it, or run `git -C ~/.my-graft merge --abort`.";
+    return refuse(
+      "~/.my-graft has a merge in progress. Finish it, or run `git -C ~/.my-graft merge --abort`.",
+    );
   }
   const status = await git("status", "--porcelain", "--untracked-files=all");
   if (!status.isOk || status.stdout.trim() !== "") {
-    return "~/.my-graft has changed or untracked files. Run `git -C ~/.my-graft status`, then commit or discard them.";
+    return refuse(
+      "~/.my-graft has changed or untracked files. Run `git -C ~/.my-graft status`, then commit or discard them.",
+    );
   }
-  const ahead = await git("rev-list", "--count", "origin/main..HEAD");
+  const ahead = await git("rev-list", "--count", `origin/${branch}..HEAD`);
   if (!ahead.isOk || ahead.stdout.trim() !== "0") {
-    return "~/.my-graft has commits not pushed to origin. Run `git -C ~/.my-graft push origin main`.";
+    return refuse(
+      `~/.my-graft has commits not pushed to origin. Run \`git -C ~/.my-graft push origin ${branch}\`.`,
+    );
   }
-  const pull = await run($, ["git", "-C", clone, "pull", "--ff-only", "origin", "main"], network);
+  const pull = await run($, ["git", "-C", clone, "pull", "--ff-only", "origin", branch], network);
   if (!pull.isOk) {
-    return `pulling origin main failed (${firstLine(pull)}). Run \`git -C ~/.my-graft pull --ff-only origin main\`.`;
+    return refuse(
+      `pulling origin ${branch} failed (${firstLine(pull)}). Run \`git -C ~/.my-graft pull --ff-only origin ${branch}\`.`,
+    );
   }
 
-  return undefined;
+  return { isSynced: true, branch };
 }
 
 // `scope` undefined edits the defaults; `target` undefined clears the key.
@@ -518,10 +550,11 @@ async function saveSetting(
     return `${notSaved} HOME and USERPROFILE are not set.`;
   }
   const network = await networkEnv($, clone);
-  const why = await refusal($, clone, network);
-  if (why !== undefined) {
-    return `${notSaved} ${why}`;
+  const synced = await syncClone($, clone, network);
+  if (!synced.isSynced) {
+    return `${notSaved} ${synced.why}`;
   }
+  const { branch } = synced;
   const path = `${clone}/${FILE}`;
   const before = await readText($, path);
   const file = parseFile(before);
@@ -579,9 +612,9 @@ async function saveSetting(
 
     return `${notSaved} the commit failed (${firstLine(committed)}), so ${FILE} was restored. Run \`git -C ~/.my-graft status\` to see why.`;
   }
-  const pushed = await run($, ["git", "-C", clone, "push", "origin", "main"], network);
+  const pushed = await run($, ["git", "-C", clone, "push", "origin", branch], network);
   if (!pushed.isOk) {
-    return `Graft settings: ${setting.key} is committed but not pushed (${firstLine(pushed)}). Run \`git -C ~/.my-graft push origin main\`.`;
+    return `Graft settings: ${setting.key} is committed but not pushed (${firstLine(pushed)}). Run \`git -C ~/.my-graft push origin ${branch}\`.`;
   }
 
   return undefined;

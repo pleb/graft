@@ -22,7 +22,7 @@ Graft runs only in Claude Code. By default it asks a lot of questions and runs s
 You need git, Node 24 or later, and the [GitHub CLI](https://cli.github.com/) signed in with `gh auth login`. Then paste this into Claude Code:
 
 ```text
-Claude, install Graft https://raw.githubusercontent.com/pleb/graft/main/agent-install.md
+Claude, install Graft https://raw.githubusercontent.com/pleb/graft/v1/agent-install.md
 ```
 
 Install creates a private repo, `<your-github-login>/my-graft`, or reuses it if you already have one. It clones that repo to `~/.my-graft` and installs Graft from the clone, your local copy that Claude Code loads. If `~/.my-graft` is already there, install keeps it and asks you to run `/graft:update`.
@@ -90,12 +90,12 @@ The plan's `## Repos` section lists each repo the work changes. Orchestrate rais
 An interstock (in horticulture, the middle piece of a double graft) is an organisation's shared copy of Graft. It sits between `pleb/graft` and its users and takes the place of `pleb/graft` as their upstream. To create one:
 
 ```text
-Claude, install Graft https://raw.githubusercontent.com/pleb/graft/main/interstock.md
+Claude, install Graft https://raw.githubusercontent.com/pleb/graft/v1/interstock.md
 ```
 
 Colleagues then install with the command in the interstock repo's README.
 
-A caretaker keeps the interstock current by running `/graft:update` and `/graft:modify` in a clone of its repo. There, and in a clone of `pleb/graft`, both commands raise a PR to merge instead of pushing to `main` as they do in your own copy. `/graft:update` also keeps the interstock in line with `interstock.md`.
+A caretaker keeps the interstock current by running `/graft:update` and `/graft:modify` in a clone of its repo. There, and in a clone of `pleb/graft`, both commands raise a PR to merge instead of pushing straight to the repo as they do in your own copy. `/graft:update` also keeps the interstock in line with `interstock.md`.
 
 Creating an interstock offers to publish the simulator to its GitHub Pages. To publish it later, a caretaker asks `/graft:update` to, or follows `interstock.md`'s Publish the simulator section. Once it is published, changes to the interstock keep the simulator's scenarios current.
 

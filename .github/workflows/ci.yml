@@ -2,10 +2,10 @@ name: CI
 
 on:
   push:
-    branches: [main]
+    branches: ["v[1-9]*", next]
   pull_request:
   workflow_dispatch:
-  # Claude Code is installed unpinned, so a new release can break main with no commit; this run catches that within a day.
+  # Claude Code is installed unpinned, so a new release can break a version branch with no commit; this run catches that within a day.
   schedule:
     - cron: "17 3 * * *"
 

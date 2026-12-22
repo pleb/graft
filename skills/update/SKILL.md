@@ -38,7 +38,7 @@ Fetch Graft and list what is new.
 
 ```bash
 git -C <target> fetch upstream
-git -C <target> log --oneline HEAD..upstream/main
+git -C <target> log --oneline HEAD..upstream/<version>
 ```
 
 The target is an interstock when the registry is `INTERSTOCK-MODS.md`.
@@ -48,7 +48,7 @@ With nothing new, say Graft is up to date and stop. If Sync pulled any commits a
 Otherwise, summarise the incoming changes in a few lines from the commit subjects and the files they change.
 
 ```bash
-git -C <target> diff --stat HEAD...upstream/main
+git -C <target> diff --stat HEAD...upstream/<version>
 ```
 
 The mode is `ask` or `auto` from the arguments, else `update.mode`. With `ask`, ask before merging.
@@ -72,7 +72,7 @@ git -C <target> rev-parse HEAD
 Merge Graft into the clone without committing.
 
 ```bash
-git -C <target> merge --no-ff --no-commit upstream/main
+git -C <target> merge --no-ff --no-commit upstream/<version>
 ```
 
 When the registry is `MODS.md`, mirror upstream's `site/`.
@@ -81,10 +81,10 @@ When the registry is `MODS.md`, mirror upstream's `site/`.
 git -C <target> rm -rfq --ignore-unmatch -- site
 ```
 
-Only when `git -C <target> cat-file -e upstream/main:site` succeeds, restore it from upstream.
+Only when `git -C <target> cat-file -e upstream/<version>:site` succeeds, restore it from upstream.
 
 ```bash
-git -C <target> restore --source=upstream/main --staged --worktree -- site
+git -C <target> restore --source=upstream/<version> --staged --worktree -- site
 ```
 
 In an interstock, `site/` merges under the mod rule below like any other file. Merge, never rebase.
@@ -94,7 +94,7 @@ For the rest of the update, follow `<target>/AGENTS.md` (paths relative to the c
 For each conflicted file, list the mods that changed it.
 
 ```bash
-git -C <target> log --no-merges --format=%s upstream/main..HEAD -- <file>
+git -C <target> log --no-merges --format=%s upstream/<version>..HEAD -- <file>
 ```
 
 This prints their Change names, and the registry gives their intent. Resolve the file so upstream's change lands and each mod's intent still holds. Ask when both cannot hold, when no mod explains the clone's side, or when upstream now does what a mod did (offer to drop the mod and its row). `auto` never skips these questions. Record the conflicted files and each decision the user makes.
@@ -117,7 +117,7 @@ This is safe because Sync required a clean tree. (`merge --abort` can refuse onc
 Check that the merge kept every settings catalog key upstream did not remove.
 
 ```bash
-node ${CLAUDE_SKILL_DIR}/../catalog-diff.ts survival <target> <pre-merge OID>
+node ${CLAUDE_SKILL_DIR}/../catalog-diff.ts survival <target> <pre-merge OID> upstream/<version>
 ```
 
 It prints a JSON array with each lost key, the pre-merge `file` holding the catalog, and the key's `row` there. Skip a key whose row the user chose to drop in a Merge decision or an approved Review fix. Restore every other key's row in `<target>/skills/settings-catalog.md`, in that table's columns, asking first when no mod explains the key. When the script fails, show its error and ask whether to go on without the check or stop.
@@ -153,7 +153,7 @@ git -C <target> add -A
 Run `graft:reviewer` and `graft:adversarial-reviewer` in parallel, both on `common.reviewerModel`, else Opus. The target is the staged merge against upstream, with `<target>` by absolute path and the conflicted files named. The intent is the registry rows, the Merge decisions, and that upstream's incoming changes land intact. For an interstock, it also includes step 3 of the merged `interstock.md` and the compliance fixes. Unless the target is a publishing interstock (`gh variable get GRAFT_SIMULATOR -R <origin-repo>` prints `publish`), tell the reviewers and the worker that `site/`, `npm run test:site` and type errors confined to `site/` are out of scope.
 
 ```bash
-git -C <target> diff --cached upstream/main
+git -C <target> diff --cached upstream/<version>
 ```
 
 Weigh the findings and send fixes to a `graft:worker`, which leaves them in the uncommitted merge. Ask the user before a fix that changes a mod's behaviour or reverses a Merge decision. Record the findings acted on and their fixes.

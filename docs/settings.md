@@ -4,7 +4,7 @@ Settings change how Graft's commands behave. To make Graft ask fewer questions, 
 
 ## Change a setting
 
-Run `/graft-settings` to open the settings pane. It sets your defaults, or overrides for one repo or folder, in `~/.my-graft/graft-settings.json` (your copy of Graft), then commits and pushes. It won't save when it can't reach your `my-graft` repo, or while `~/.my-graft` has uncommitted or unpushed changes or isn't on `main`.
+Run `/graft-settings` to open the settings pane. It sets your defaults, or overrides for one repo or folder, in `~/.my-graft/graft-settings.json` (your copy of Graft), then commits and pushes. It won't save when it can't reach your `my-graft` repo, or while `~/.my-graft` has uncommitted or unpushed changes or isn't on a version branch (`next`, or `v1`, `v2` and so on).
 
 You can also edit that file yourself, then commit and push it. Settings nest by command, so `pr.state` is written `{ "pr": { "state": "ready" } }`. To see each setting's value in a repo and which file set it:
 
@@ -137,7 +137,7 @@ When Graft tells you your clone is behind upstream. Only the value at the top le
 - `persistent`: a status line until you update.
 - `off`: never, and Graft doesn't check.
 
-Graft checks at session start, at most once a day, with a read-only `git ls-remote` against the `upstream` remote of `~/.my-graft`: `pleb/graft`, or your organisation's [interstock](../README.md#interstocks). After a failed check it waits an hour, then two, four and so on, up to a day. It doesn't check in non-interactive runs, when `CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC` is set, or when there is no `upstream` remote.
+Graft checks at session start, at most once a day, with a read-only `git ls-remote` for the version branch `~/.my-graft` is on, against its `upstream` remote: `pleb/graft`, or your organisation's [interstock](../README.md#interstocks). After a failed check it waits an hour, then two, four and so on, up to a day. It doesn't check in non-interactive runs, when `CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC` is set, when there is no `upstream` remote, or when `~/.my-graft` isn't on a version branch (`next`, or `v1`, `v2` and so on).
 
 ## How settings combine
 

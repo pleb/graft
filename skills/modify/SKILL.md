@@ -44,7 +44,7 @@ Read `<target>/skills/plan/SKILL.md` and follow its sections `## Understand` and
 
 Read `<target>/skills/orchestrate/SKILL.md` and follow its sections `## Execute` and `## Ask, do not guess`. Differences:
 
-- Work in the clone on `main`, with no feature branch.
+- Work in the clone on `<version>`, with no feature branch.
 - One commit for the whole mod, not one per milestone, made in Commit and push.
 - Skip `## Clean up`.
 - Do not sort Manual checks.

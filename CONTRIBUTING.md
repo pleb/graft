@@ -22,6 +22,12 @@ The tester also runs in auto mode. It blocks actions it judges destructive, such
 10. Stop the tester: `npm run stop-graft-tester`.
 11. Restore the settings file to what you noted in step 3, or delete it if it did not exist.
 
+## Versions
+
+Each version of Graft is a branch of `pleb/graft`: `v1`, `v2` and so on, or `next`, which holds the version being prepared. A clone gets its updates from the version its own branch is named after.
+
+A change is breaking when it removes a setting, command or argument, or changes a default. Open its PR into `next`, with an entry in `agent-upgrade.md` that says what changes for the user. Open any other PR into the version it is for.
+
 ## Windows
 
 Before `npm ci`, stop any editor's oxfmt language server, or close the editor. The server locks `node_modules/@oxfmt/binding-win32-x64-msvc/*.node`, and `npm ci` then empties `node_modules` and fails with `EPERM`.

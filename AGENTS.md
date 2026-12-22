@@ -16,6 +16,10 @@ Name Vitest tests `*.spec.ts`. `*.test.ts` and `*.test.tsx` are for `claude plug
 
 When this clone's `origin` is `pleb/graft` (`git remote get-url origin`), test changes to skills and agents as `CONTRIBUTING.md` describes.
 
+A version is a branch named `next` or matching `v[1-9][0-9]*`. A clone follows the version its checked-out branch is named after.
+
+When this clone's `origin` is `pleb/graft`, a breaking change goes to `next`, never to a numbered version, with an entry in `agent-upgrade.md` in the same change. A change is breaking when it removes a setting, command or argument, or changes a default.
+
 When a change alters what a scenario in `site/sim/scenarios/` shows, update the scenario in the same change and make `npm run test:site` pass. This applies when this clone's `origin` is `pleb/graft`, or is the `owner/repo` that `INTERSTOCK-MODS.md` names and `gh variable get GRAFT_SIMULATOR -R <owner>/<repo>` reads `publish`.
 
 When merging, move settings and commands a clone added to the README:

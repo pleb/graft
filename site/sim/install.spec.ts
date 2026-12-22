@@ -24,7 +24,7 @@ describe("Install Graft", () => {
       .split("\n")
       .filter((line) => line.startsWith("Claude, install Graft"));
     expect(found).toEqual([installLine]);
-    expect(installLines(repo)).toContain(installLine);
+    expect(["next", "v1"].flatMap((version) => installLines(repo, version))).toContain(installLine);
     expect(existsSync(join(ROOT, "agent-install.md"))).toBe(true);
   });
 
@@ -61,10 +61,10 @@ describe("resolveSite", () => {
 
   const mods = (repo: string): string =>
     `Changes the interstock ${repo} makes to Graft. Clones of it keep their own in \`MODS.md\`.\n\n| Change | Intent |\n`;
-  const [publicLine, privateLine] = installLines("acme/graft");
+  const [publicLine, privateLine] = installLines("acme/graft", "v1");
 
   it("defaults to pleb/graft", () => {
-    const line = installLines("pleb/graft")[0];
+    const line = installLines("pleb/graft", "v1")[0];
     expect(resolveSite(repoRoot(line))).toEqual({ repo: "pleb/graft", installLine: line });
   });
 
@@ -91,10 +91,31 @@ describe("resolveSite", () => {
   });
 
   it("fails when the install line names another repo", () => {
-    expect(() => resolveSite(repoRoot(installLines("pleb/graft")[0]), "acme/graft")).toThrow(
+    expect(() => resolveSite(repoRoot(installLines("pleb/graft", "v1")[0]), "acme/graft")).toThrow(
       BuildError,
     );
     expect(() => resolveSite(repoRoot(publicLine, mods("acme/other")))).toThrow(/acme\/other/);
+  });
+
+  it.each(["next", "v1", "v12"])("keeps the version %s the install line names", (version) => {
+    for (const line of installLines("acme/graft", version))
+      expect(resolveSite(repoRoot(line), "acme/graft").installLine).toBe(line);
+  });
+
+  it.each(["main", "v0", "v1-staging", "feature"])(
+    "fails when the install line names %s, which is not a version",
+    (branch) => {
+      for (const line of installLines("acme/graft", branch))
+        expect(() => resolveSite(repoRoot(line), "acme/graft")).toThrow(/on a version branch/);
+    },
+  );
+
+  it("fails when the private install line leaves out the version or its quotes", () => {
+    for (const line of [
+      privateLine.replace("?ref=v1", ""),
+      privateLine.replace(/"(repos[^"]*)"/, "$1"),
+    ])
+      expect(() => resolveSite(repoRoot(line), "acme/graft")).toThrow(BuildError);
   });
 
   it("fails without exactly one install line", () => {
