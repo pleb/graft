@@ -8,6 +8,8 @@ You get your own copy of Graft. Tell it how you like to work and it changes that
 
 Quick reference: [Commands](./docs/commands.md), [Settings](./docs/settings.md) and [Customise Graft](./docs/customise.md).
 
+If something isn't working, see [Troubleshooting](./docs/troubleshooting.md).
+
 ## Why Graft
 
 With `/graft:plan`, you can read the plan before Graft changes any code. Each milestone gets its own commit, so you can follow the work as it lands on your branch.

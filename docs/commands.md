@@ -284,6 +284,8 @@ It takes updates from upstream: `pleb/graft`, or your organisation's [interstock
 
 Update works on `~/.my-graft`, unless you run it in another clone of Graft, such as your team's. It tells you which one before it changes anything.
 
+If an update, an upgrade or a mod doesn't go as you expect, see [Troubleshooting](./troubleshooting.md).
+
 #### Your own copy
 
 - In `ask` mode it lists what is new and asks before merging. In `auto` mode it merges without asking. [`update.mode`](./settings.md#updatemode) sets the default.

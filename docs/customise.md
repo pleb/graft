@@ -110,6 +110,14 @@ Use this when you want to try each milestone before Graft builds the next. By de
 /graft:modify After each milestone with Manual checks left for me, pause until I report the result. /graft:yolo doesn't pause; it lists those checks in Report.
 ```
 
+### Ask how to handle Manual checks
+
+Use this when you want to choose for each run whether Graft pauses for the checks left for you or lists them in its report.
+
+```text
+/graft:modify When a plan has Manual checks left for me, /graft:orchestrate asks at the start whether to pause after each milestone that has them or list them in Report, unless the plan already says which. /graft:yolo doesn't ask; it lists them in Report.
+```
+
 ## Pull requests
 
 ### Add a testing guide
