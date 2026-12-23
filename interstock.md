@@ -8,10 +8,10 @@ Ask for `<owner>/<repo>`, whether it is public or private, `<dir>`, where to clo
 
 ## 2. Create the repo
 
-Clone Graft and push it to the new repo.
+Clone Graft's `main` branch and create the new repo. It stays empty until step 4 pushes `main`, which becomes its default branch.
 
 ```bash
-gh repo clone pleb/graft <dir> -- --origin upstream
+gh repo clone pleb/graft <dir> -- --origin upstream --branch main
 gh repo create <owner>/<repo> --<public|private> --source <dir> --remote origin --description "Graft for <owner>, from pleb/graft"
 ```
 
@@ -23,6 +23,7 @@ An interstock clone has these properties. Make each one true in `<dir>`.
 - **Install command.** In `README.md`, the install command under `## Install` is the colleague install command in the repo's form. `## Interstocks` stays as it is.
   - Public: `Claude, install Graft https://raw.githubusercontent.com/<owner>/<repo>/main/agent-install.md`
   - Private: `Claude, install Graft by reading agent-install.md from <owner>/<repo> with gh api -H "Accept: application/vnd.github.raw" repos/<owner>/<repo>/contents/agent-install.md`
+- **Version notice.** `README.md` doesn't have the notice that links to `pleb/graft`'s `v1` README. Colleagues get new versions from the interstock.
 - **Simulator link.** Read the repo's `GRAFT_SIMULATOR` variable. Only when it prints `publish`, read the newest `github-pages` deployment's id, that deployment's newest status, and the Pages URL.
   ```bash
   gh variable get GRAFT_SIMULATOR -R <owner>/<repo>
