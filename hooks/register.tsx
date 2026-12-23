@@ -509,7 +509,11 @@ async function refusal(
     return "~/.my-graft is not the Graft clone. Install Graft as its README says.";
   }
   const branch = await git("symbolic-ref", "--short", "-q", "HEAD");
-  if (!branch.isOk || branch.stdout.trim() !== "main") {
+  const name = branch.stdout.trim();
+  if (name === "next" || (name !== "main" && versionNumber(name) !== undefined)) {
+    return `Graft has moved to ${name} in ~/.my-graft. Run \`/reload-plugins\`.`;
+  }
+  if (!branch.isOk || name !== "main") {
     return "~/.my-graft is not on main. Run `git -C ~/.my-graft switch main`.";
   }
   const merge = await git("rev-parse", "-q", "--verify", "MERGE_HEAD");

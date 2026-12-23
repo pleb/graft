@@ -26,7 +26,25 @@ When this says there is no such remote, add it.
 git -C ~/.my-graft remote add upstream https://github.com/pleb/graft.git
 ```
 
-When it prints a URL, compare its `owner/repo` with the one in this file's `remote add` command, case-insensitively and whatever the URL form (HTTPS or SSH, with or without `.git`). When they match, leave `upstream` as it is. When they differ, show both and ask with `AskUserQuestion` whether to replace it. On no, keep it and carry on. On yes, replace it.
+When it prints a URL, compare its `owner/repo` with the one in this file's `remote add` command, case-insensitively and whatever the URL form (HTTPS or SSH, with or without `.git`). When they match, leave `upstream` as it is. When they differ, read whether an upgrade is unfinished.
+
+```bash
+git -C ~/.my-graft config --local --get graft.pending
+```
+
+When it prints anything, keep `upstream`, and tell the user to run `/graft:update` to finish the upgrade before changing where updates come from. Otherwise, read the clone's branch.
+
+```bash
+git -C ~/.my-graft branch --show-current
+```
+
+When it is `next` or matches `v[1-9][0-9]*`, check that the new source has it.
+
+```bash
+git ls-remote https://github.com/pleb/graft.git refs/heads/<branch>
+```
+
+Show both URLs and ask with `AskUserQuestion` whether to replace `upstream`. When the check printed nothing, say in the question that the new source doesn't have `<branch>`, so `/graft:update` would stop there. On no, keep it and carry on. On yes, replace it.
 
 ```bash
 git -C ~/.my-graft remote set-url upstream https://github.com/pleb/graft.git

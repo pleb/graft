@@ -400,6 +400,18 @@ const REFUSALS: [string, string, Answer, RegExp][] = [
   ],
   ["not on main", "symbolic-ref", { exitCode: 0, stdout: "feature\n" }, /not on main/],
   [
+    "a version branch",
+    "symbolic-ref",
+    { exitCode: 0, stdout: "v1\n" },
+    /Graft has moved to v1 in ~\/\.my-graft\. Run `\/reload-plugins`\.$/,
+  ],
+  [
+    "next",
+    "symbolic-ref",
+    { exitCode: 0, stdout: "next\n" },
+    /Graft has moved to next in ~\/\.my-graft\. Run `\/reload-plugins`\.$/,
+  ],
+  [
     "a dirty tree",
     "status",
     { exitCode: 0, stdout: "?? notes.md\n" },

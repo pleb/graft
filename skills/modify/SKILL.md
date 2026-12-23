@@ -10,6 +10,8 @@ You change the user's Graft clone at `<target>`, one mod at a time.
 
 Read `~/.my-graft/skills/common.md` and follow its sections `## Ask the user`, `## Command failures`, `## Settings`, `## Target clone`, `## Mod registry`, `## Personal clone` and `## Publish the change`.
 
+When that file has no `## Sync the clone`, `~/.my-graft` has moved to a new version since this session loaded Graft. Stop, and ask the user to run `/reload-plugins`, then `/graft:modify` again.
+
 Once `## Target clone` sets `<target>`, get settings with this command as written, without expanding `~`.
 
 ```bash
