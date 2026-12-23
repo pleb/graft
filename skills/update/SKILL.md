@@ -225,11 +225,13 @@ git -C <target> fetch --prune upstream
 git -C <target> show refs/remotes/upstream/<to>:agent-upgrade.md
 ```
 
-When it can't be read or its first line isn't `# Upgrade to <to>`, say so, ask whether to clear `graft.pending`, and stop. Otherwise, follow it from its `## Before you start`, then go to `## Report`.
+When it can't be read or its first line isn't `# Upgrade to <to>`, say so, ask whether to clear `graft.pending`, and stop.
 
 ```bash
 git -C <target> config --local --unset graft.pending
 ```
+
+Otherwise, follow it from its `## Before you start`, then go to `## Report`.
 
 ## Report
 

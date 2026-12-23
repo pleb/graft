@@ -421,7 +421,7 @@ async function notifyVersion($: EngineInterface, url: string, branches: readonly
   await $.prompt.suggest({ text: "/graft:update" });
 }
 
-// Tells the user when ~/.my-graft lacks upstream's main, or upstream has a new version. Never writes to the clone.
+// Never writes to the clone.
 async function checkForUpdate($: EngineInterface) {
   const quiet = await $.env.get("CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC");
   const clone = await clonePath($);

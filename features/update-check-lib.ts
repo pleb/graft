@@ -130,7 +130,7 @@ export function noticeText(result: Behind): string | undefined {
     : `Graft is ${result.count} ${result.count === 1 ? "commit" : "commits"} behind upstream. Run /graft:update.`;
 }
 
-// `ls-remote` cannot read agent-upgrade.md, so the text doesn't promise that `/graft:update` offers this version.
+// Don't promise an upgrade: `/graft:update` offers one only if the version's agent-upgrade.md is for it, and `ls-remote` can't read that file.
 export function versionNoticeText(version: string): string {
   return `Graft ${version} is available. Run /graft:update.`;
 }
