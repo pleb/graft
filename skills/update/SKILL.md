@@ -1,6 +1,6 @@
 ---
 name: update
-description: Merges the latest Graft from upstream into your clone, keeping your mods, reviews the merge when the registry has mods, and pushes it to your Graft repo, or raises a PR for an interstock or pleb/graft. Asks before merging unless the arguments, or update.mode when they name no mode, say auto.
+description: Merges the latest Graft from upstream into your clone, keeping your mods, reviews the merge when the registry has mods, and pushes it to your Graft repo, or raises a PR for an interstock or pleb/graft. Asks before merging unless the arguments, or update.mode when they name no mode, say auto. Then offers the next version of Graft when there is one.
 argument-hint: "[mode: ask (default) | auto]"
 disable-model-invocation: true
 allowed-tools: Bash(node ${CLAUDE_SKILL_DIR}/../settings.ts *)
@@ -9,6 +9,8 @@ allowed-tools: Bash(node ${CLAUDE_SKILL_DIR}/../settings.ts *)
 You bring `<target>` up to date with Graft and keep the user's mods.
 
 Read `${CLAUDE_SKILL_DIR}/../common.md` and follow its sections `## Ask the user`, `## Command failures`, `## Settings`, `## Target clone`, `## Mod registry`, `## Personal clone` and `## Publish the change`.
+
+When that file has no `## Sync the clone`, `~/.my-graft` has moved to a new version since this session loaded Graft. Stop, and ask the user to run `/reload-plugins`, then `/graft:update` again.
 
 Once `## Target clone` sets `<target>`, get settings.
 
@@ -37,13 +39,15 @@ git -C <target> remote add upstream <url>
 Fetch Graft and list what is new.
 
 ```bash
-git -C <target> fetch upstream
+git -C <target> fetch --prune upstream
 git -C <target> log --oneline HEAD..upstream/main
 ```
 
+When `upstream` has no `main`, go to `## Newer version`.
+
 The target is an interstock when the registry is `INTERSTOCK-MODS.md`.
 
-With nothing new, say Graft is up to date and stop. If Sync pulled any commits and the target is `~/.my-graft`, first ask the user to run `/reload-plugins`.
+With nothing new, say Graft is up to date and go to `## Newer version`.
 
 Otherwise, summarise the incoming changes in a few lines from the commit subjects and the files they change.
 
@@ -182,6 +186,51 @@ Then follow common.md's `## Publish the change` with the branch `graft/update-<Y
 - When the user went on past a `test:site` failure, require a note that `npm run test:site` fails and deploys fail until the scenarios pass.
 - When Review ran, keep the PR skill's Graft line; otherwise the Graft line is `_Graft: validated, not AI-reviewed._`.
 
+## Newer version
+
+Run this step after an update, when nothing was new, and when the user declined the merge.
+
+When `origin` and `upstream` are the same repo, go to `## Report`. Otherwise, list the versions that can be offered, lowest first.
+
+```bash
+git -C <target> for-each-ref --format='%(refname:lstrip=3)' 'refs/remotes/upstream/v[1-9]*' | grep -E '^v[1-9][0-9]*$' | sort -k 1.2n | while read -r branch; do
+  if [ "$(git -C <target> show "refs/remotes/upstream/${branch}:agent-upgrade.md" 2>/dev/null | head -n 1)" = "# Upgrade to $branch" ]; then printf '%s\n' "$branch"; fi
+done
+```
+
+The first is `<newer>`. With none, go to `## Report`.
+
+Unless `upstream` has no `main`, check that `HEAD` holds all of it.
+
+```bash
+git -C <target> merge-base --is-ancestor refs/remotes/upstream/main HEAD
+```
+
+When it exits 1, say that `<newer>` is offered once this update is in or, for a shared stock, once its PR is merged and `/graft:update` runs again. Then go to `## Report`.
+
+Read the upgrade.
+
+```bash
+git -C <target> show refs/remotes/upstream/<newer>:agent-upgrade.md
+```
+
+Show the user its `## What changes` in full, then ask **Upgrade to <newer>** or **Stay**, in `auto` too. To stay changes nothing. To upgrade, follow the rest of that file from its `## Before you start`, then report what its `## Report` lists as well.
+
+## Finish a stopped upgrade
+
+Sync read `<to>` from `graft.pending`. Tell the user what was left unfinished, then read the upgrade.
+
+```bash
+git -C <target> fetch --prune upstream
+git -C <target> show refs/remotes/upstream/<to>:agent-upgrade.md
+```
+
+When it can't be read or its first line isn't `# Upgrade to <to>`, say so, ask whether to clear `graft.pending`, and stop. Otherwise, follow it from its `## Before you start`, then go to `## Report`.
+
+```bash
+git -C <target> config --local --unset graft.pending
+```
+
 ## Report
 
 - What came in from upstream.
@@ -191,4 +240,5 @@ Then follow common.md's `## Publish the change` with the branch `graft/update-<Y
 - Review findings acted on, with their fixes.
 - For a shared stock, the PR URL and that it needs merging with a merge commit, not squash or rebase. When no PR was raised, the branch, with the PR guidance above (the Graft line chosen and the items filled in) as the arguments to pass to `/graft:pr`.
 - When `## Personal clone` set the gh default, say so.
-- When the target is `~/.my-graft`, ask the user to run `/reload-plugins`.
+- The version the clone is on, when it changed, or the version offered and declined.
+- When the target is `~/.my-graft` and Sync, the update or an upgrade changed it, ask the user to run `/reload-plugins`.

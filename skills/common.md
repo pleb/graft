@@ -118,7 +118,19 @@ Picking the registry edits nothing. When `INTERSTOCK-MODS.md` exists, read it as
 
 ## Sync the clone
 
-The clone is `<target>`, or `~/.my-graft` for a caller that does not follow `## Target clone`. Check that the clone is on `main` with no changed or untracked files.
+The clone is `<target>`, or `~/.my-graft` for a caller that does not follow `## Target clone`. Before anything else, read whether an upgrade is unfinished in it, and its branch.
+
+```bash
+git -C <target> config --local --get graft.pending
+git -C <target> branch --show-current
+```
+
+Take the first that applies:
+
+- The first command prints `upgrade <from> <to>`: `/graft:update` goes to its `## Finish a stopped upgrade`. Any other caller stops and tells the user to run `/graft:update`.
+- The branch is `next` or matches `v[1-9][0-9]*`: stop. For `~/.my-graft`, tell the user it is already upgraded, and to run `/reload-plugins`, then the command again. For any other clone, tell them to upgrade `~/.my-graft` first, by running `/graft:update` outside this clone.
+
+Check that the clone is on `main` with no changed or untracked files.
 
 ```bash
 git -C <target> status --short --branch

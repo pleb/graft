@@ -46,6 +46,14 @@ export function parseLsRemote(stdout: string): string | undefined {
   return MAIN.exec(stdout)?.[1]?.toLowerCase();
 }
 
+export function parseBranches(stdout: string): string[] {
+  return stdout
+    .split(/\r?\n/)
+    .map((line) => line.split("\t")[1] ?? "")
+    .filter((ref) => ref.startsWith("refs/heads/"))
+    .map((ref) => ref.slice("refs/heads/".length));
+}
+
 export async function checkBehind(sha: string, git: Git): Promise<Behind> {
   const present = await git(["cat-file", "-e", sha]);
 
@@ -120,4 +128,9 @@ export function noticeText(result: Behind): string | undefined {
   return result.count === undefined
     ? "Graft updates are available. Run /graft:update."
     : `Graft is ${result.count} ${result.count === 1 ? "commit" : "commits"} behind upstream. Run /graft:update.`;
+}
+
+// `ls-remote` cannot read agent-upgrade.md, so the text doesn't promise that `/graft:update` offers this version.
+export function versionNoticeText(version: string): string {
+  return `Graft ${version} is available. Run /graft:update.`;
 }
