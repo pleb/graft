@@ -33,10 +33,13 @@ import {
   lsRemoteEnv,
   noticeAction,
   noticeText,
+  parseBranches,
   parseLsRemote,
   readMode,
+  versionNoticeText,
 } from "../features/update-check-lib";
 import type { Behind, Git, Look, Mode, Notice } from "../features/update-check-lib";
+import { newestVersionAfter, versionNumber } from "../features/version-lib";
 import type { GraftSettingsPane } from "../types";
 
 const PANE = "graft-settings";
@@ -60,6 +63,7 @@ const notice = atom({ plugin: "graft", key: "notice" } as const, "");
 const effectivePath = atom({ plugin: "graft", key: "effectivePath" } as const, "");
 const LOOK_KEY = "updateLook";
 const NOTICE_KEY = "updateNotice";
+const VERSION_NOTICE_KEY = "versionNotice";
 
 type Json = Record<string, unknown>;
 
@@ -338,6 +342,17 @@ function storedNotice(value: unknown): Notice | undefined {
     : undefined;
 }
 
+type VersionNotice = { url: string; version: string };
+
+function storedVersionNotice(value: unknown): VersionNotice | undefined {
+  return isRecord(value) &&
+    typeof value.url === "string" &&
+    typeof value.version === "string" &&
+    versionNumber(value.version) !== undefined
+    ? { url: value.url, version: value.version }
+    : undefined;
+}
+
 function localGit($: EngineInterface, clone: string): Git {
   return async (args) => {
     try {
@@ -395,7 +410,18 @@ async function notify($: EngineInterface, mode: Mode, sha: string, result: Behin
   }
 }
 
-// Tells the user when ~/.my-graft lacks upstream's main. Never writes to the clone.
+async function notifyVersion($: EngineInterface, url: string, branches: readonly string[]) {
+  const last = storedVersionNotice(await $.store.get(VERSION_NOTICE_KEY));
+  const newest = newestVersionAfter(last?.url === url ? last.version : "main", branches);
+  if (newest === undefined) {
+    return;
+  }
+  await $.store.set(VERSION_NOTICE_KEY, { url, version: newest } satisfies VersionNotice);
+  $.ui.toast(versionNoticeText(newest));
+  await $.prompt.suggest({ text: "/graft:update" });
+}
+
+// Never writes to the clone.
 async function checkForUpdate($: EngineInterface) {
   const quiet = await $.env.get("CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC");
   const clone = await clonePath($);
@@ -414,6 +440,7 @@ async function checkForUpdate($: EngineInterface) {
   if (url === "") {
     await $.store.delete(LOOK_KEY);
     await $.store.delete(NOTICE_KEY);
+    await $.store.delete(VERSION_NOTICE_KEY);
     await clearStatus($);
 
     return;
@@ -432,7 +459,7 @@ async function checkForUpdate($: EngineInterface) {
   }
   const listed = await run(
     $,
-    ["git", "-C", clone, "ls-remote", "upstream", "refs/heads/main"],
+    ["git", "-C", clone, "ls-remote", "upstream", "refs/heads/main", "refs/heads/v[1-9]*"],
     lsRemoteEnv(await networkEnv($, clone)),
   );
   const sha = listed.isOk ? parseLsRemote(listed.stdout) : undefined;
@@ -446,6 +473,9 @@ async function checkForUpdate($: EngineInterface) {
   } satisfies StoredLook);
   if (sha !== undefined && (sha !== known || first === undefined || first.kind === "unknown")) {
     await notify($, mode, sha, await checkBehind(sha, git));
+  }
+  if (listed.isOk) {
+    await notifyVersion($, url, parseBranches(listed.stdout));
   }
 }
 
@@ -479,7 +509,11 @@ async function refusal(
     return "~/.my-graft is not the Graft clone. Install Graft as its README says.";
   }
   const branch = await git("symbolic-ref", "--short", "-q", "HEAD");
-  if (!branch.isOk || branch.stdout.trim() !== "main") {
+  const name = branch.stdout.trim();
+  if (name === "next" || (name !== "main" && versionNumber(name) !== undefined)) {
+    return `Graft has moved to ${name} in ~/.my-graft. Run \`/reload-plugins\`.`;
+  }
+  if (!branch.isOk || name !== "main") {
     return "~/.my-graft is not on main. Run `git -C ~/.my-graft switch main`.";
   }
   const merge = await git("rev-parse", "-q", "--verify", "MERGE_HEAD");

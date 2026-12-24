@@ -400,6 +400,18 @@ const REFUSALS: [string, string, Answer, RegExp][] = [
   ],
   ["not on main", "symbolic-ref", { exitCode: 0, stdout: "feature\n" }, /not on main/],
   [
+    "a version branch",
+    "symbolic-ref",
+    { exitCode: 0, stdout: "v1\n" },
+    /Graft has moved to v1 in ~\/\.my-graft\. Run `\/reload-plugins`\.$/,
+  ],
+  [
+    "next",
+    "symbolic-ref",
+    { exitCode: 0, stdout: "next\n" },
+    /Graft has moved to next in ~\/\.my-graft\. Run `\/reload-plugins`\.$/,
+  ],
+  [
     "a dirty tree",
     "status",
     { exitCode: 0, stdout: "?? notes.md\n" },
@@ -1379,7 +1391,10 @@ type Remote = {
   current: Set<string>;
 };
 
-const listing = (sha: string): Answer => ({ exitCode: 0, stdout: `${sha}\trefs/heads/main\n` });
+const listing = (sha: string, ...others: string[]): Answer => ({
+  exitCode: 0,
+  stdout: ["main", ...others].map((branch) => `${sha}\trefs/heads/${branch}\n`).join(""),
+});
 
 function remote(w: World, overrides: Partial<Remote> = {}): Remote {
   const r: Remote = {
@@ -1484,7 +1499,10 @@ test("the ls-remote runs with the no-prompt env and local probes never lazily fe
   await session.start();
 
   const listed = w.inits.find(({ argv }) => argv[3] === "ls-remote")!;
-  expect(listed.argv).toEqual(["git", "-C", CLONE, "ls-remote", "upstream", "refs/heads/main"]);
+  expect(listed.argv).toEqual([
+    ...["git", "-C", CLONE, "ls-remote", "upstream"],
+    ...["refs/heads/main", "refs/heads/v[1-9]*"],
+  ]);
   expect(listed.timeoutMs).toBe(60_000);
   expect(listed.env).toEqual({
     GIT_TERMINAL_PROMPT: "0",
@@ -1688,6 +1706,7 @@ test("no upstream remote clears the stored state and stays silent", async ($, on
   const store = memoryStore(on, {
     updateLook: { url: UPSTREAM, at: 0, isOk: true, failures: 0, sha: SHA },
     updateNotice: { at: 0, sha: SHA },
+    versionNotice: { url: UPSTREAM, version: "v2" },
   });
   const w = world(on);
   remote(w, { url: undefined });
@@ -1695,8 +1714,131 @@ test("no upstream remote clears the stored state and stays silent", async ($, on
   await session.start();
   expect(store.get("updateLook")).toBeUndefined();
   expect(store.get("updateNotice")).toBeUndefined();
+  expect(store.get("versionNotice")).toBeUndefined();
   expect(gitRuns(w, "ls-remote")).toEqual([]);
   expect(gitRuns(w, "cat-file")).toEqual([]);
+  expect(w.toasts).toEqual([]);
+});
+
+const versionAvailable = (version: string) => `Graft ${version} is available. Run /graft:update.`;
+const UP_TO_DATE = { local: new Set([SHA]), current: new Set([SHA]) };
+
+test("a new version is announced once, and a later one again", async ($, on) => {
+  const clock = mock.clock(on, { now: DAY });
+  const session = sessions($, on, clock);
+  const store = memoryStore(on);
+  const w = world(on);
+  const r = remote(w, { tip: listing(SHA, "v1"), ...UP_TO_DATE });
+
+  await session.start();
+  expect(gitRuns(w, "ls-remote")).toHaveLength(1);
+  expect(w.toasts).toEqual([versionAvailable("v1")]);
+  expect(w.suggestions).toEqual(["/graft:update"]);
+  expect(store.get("versionNotice")).toEqual({ url: UPSTREAM, version: "v1" });
+
+  await clock.advance(DAY);
+  await session.next();
+  expect(gitRuns(w, "ls-remote")).toHaveLength(2);
+  expect(w.toasts).toHaveLength(1);
+
+  r.tip = listing(SHA, "v1", "v10", "v2", "v9");
+  await clock.advance(DAY);
+  await session.next();
+  expect(w.toasts).toEqual([versionAvailable("v1"), versionAvailable("v10")]);
+
+  r.tip = listing(SHA, "v1", "v9");
+  await clock.advance(DAY);
+  await session.next();
+  expect(gitRuns(w, "ls-remote")).toHaveLength(4);
+  expect(w.toasts).toHaveLength(2);
+  expect(w.statuses).toEqual([]);
+});
+
+test("a behind clone hears of its updates and of a new version from one look", async ($, on) => {
+  const clock = mock.clock(on, { now: DAY });
+  const session = sessions($, on, clock);
+  mock.store(on);
+  const w = world(on);
+  remote(w, { tip: listing(SHA, "v1"), local: new Set([SHA]) });
+
+  await session.start();
+  expect(gitRuns(w, "ls-remote")).toHaveLength(1);
+  expect(w.toasts).toEqual([THREE_BEHIND, versionAvailable("v1")]);
+
+  await clock.advance(HOUR);
+  await session.next();
+  expect(w.toasts).toEqual([THREE_BEHIND, versionAvailable("v1"), THREE_BEHIND]);
+});
+
+test("persistent mode keeps its status line beside the new version's one notice", async ($, on) => {
+  const clock = mock.clock(on, { now: DAY });
+  const session = sessions($, on, clock);
+  mock.store(on);
+  const w = world(on, notifyIn("persistent"));
+  remote(w, { tip: listing(SHA, "v1") });
+
+  await session.start();
+  expect(w.statuses).toEqual([AVAILABLE]);
+  expect(w.toasts).toEqual([versionAvailable("v1")]);
+});
+
+test("another upstream's versions are announced afresh", async ($, on) => {
+  const clock = mock.clock(on, { now: DAY });
+  const session = sessions($, on, clock);
+  mock.store(on, { versionNotice: { url: "https://example.com/old.git", version: "v3" } });
+  const w = world(on);
+  remote(w, { tip: listing(SHA, "v1", "v2"), ...UP_TO_DATE });
+
+  await session.start();
+  expect(w.toasts).toEqual([versionAvailable("v2")]);
+});
+
+test("a look stored before version notices still counts, and the next one hears of v1", async ($, on) => {
+  const clock = mock.clock(on, { now: DAY });
+  const session = sessions($, on, clock);
+  mock.store(on, {
+    updateLook: { url: UPSTREAM, at: 1, isOk: true, failures: 0, sha: SHA },
+  });
+  const w = world(on);
+  remote(w, { tip: listing(SHA, "v1"), ...UP_TO_DATE });
+
+  await session.start();
+  expect(gitRuns(w, "ls-remote")).toEqual([]);
+  expect(w.toasts).toEqual([]);
+
+  await clock.advance(1);
+  await session.next();
+  expect(gitRuns(w, "ls-remote")).toHaveLength(1);
+  expect(w.toasts).toEqual([versionAvailable("v1")]);
+});
+
+for (const [name, others] of [
+  ["no version branch", []],
+  ["only lookalike names", ["next", "v0", "v01", "v1-fix", "v1/fix", "x/refs/heads/v1"]],
+] as const) {
+  test(`an upstream with ${name} announces no version`, async ($, on) => {
+    const clock = mock.clock(on, { now: DAY });
+    const session = sessions($, on, clock);
+    const store = memoryStore(on);
+    const w = world(on);
+    remote(w, { tip: listing(SHA, ...others), ...UP_TO_DATE });
+
+    await session.start();
+    expect(gitRuns(w, "ls-remote")).toHaveLength(1);
+    expect(w.toasts).toEqual([]);
+    expect(store.get("versionNotice")).toBeUndefined();
+    expect(store.get("updateLook")).toMatchObject({ isOk: true, sha: SHA });
+  });
+}
+
+test("a failed look announces no version", async ($, on) => {
+  const clock = mock.clock(on, { now: DAY });
+  const session = sessions($, on, clock);
+  mock.store(on);
+  const w = world(on);
+  remote(w, { tip: { exitCode: 128, stdout: `${SHA}\trefs/heads/v1\n`, stderr: "fatal" } });
+
+  await session.start();
   expect(w.toasts).toEqual([]);
 });
 
@@ -1726,7 +1868,7 @@ test("off runs no ls-remote and tells nothing", async ($, on) => {
   const session = sessions($, on, clock);
   mock.store(on);
   const w = world(on, notifyIn("off"));
-  remote(w);
+  remote(w, { tip: listing(SHA, "v1") });
 
   await session.start();
   expect(w.runs).toEqual([]);

@@ -167,7 +167,7 @@ Asking before `/graft:update` merges, when the command doesn't name a mode.
 
 ### `update.notify`
 
-When Graft tells you your clone is behind upstream. Only the value at the top level of `~/.my-graft/graft-settings.json` counts, whatever `--explain` shows for a repo.
+When Graft tells you your clone is behind upstream. A new version of Graft gets one notice of its own, unless this is `off`. Only the value at the top level of `~/.my-graft/graft-settings.json` counts, whatever `--explain` shows for a repo.
 
 - `session` (default): a notice at each session start.
 - `daily`: at most once a day.

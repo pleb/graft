@@ -8,10 +8,10 @@ Ask for `<owner>/<repo>`, whether it is public or private, `<dir>`, where to clo
 
 ## 2. Create the repo
 
-Clone Graft and push it to the new repo.
+Clone Graft's `main` branch and create the new repo. It stays empty until step 4 pushes `main`, which becomes its default branch.
 
 ```bash
-gh repo clone pleb/graft <dir> -- --origin upstream
+gh repo clone pleb/graft <dir> -- --origin upstream --branch main
 gh repo create <owner>/<repo> --<public|private> --source <dir> --remote origin --description "Graft for <owner>, from pleb/graft"
 ```
 
@@ -19,7 +19,7 @@ gh repo create <owner>/<repo> --<public|private> --source <dir> --remote origin 
 
 An interstock clone has these properties. Make each one true in `<dir>`.
 
-- **Install references.** In `agent-install.md`, the `pleb/graft` references that say where to install from (`gh repo clone pleb/graft`, each `upstream` URL `https://github.com/pleb/graft.git`, the repo description) name `<owner>/<repo>`.
+- **Install references.** In `agent-install.md`, the `pleb/graft` references that say where to install from (`gh repo clone pleb/graft`, each URL `https://github.com/pleb/graft.git`, the repo description) name `<owner>/<repo>`.
 - **Install command.** In `README.md`, the install command under `## Install` is the colleague install command in the repo's form. `## Interstocks` stays as it is.
   - Public: `Claude, install Graft https://raw.githubusercontent.com/<owner>/<repo>/main/agent-install.md`
   - Private: `Claude, install Graft by reading agent-install.md from <owner>/<repo> with gh api -H "Accept: application/vnd.github.raw" repos/<owner>/<repo>/contents/agent-install.md`

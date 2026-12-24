@@ -6,8 +6,10 @@ import {
   lsRemoteEnv,
   noticeAction,
   noticeText,
+  parseBranches,
   parseLsRemote,
   readMode,
+  versionNoticeText,
   type Behind,
   type Git,
   type Look,
@@ -125,6 +127,17 @@ function fakeGit(answers: Record<string, Probe | Probe[]>): { git: Git; calls: s
 }
 
 const exit = (exitCode: number | undefined, stdout = ""): Probe => ({ exitCode, stdout });
+
+describe("parseBranches", () => {
+  it("names each branch and skips other refs", () => {
+    expect(
+      parseBranches(
+        `${SHA}\trefs/heads/v1\r\n${SHA}\trefs/heads/v1-fix\n${SHA}\trefs/tags/v2\nwarning\n`,
+      ),
+    ).toEqual(["v1", "v1-fix"]);
+    expect(parseBranches("")).toEqual([]);
+  });
+});
 
 describe("checkBehind", () => {
   it("is behind without a count when the commit is missing", async () => {
@@ -267,5 +280,11 @@ describe("noticeText", () => {
   it("has no text when up to date or unknown", () => {
     expect(noticeText({ kind: "current" })).toBeUndefined();
     expect(noticeText({ kind: "unknown" })).toBeUndefined();
+  });
+});
+
+describe("versionNoticeText", () => {
+  it("names the version", () => {
+    expect(versionNoticeText("v2")).toBe("Graft v2 is available. Run /graft:update.");
   });
 });
