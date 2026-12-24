@@ -1,8 +1,5 @@
 # Graft
 
-> [!NOTE]
-> This is the pre-v1 line of Graft. For a new install, use [Graft v1](https://github.com/pleb/graft/blob/v1/README.md).
-
 Graft is a Claude Code plugin that takes a task from idea to pull request. It plans the work with you, splits the plan into milestones (steps small enough to build and check one at a time) and commits each one as it's built.
 
 [Watch it run in the simulator](https://pleb.github.io/graft/).
