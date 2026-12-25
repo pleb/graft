@@ -164,7 +164,7 @@ Once every child is built:
 1. Graft offers to run the end-to-end checks on the top of each repo's stack, and its report lists the merge order.
 2. Merge the PRs bottom up, each with a merge commit, deleting its branch so GitHub retargets the next PR.
 3. Run `/graft:orchestrate <roadmap>` again. It closes each merged child's issue. If an open PR still targets a merged child's branch, Graft changes its base.
-4. Once every child has merged, it runs the end-to-end checks on each repo's base. When they pass, it closes the roadmap's issue and the issues the roadmap resolves, and keeps or removes the roadmap's folder as [`orchestrate.finishedPlan`](./settings.md#orchestratefinishedplan) says.
+4. Once every child has merged, it runs the end-to-end checks on each repo's base. When they pass, it closes the roadmap's issue and the issues the roadmap resolves.
 
 ### /graft:execute
 

@@ -107,7 +107,7 @@ Run `/graft:update` again, and don't clean up the clone yourself. If the upgrade
 
 ## A setting I had is gone
 
-Graft v1 removed five settings. If one is still in a settings file, Graft ignores it, and `--explain` doesn't list it. You can delete it from the file.
+Graft v1 removed six settings. If one is still in a settings file, Graft ignores it, and `--explain` doesn't list it. You can delete it from the file.
 
 When you upgraded, Graft asked whether to keep the old behaviour as a mod wherever v1 would change it for you. Look in `~/.my-graft/MODS.md` first, because you may already have it.
 
@@ -117,6 +117,7 @@ To get an old behaviour back, use the matching prompt:
 - **`orchestrate.agentDoesManualChecks`.** Graft now runs the Manual checks (a plan's hands-on checks) it can, as `true` did. For `false`, the old default, use [Never run Manual checks](./customise.md#never-run-manual-checks). That prompt goes further than the setting did, because `/graft:yolo` still ran the checks it could. To keep that, add `This doesn't apply to /graft:yolo.` to the end of the prompt.
 - **`orchestrate.manualChecks`.** Graft now lists the checks left for you in its report, as `defer` did. For `ask`, the old default, use [Ask how to handle Manual checks](./customise.md#ask-how-to-handle-manual-checks). For `pause`, use [Pause for Manual checks](./customise.md#pause-for-manual-checks).
 - **`plan.manualChecksQuestion`.** You don't need a prompt. This setting moved a question that Graft no longer asks.
+- **`orchestrate.finishedPlan`.** Graft now leaves finished plans, roadmap folders and screenshots where they are, as `leave`, the old default, did. For `archive`, use [Back up finished plans](./customise.md#back-up-finished-plans). For `delete`, use [Delete finished plans](./customise.md#delete-finished-plans).
 - **`diff.fileList`.** New diff pages now start with the file tree, as `tree` did. For `flat`, the old default, use [Start the diff file list flat](./customise.md#start-the-diff-file-list-flat).
 
 Whichever you use, a check that affects something outside the repo still needs your permission.

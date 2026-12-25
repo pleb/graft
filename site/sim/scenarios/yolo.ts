@@ -18,8 +18,7 @@
 // after-shot step in the run Before shots started, with no before shots: Linked worktree (the main
 // working tree, so no question), Host check, Record, Capture with after shots only, Restore and
 // Publish-reader check), Raise a PR (a worker following skills/pr/SKILL.md with `ready-state` from
-// yolo's PR step and the attach request), Clean-up (left where written, as
-// `orchestrate.finishedPlan` is `leave`), Finish the plan (left in place) and Report.
+// yolo's PR step and the attach request), Clean-up (left where written) and Report.
 import type { Scenario } from "../events.ts";
 
 const PLAN = ".claude/graft/plans/add-rate-limiting.md";
@@ -103,7 +102,6 @@ const scenario: Scenario = {
   settings: {
     "common.reviewerModel": "opus",
     "plan.questionsPerRound": "3",
-    "orchestrate.finishedPlan": "leave",
     "pr.state": "draft",
   },
   events: [
@@ -563,11 +561,11 @@ const scenario: Scenario = {
     },
     {
       type: "say",
-      text: `Decisions I made without asking (agent ${RUN}): limit key client IP, all /notes routes, a hand-rolled fixed window, 100 requests a minute. The tree was clean: nothing included, stashed or excluded, and no stash left. One screenshot attached to PR #18; orchestrate.finishedPlan is leave, so it stays at ${SHOT}.`,
+      text: `Decisions I made without asking (agent ${RUN}): limit key client IP, all /notes routes, a hand-rolled fixed window, 100 requests a minute. The tree was clean: nothing included, stashed or excluded, and no stash left. One screenshot attached to PR #18; it stays at ${SHOT}.`,
     },
     {
       type: "say",
-      text: "Agent-run check, milestone 3, on 9c41e07: start the server, send 101 requests in a minute, and see the last one get 429. Passed: request 101 got 429 with Retry-After: 42. No person-only checks to defer. The plan stays in place.",
+      text: "Agent-run check, milestone 3, on 9c41e07: start the server, send 101 requests in a minute, and see the last one get 429. Passed: request 101 got 429 with Retry-After: 42. No person-only checks to defer.",
     },
     { type: "end" },
   ],

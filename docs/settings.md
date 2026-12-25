@@ -109,16 +109,6 @@ Publishing the `/graft:research` report as a private claude.ai artifact as well 
 - `false` (default)
 - `true`
 
-## Orchestrate
-
-### `orchestrate.finishedPlan`
-
-What happens to a finished Graft plan that git doesn't track and that isn't already archived in `~/.my-graft`.
-
-- `leave` (default)
-- `archive`: move it to `~/.my-graft/.claude/graft/plans/<repo>/`, on this machine only.
-- `delete`
-
 ## Pull requests and review
 
 ### `pr.state`
