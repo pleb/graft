@@ -192,7 +192,7 @@ Run this step after an update, when nothing was new, and when the user declined 
 
 When `origin` and `upstream` are the same repo, go to `## Report`.
 
-When the arguments name `next`, the v1 beta, skip the version list below, which ends the run when there is no `v1` yet. Look for the beta instead.
+When the arguments name `next`, look for the v1 beta.
 
 ```bash
 git -C <target> rev-parse --verify --quiet refs/remotes/upstream/next
@@ -221,7 +221,7 @@ Unless `upstream` has no `main`, check that `HEAD` holds all of it.
 git -C <target> merge-base --is-ancestor refs/remotes/upstream/main HEAD
 ```
 
-When it exits 1, say that `<newer>` is offered once this update is in or, for a shared stock, once its PR is merged and `/graft:update` runs again. When `<newer>` is `next`, tell the user to name it again then, with `/graft:update next`. Then go to `## Report`.
+When it exits 1, say that `<newer>` is offered once this update is in or, for a shared stock, once its PR is merged and `/graft:update` runs again. When `<newer>` is `next`, tell the user to run `/graft:update next` then. Then go to `## Report`.
 
 Read the upgrade.
 

@@ -156,11 +156,7 @@ Gets two reviews of a change, one from a reviewer looking for bugs and one from 
 
 Merges the latest Graft from upstream (the repo your clone takes updates from: `pleb/graft`, or your organisation's [interstock](../README.md#interstocks), its shared copy of Graft) into your clone, keeping your mods. A mod is a change you made to your clone with `/graft:modify`. In `ask` mode it lists what is new and asks before merging; [`update.mode`](./settings.md#updatemode) sets the default. When a conflict touches a mod, Graft resolves it so the mod's recorded intent still holds, and asks when it cannot. When you have mods, a reviewer and an adversarial reviewer check the merge before it is committed. The merge is pushed to your `my-graft` repo, or raised as a PR when you run it in a clone of an interstock or of `pleb/graft`. When your clone is up to date and upstream has a new version of Graft, it shows what that version changes and asks whether to upgrade, in `auto` mode too. It needs Claude Code 2.1.273 or later.
 
-Name `next` to be offered the v1 beta. It can break, and it changes often. Your `main` branch stays as it is.
-
-```text
-/graft:update next
-```
+Run `/graft:update next` to be offered the v1 beta, which can break and changes often. Upgrading to it leaves your `main` branch as it is.
 
 ### /graft:modify
 
