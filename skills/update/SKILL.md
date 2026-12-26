@@ -190,7 +190,7 @@ Then follow common.md's `## Publish the change` with the branch `graft/update-<Y
 
 Run this step after an update, when nothing was new, and when the user declined the merge.
 
-When `origin` and `upstream` are the same repo, go to `## Report`.
+When `origin` and `upstream` are the same repo, go to `## Report`, after telling a user whose arguments name `next` that this clone's versions are its own branches, and that running `/graft:update next` outside this clone offers the beta for `~/.my-graft`.
 
 When the arguments name `next`, look for the v1 beta.
 
