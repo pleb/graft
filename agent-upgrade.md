@@ -229,7 +229,7 @@ Compare `graft-settings.json` at `<old>`, at `refs/remotes/origin/main` and at `
 
 When there is a change to bring or a new choice to record:
 
-1. When `<tip>` isn't `HEAD`, create a branch by `### Change branch`, adding `-2`, `-3` and so on while the name is taken here or on `origin`.
+1. When `<tip>` isn't `HEAD`, create a branch by `### Change branch`, adding `-2`, `-3` and so on while the name is taken here, on `origin` or as the head of any PR (`gh pr list -R <origin-repo> --head <name> --state all`).
    ```bash
    git -C <target> switch --no-overwrite-ignore --no-track -c graft/main-into-<base> refs/remotes/origin/<base>
    ```
@@ -328,7 +328,7 @@ When `upstream/<to>` has one too, keep its values and apply only those the clone
 
 For an interstock, also:
 
-- Write `INTERSTOCK-MODS.md` with the intro and table header it has at `<sha>`, and no rows.
+- Write `INTERSTOCK-MODS.md` with the intro and table header it has at `<sha>`, and no rows. When the intro names another repo, name `<origin-repo>` in its place.
 - Make each property in step 3 of `<target>/interstock.md` true, reading `<dir>` as `<target>`, `<owner>/<repo>` as `<origin-repo>`, `<version>` as `<to>`, and `HEAD` as `<sha>`. Keep the public or private form of the install command that `git -C <target> show <sha>:README.md` has under `## Install`. Record each fix.
 
 Commit all of it, with one `Port:` line for each item to bring and one `Leave:` line for each other item, using its exact Change name. Under the `Port:` line of an item with no registry row, put its agreed intent on one indented line.
@@ -354,7 +354,7 @@ git -C <target> show -s --format=%B <recorded>
 git -C <target> log --no-merges --format=%s <recorded>..HEAD --not --remotes=upstream
 ```
 
-Build them one at a time, each from a clean tree. Read `<target>/skills/modify/SKILL.md` and follow its `## Implement` without the review, `## Record`, `## Validate`, and `## Commit and push` up to and including its commit, with `<work>`, or the branch the clone is on, as `<version>`. The approved plan is the mod's registry row at `<sha>`, or the intent under its `Port:` line. The reference is its part of `git -C <target> diff <fork> <sha>`. Include `<target>/AGENTS.md`'s rules, those for merging too, and what modify's `## Settle` says about `site/` in each brief.
+Build them one at a time, each from a clean tree. Read `<target>/skills/modify/SKILL.md` and follow its `## Implement` without the review, `## Record`, `## Validate`, and `## Commit and push` up to and including its commit, with `<work>`, or the branch the clone is on, as `<version>`. The approved plan is the mod's registry row at `<sha>`, or the intent under its `Port:` line. For `Remove <Change>`, Record deletes the row of `<Change>` and adds none. The reference is its part of `git -C <target> diff <fork> <sha>`. Include `<target>/AGENTS.md`'s rules, those for merging too, and what modify's `## Settle` says about `site/` in each brief.
 
 v1 moved some text, so carry a mod to it to where the text is now:
 
@@ -379,7 +379,7 @@ EOF
 git -C <target> log -1 --format=%H --grep='^Review the rebuilt mods$' <recorded>..HEAD --not --remotes=upstream
 ```
 
-When a mod from `### Rebuild` was committed after `<from>`, run `graft:reviewer` and `graft:adversarial-reviewer` in parallel, on the `common.reviewerModel` setting, else Opus. The target is `git -C <target> diff <from>..HEAD`, with `<target>` as an absolute path. The intent is each mod's registry row, its code in `git -C <target> diff <fork> <sha>`, the user's choices and, for an interstock, step 3 of `interstock.md`. Unless `gh variable get GRAFT_SIMULATOR -R <origin-repo>` prints `publish` for an interstock (a publishing interstock), say that `site/`, `npm run test:site` and type errors confined to `site/` are out of scope.
+When this run has rebuilt a mod since `<from>`, or `<from>` is `<recorded>` and has a mod from `### Rebuild` after it, run `graft:reviewer` and `graft:adversarial-reviewer` in parallel, on the `common.reviewerModel` setting, else Opus. The target is `git -C <target> diff <from>..HEAD`, with `<target>` as an absolute path. The intent is each mod's registry row, its code in `git -C <target> diff <fork> <sha>`, the user's choices and, for an interstock, step 3 of `interstock.md`. Unless `gh variable get GRAFT_SIMULATOR -R <origin-repo>` prints `publish` for an interstock (a publishing interstock), say that `site/`, `npm run test:site` and type errors confined to `site/` are out of scope.
 
 Weigh the findings and send fixes to a `graft:worker`, which leaves them uncommitted. Ask before a fix that changes a mod's behaviour or reverses a decision.
 

@@ -92,9 +92,8 @@ Skip this section when `origin` and `upstream` are the same repo, or `<wanted>` 
 When the arguments name another `<wanted>`, follow `## Switch version`, then go to `## Report`. Otherwise, find the highest version that holds the work on `next` that the clone has.
 
 ```bash
-base=$(git -C <target> merge-base HEAD refs/remotes/upstream/next)
 git -C <target> for-each-ref --format='%(refname:lstrip=3)' 'refs/remotes/upstream/v[1-9]*' | grep -E '^v[1-9][0-9]*$' | sort -k 1.2nr | while read -r branch; do
-  if [ "$(git -C <target> show "refs/remotes/upstream/${branch}:agent-upgrade.md" 2>/dev/null | head -n 1)" = "# Upgrade to $branch" ] && git -C <target> merge-base --is-ancestor "$base" "refs/remotes/upstream/$branch"; then printf '%s\n' "$branch"; break; fi
+  if [ "$(git -C <target> show "refs/remotes/upstream/${branch}:agent-upgrade.md" 2>/dev/null | head -n 1)" = "# Upgrade to $branch" ] && [ -z "$(git -C <target> merge-base --all HEAD refs/remotes/upstream/next | git -C <target> rev-list --stdin "^refs/remotes/upstream/$branch")" ]; then printf '%s\n' "$branch"; break; fi
 done
 ```
 
@@ -243,7 +242,7 @@ Then follow common-clone.md's `## Publish the change` with the branch `graft/upd
 
 Run this step after an update, when nothing was new, and when the user declined the merge.
 
-When `origin` and `upstream` are the same repo, there is no version to offer: its versions are its own branches. When the arguments name `<wanted>`, give `git -C <target> switch --no-guess <wanted> || git -C <target> switch --track origin/<wanted>`. Go to `## Report`.
+When `origin` and `upstream` are the same repo, there is no version to offer: its versions are its own branches. When the arguments name `<wanted>`, give `git -C <target> switch --no-overwrite-ignore --no-guess <wanted> || git -C <target> switch --no-overwrite-ignore --track origin/<wanted>`. Go to `## Report`.
 
 On `next`, go to `## Report`.
 
@@ -304,10 +303,17 @@ With changed files on a branch other than `<to>`, `<from>` or one starting `graf
 - **Discard these files**: clear them as `## Merge` says.
 - **Leave them**: stop, changing nothing.
 
-When the clone isn't on `<to>`, go back to `<from>`.
+For a shared stock, look for this switch's own PR: its branch starts `graft/update-`, and the second command succeeds for its head.
 
 ```bash
-git -C <target> switch --no-guess <from>
+gh pr list -R <origin-repo> --base <to> --state open --limit 100 --json url,headRefName,headRefOid
+git -C <target> merge-base --is-ancestor refs/heads/<from> <headRefOid>
+```
+
+With one, switch to `<to>` with the command below, finish `### Make the switch` from where it makes the branch the default, and go to `## Report` with that PR. Otherwise, when the clone isn't on `<to>`, go back to `<from>`.
+
+```bash
+git -C <target> switch --no-overwrite-ignore --no-guess <branch>
 ```
 
 Then follow `### Make the switch` with `<from>` as `<version>` and `<to>` as `<wanted>`, and go to `## Report`.
@@ -320,16 +326,15 @@ git -C <target> config --local --unset graft.pending
 
 ## Switch version
 
-This moves the clone from `<version>` to `<wanted>`, where one of them is `next`. When `refs/remotes/upstream/<wanted>` doesn't exist, say so and stop.
+This moves the clone from `<version>` to `<wanted>`, where one of them is `next`. When `refs/remotes/upstream/<wanted>` doesn't exist, say so and stop. When git says a switch or a fast-forward would overwrite an untracked file, it is one this branch ignores and the other tracks: name each file, ask the user to move it out of the clone or rename it, then run the same command again.
 
 From `next`, check that `<wanted>` holds the work on `next` that the clone has.
 
 ```bash
-git -C <target> merge-base HEAD refs/remotes/upstream/next
-git -C <target> merge-base --is-ancestor <merge base> refs/remotes/upstream/<wanted>
+git -C <target> merge-base --all HEAD refs/remotes/upstream/next | git -C <target> rev-list --stdin "^refs/remotes/upstream/<wanted>"
 ```
 
-When the second command exits 1, stop. Say that `<wanted>` is older than the clone, and give `git -C <target> switch <branch>` for the version branch it was on before `next`, when `git -C <target> branch --list <branch>` still prints it, with `gh repo edit <origin-repo> --default-branch <branch>` for a personal clone. The newest of these lines that names a version has it.
+When this prints anything, stop. Say that `<wanted>` is older than the clone, and give `git -C <target> switch --no-overwrite-ignore <branch>` for the version branch it was on before `next`, when `git -C <target> branch --list <branch>` still prints it, with `gh repo edit <origin-repo> --default-branch <branch>` for a personal clone. The newest of these lines that names a version has it.
 
 ```bash
 git -C <target> log --walk-reflogs --format=%gs --grep-reflog='checkout: moving from .* to next$' HEAD
@@ -358,7 +363,7 @@ git -C <target> log --oneline refs/heads/<wanted> --not refs/remotes/origin/<wan
 When it prints any, show them and ask whether to publish them with the switch. On a resumed switch, say that a merge there may be the switch's own. On a no, a first run stops, changing nothing. A resumed switch goes back to `<version>`, clears `graft.pending`, then stops.
 
 ```bash
-git -C <target> switch --no-guess <version>
+git -C <target> switch --no-overwrite-ignore --no-guess <version>
 git -C <target> config --local --unset graft.pending
 ```
 
@@ -368,28 +373,31 @@ Mark the switch as unfinished.
 git -C <target> config --local graft.pending "switch <version> <wanted>"
 ```
 
-From `next`, offer what changed on the clone's `main` since it moved. Skip this when a resumed switch was already on `<wanted>`, when `origin` has no `main`, or when this doesn't print a commit.
+From `next`, unless a resumed switch was already on `<wanted>`:
 
-```bash
-git -C <target> log --topo-order --format=%H --grep='^Graft-ported-main: ' refs/heads/next --not --remotes=upstream
-```
-
-Read `git -C <target> show refs/remotes/upstream/v1:agent-upgrade.md` and follow its `### Newer changes on main`. When that raises a PR, fails to raise it, or names an open one, clear `graft.pending` and stop: say that the PR has to be merged into `next` first, then `/graft:update` run again. Otherwise, pull what `origin` has.
-
-```bash
-git -C <target> pull --ff-only origin refs/heads/next
-```
+1. Bring in what `origin` has. When that can't fast-forward, merge `origin/next` as Sync says.
+   ```bash
+   git -C <target> fetch origin
+   git -C <target> merge --ff-only --no-overwrite-ignore refs/remotes/origin/next
+   ```
+2. Offer what changed on the clone's `main` since it moved. Skip this when `origin` has no `main`, or when this doesn't print a commit.
+   ```bash
+   git -C <target> log --topo-order --format=%H --grep='^Graft-ported-main: ' refs/heads/next --not --remotes=upstream
+   ```
+   Read `git -C <target> show refs/remotes/upstream/v1:agent-upgrade.md` and follow its `### Newer changes on main`. When that raises a PR, fails to raise it, or names an open one, clear `graft.pending` and stop: say that the PR has to be merged into `next` first, then `/graft:update` run again.
+3. Repeat step 1, then the check in `## Switch version`. When the check prints anything, clear `graft.pending` and stop on `next`: say that `next` now has work `<wanted>` doesn't.
 
 When neither the clone nor `origin` has `<wanted>`, create it from the clone's branch.
 
 ```bash
-git -C <target> switch --no-track -c <wanted> refs/heads/<version>
+git -C <target> switch --no-overwrite-ignore --no-track -c <wanted> refs/heads/<version>
 ```
 
-When either has it, switch to it, and pull it as Sync does when `origin` has it. Then merge the clone's branch into it. Resolve conflicts as `## Merge` says, with `<wanted>..<version>` as the range that lists the mods, and commit unless the merge says `Already up to date`.
+When either has it, switch to it, and bring in `refs/remotes/origin/<wanted>` the same way when `origin` has it. Then merge the clone's branch into it. Resolve conflicts as `## Merge` says, with `<wanted>..<version>` as the range that lists the mods, and commit unless the merge says `Already up to date`.
 
 ```bash
-git -C <target> switch --no-guess <wanted> || git -C <target> switch --track origin/<wanted>
+git -C <target> switch --no-overwrite-ignore --no-guess <wanted> || git -C <target> switch --no-overwrite-ignore --track origin/<wanted>
+git -C <target> merge --ff-only --no-overwrite-ignore refs/remotes/origin/<wanted>
 git -C <target> merge --no-ff --no-commit refs/heads/<version>
 git -C <target> commit --no-edit
 ```
