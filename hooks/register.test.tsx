@@ -1823,7 +1823,7 @@ test("a changed upstream URL makes the look due and ignores the stored SHA", asy
 
 for (const [branch, refs] of [
   ["v1", ["refs/heads/v1", "refs/heads/v[1-9]*"]],
-  ["next", ["refs/heads/next"]],
+  ["next", ["refs/heads/next", "refs/heads/v[1-9]*"]],
 ] as const) {
   test(`a clone on ${branch} looks at upstream's ${branch}`, async ($, on) => {
     const clock = mock.clock(on, { now: DAY });
@@ -1961,9 +1961,61 @@ test("a clone on main with no version upstream looks once a day and tells nothin
   expect(w.toasts).toEqual([]);
 });
 
+test("a clone on next hears of the highest version once", async ($, on) => {
+  const clock = mock.clock(on, { now: DAY });
+  const session = sessions($, on, clock);
+  const store = memoryStore(on);
+  const w = world(on);
+  w.branch = "next";
+  const r = remote(w, {
+    tip: listing(SHA, "next"),
+    local: new Set([SHA]),
+    current: new Set([SHA]),
+  });
+
+  await session.start();
+  expect(gitRuns(w, "ls-remote")).toEqual([
+    ["git", "-C", CLONE, "ls-remote", "upstream", "refs/heads/next", "refs/heads/v[1-9]*"],
+  ]);
+  expect(w.toasts).toEqual([]);
+  expect(store.get("versionNotice")).toBeUndefined();
+
+  r.tip = listing(SHA, "next", "v1");
+  await clock.advance(DAY);
+  await session.next();
+  expect(w.toasts).toEqual([versionAvailable("v1")]);
+
+  await clock.advance(DAY);
+  await session.next();
+  expect(gitRuns(w, "ls-remote")).toHaveLength(3);
+  expect(w.toasts).toHaveLength(1);
+
+  r.tip = listing(SHA, "next", "v1", "v10");
+  await clock.advance(DAY);
+  await session.next();
+  expect(w.toasts).toEqual([versionAvailable("v1"), versionAvailable("v10")]);
+});
+
+test("a clone on next isn't told again of a version announced before it moved", async ($, on) => {
+  const clock = mock.clock(on, { now: DAY });
+  const session = sessions($, on, clock);
+  mock.store(on, { versionNotice: { url: UPSTREAM, version: "v1" } });
+  const w = world(on);
+  w.branch = "next";
+  remote(w, {
+    tip: listing(SHA, "next", "v1"),
+    local: new Set([SHA]),
+    current: new Set([SHA]),
+  });
+
+  await session.start();
+  expect(gitRuns(w, "ls-remote")).toHaveLength(1);
+  expect(w.toasts).toEqual([]);
+});
+
 for (const [name, branch, settings] of [
-  ["a clone on next", "next", undefined],
   ["update.notify off", "v1", notifyIn("off")],
+  ["update.notify off on next", "next", notifyIn("off")],
   ["update.notify off on main", "main", notifyIn("off")],
 ] as const) {
   test(`${name} hears of no version`, async ($, on) => {

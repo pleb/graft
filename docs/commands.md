@@ -164,7 +164,7 @@ Once every child is built:
 1. Graft offers to run the end-to-end checks on the top of each repo's stack, and its report lists the merge order.
 2. Merge the PRs bottom up, each with a merge commit, deleting its branch so GitHub retargets the next PR.
 3. Run `/graft:orchestrate <roadmap>` again. It closes each merged child's issue. If an open PR still targets a merged child's branch, Graft changes its base.
-4. Once every child has merged, it runs the end-to-end checks on each repo's base. When they pass, it closes the roadmap's issue and the issues the roadmap resolves, and keeps or removes the roadmap's folder as [`orchestrate.finishedPlan`](./settings.md#orchestratefinishedplan) says.
+4. Once every child has merged, it runs the end-to-end checks on each repo's base. When they pass, it closes the roadmap's issue and the issues the roadmap resolves.
 
 ### /graft:execute
 
@@ -303,7 +303,7 @@ Then load the update:
 
 Run it in your clone of the interstock and Graft raises the merge as a PR instead of pushing it to the version's branch. Merge that PR with a merge commit. Colleagues can get the update after that.
 
-Upgrading a team copy to a new version takes at least two runs, with a PR to merge in between. Upgrade your own copy first when the team copy is already on a later version than yours. [Maintain the team copy](./interstocks.md#maintain-the-team-copy) has the steps.
+Upgrade your own copy first when the team copy is already on a later version than yours. [Maintain the team copy](./interstocks.md#maintain-the-team-copy) has the steps for moving a team copy to a new version, and for testing one on `next`.
 
 #### The stock repo
 
@@ -313,11 +313,19 @@ In a clone of `pleb/graft`, a merge is raised as a PR too. The versions there ar
 
 Graft comes in versions, each on its own branch: `v1`, `v2` and so on, and `next`, which holds the version being prepared. Your clone gets its updates from the version its branch is named after. A change that removes something or alters a default waits for a new version.
 
-When a newer version is out and your copy has the latest of its own, update shows what the new one changes and asks before it upgrades you, even in `auto` mode. Staying where you are doesn't change anything.
+When a newer version is out and your copy has the latest of its own, update shows what the new one changes and asks before it upgrades you, even in `auto` mode. Staying where you are doesn't change anything. On `next`, [the offer comes first](#following-next).
 
 An upgrade moves your copy to a new branch, pushes it and makes it the default branch of your `my-graft` repo. It leaves your old branch in place so you can go back.
 
+From `main`, the line before `v1`, the upgrade starts from a clean copy of the new version:
+
+- Your settings come with you.
+- Graft lists your mods and you pick which to bring. It rebuilds each one to fit the new version. The ones you leave behind stay on `main`.
+- Graft asks which old behaviours to keep, and whether to back up or delete finished plans.
+
 To move to a version yourself, name it, as in `/graft:update <version>`. Graft upgrades one version at a time. If the one you name is further ahead, it offers the first step, then tells you to run the command again. Naming a lower number doesn't move you back; see [Going back](#going-back).
+
+#### Following `next`
 
 To follow the version being prepared:
 
@@ -325,16 +333,38 @@ To follow the version being prepared:
 /graft:update next
 ```
 
-- `next` can break at any time. Graft shows what comes in and asks before it switches. For your own copy, it also makes `next` the default branch of your `my-graft` repo.
-- If your copy is on `main`, the line before `v1`, upgrade to a numbered version first.
-- On `next`, Graft doesn't offer you new versions. Name one to move to it. It has to contain the work from `next` that your copy already has.
-- If you're switching a team copy and the team repo doesn't have the branch you name, Graft pushes it there without a PR once you agree, and colleagues can get it straight away.
+Until `v1` is out, `next` is its beta. It can break at any time, and it changes often. Report problems in [an issue](https://github.com/pleb/graft/issues).
+
+Graft doesn't offer `next`, so you have to name it. It shows what comes in and asks before it moves you. For your own copy, it also makes `next` the default branch of your `my-graft` repo.
+
+To join from `main`:
+
+1. If your copy gets its updates from a team copy, [move the team copy first](./interstocks.md#test-the-next-version).
+2. Run plain `/graft:update`, then `/reload-plugins`. Older copies of `main` don't accept the name `next`.
+3. Run `/graft:update next`. The move starts from a clean copy, like any [upgrade from `main`](#new-versions).
+
+Once `next` is past `v1`, upgrade to a numbered version before you join.
+
+When a version is out that contains the work from `next` your copy has, `/graft:update` offers it before it brings in `next`'s updates, even in `auto` mode:
+
+- **Move to** the version, and your mods come with you. Graft makes the version the default branch of the repo, a team repo included.
+- **Stay on next**, and the update carries on. It can take your copy past the version, and then Graft can't move you to it.
+
+If you joined from `main`, the move also offers you what has changed on your copy's `main` since:
+
+- **In your own copy,** the changes you pick go in as part of the move.
+- **In a team copy,** your choices go into `next` as a PR, even if you don't pick any. Merge it with a merge commit, then run `/graft:update` again.
+
+When you move a team copy to or from `next` and the team repo doesn't have the new branch, Graft pushes it there without a PR once you agree, and colleagues can get it straight away.
 
 #### Going back
 
 After an upgrade, ask Claude to undo it. [Go back after an upgrade](./troubleshooting.md#go-back-after-an-upgrade) has the prompt and what happens to your mods and settings.
 
-To leave `next`, run `/graft:update` with the version you were on. When that version is older than your copy, Graft doesn't switch for you. It gives you the commands to go back, if your clone still has the old branch.
+How you leave `next` depends on where you joined it:
+
+- **From `main`,** ask Claude to undo the upgrade, as above.
+- **From a numbered version,** run `/graft:update` with that version. When it is older than your copy, Graft doesn't switch for you. It gives you the commands to go back, if your clone still has the old branch.
 
 #### If an upgrade stops part-way
 

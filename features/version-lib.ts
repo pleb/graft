@@ -6,7 +6,7 @@ export function isVersion(branch: string): boolean {
   return VERSION.test(branch);
 }
 
-// `main` is 0 because it is the line before `v1`. `next` is undefined because it is never compared.
+// `main` comes before `v1`. `next` has no place in the order.
 export function versionNumber(branch: string): number | undefined {
   if (branch === "main") {
     return 0;
@@ -15,11 +15,12 @@ export function versionNumber(branch: string): number | undefined {
   return isVersion(branch) && branch !== "next" ? Number(branch.slice(1)) : undefined;
 }
 
+// From `next`, every numbered version counts: branch names don't show which ones hold the work on `next`.
 export function newestVersionAfter(
   branch: string,
   branches: readonly string[],
 ): string | undefined {
-  const from = versionNumber(branch);
+  const from = branch === "next" ? 0 : versionNumber(branch);
   if (from === undefined) {
     return undefined;
   }

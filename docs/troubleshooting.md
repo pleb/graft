@@ -32,6 +32,7 @@ A finished mod is a commit named after the change, with a row in `~/.my-graft/MO
 - **There are uncommitted files.** `/graft:modify` stopped before it finished. Go back to that conversation and ask Claude to finish. If you can't, run `/graft:modify` again, and it works through those files with you before it starts.
 - **It isn't there, and you made it on another machine.** Run [`/graft:update`](./commands.md#graftupdate), which brings in the mods you pushed, then `/reload-plugins`.
 - **It isn't there, and you changed version since.** Mods made on a newer version stay on its branch when you [go back](#go-back-after-an-upgrade). The first line of the status output names the branch you're on.
+- **It isn't there, and you upgraded from `main`.** You [pick which mods to bring](./commands.md#new-versions), and one can fail to rebuild. Either way, it's still on `main`. To add it to this version, describe it with `/graft:modify`.
 - **You made it in a team copy.** Its pull request needs merging first. Then run `/graft:update` for your own copy, and `/reload-plugins`.
 
 If `/graft:modify` stops and tells you to run `/graft:update`, an upgrade or a change of version is unfinished. Run `/graft:update`, then try your mod again.
@@ -78,10 +79,10 @@ You can see what would change without upgrading. Run:
 /graft:update
 ```
 
-Graft first brings in any updates to the version you're on. When you have those, it shows what the new version changes and asks whether to upgrade or stay. It asks in `auto` mode too.
+Graft first brings in any updates to the version you're on. When you have those, it shows what the new version changes and asks whether to upgrade or stay. It asks in `auto` mode too. On `next`, [the offer comes before the updates](./commands.md#following-next).
 
 - **To stay,** choose **Stay on** your version. That doesn't change anything. The next `/graft:update` offers the new version again.
-- **To upgrade,** choose **Upgrade to** the new version. Your mods come with you, and Graft asks when one can't work with the new version. Your old branch stays, so you can go back.
+- **To upgrade,** choose **Upgrade to** the new version. Your mods come with you or, from `main`, you [pick which to bring](./commands.md#new-versions). Graft asks when one can't work with the new version. Your old branch stays, so you can go back.
 
 After an upgrade, run `/reload-plugins`. This prints the version you're on:
 
@@ -97,17 +98,36 @@ Check that `~/.my-graft` has no uncommitted changes, then ask Claude:
 Undo my Graft upgrade by following the Undo section of ~/.my-graft/agent-upgrade.md.
 ```
 
-Graft switches your copy to the old branch and makes that branch the default again. Run `/reload-plugins` afterwards. The new version's branch stays, along with any mods and settings you changed on it. If you installed Graft on this version, there is no earlier branch to go back to.
+That prompt is for your own copy. For a team copy, see [Go back from `next`](./interstocks.md#go-back-from-next).
+
+Graft switches your copy to the old branch and makes that branch the default again. Run `/reload-plugins` afterwards. The new version's branch stays, along with any mods and settings you changed on it.
+
+Where you go back to depends on how you got here:
+
+- **You upgraded to `v1`, or moved from `main` to `next`.** You go back to `main`, even if you tested on `next` before `v1`.
+- **You joined `next` from a numbered version.** Follow [Going back](./commands.md#going-back) instead.
+- **You installed Graft on this version.** There is no earlier branch to go back to.
 
 ### An upgrade stopped part-way
 
-Run `/graft:update` again, and don't clean up the clone yourself. If the upgrade is still marked as unfinished, Graft says so, asks what to do with any changed files, then carries on unless you choose to leave them. If it was stopped cleanly, Graft offers the upgrade again. Either way, it's finished when Graft reports the version your copy is on.
+Run `/graft:update` again, and don't clean up the clone yourself. What happens next depends on how it stopped:
+
+- **It's still marked as unfinished.** Graft says so, asks what to do with any changed files, then carries on unless you choose to leave them.
+- **It isn't marked as unfinished.** Graft offers the upgrade again. If you were moving from `main` to `next`, run `/graft:update next` instead, because Graft doesn't offer `next`.
+
+Either way, it's finished when Graft reports the version your copy is on.
+
+Some stops need something from you:
+
+- **Git won't overwrite a file.** The file is ignored on the branch you're leaving, and the new branch has its own. Graft names it. Move it out of the clone or rename it, then ask Graft to carry on.
+- **A team clone is on a branch called `graft/main-into-next`.** The move was interrupted while it brought in changes from the team's `main`. Run `/graft:update` in the team clone again.
+- **A team copy can't move because your own copy is still on `main`.** Outside the team clone, run the command Graft gives you, then `/reload-plugins`. Then run the update in the team clone again.
 
 [`/graft:update`](./commands.md#new-versions) has the rest, including following `next`. If you look after a team copy, see [Upgrade to a new version](./interstocks.md#upgrade-to-a-new-version).
 
 ## A setting I had is gone
 
-Graft v1 removed five settings. If one is still in a settings file, Graft ignores it, and `--explain` doesn't list it. You can delete it from the file.
+Graft v1 removed six settings. If one is still in a settings file, Graft ignores it, and `--explain` doesn't list it. You can delete it from the file.
 
 When you upgraded, Graft asked whether to keep the old behaviour as a mod wherever v1 would change it for you. Look in `~/.my-graft/MODS.md` first, because you may already have it.
 
@@ -117,6 +137,7 @@ To get an old behaviour back, use the matching prompt:
 - **`orchestrate.agentDoesManualChecks`.** Graft now runs the Manual checks (a plan's hands-on checks) it can, as `true` did. For `false`, the old default, use [Never run Manual checks](./customise.md#never-run-manual-checks). That prompt goes further than the setting did, because `/graft:yolo` still ran the checks it could. To keep that, add `This doesn't apply to /graft:yolo.` to the end of the prompt.
 - **`orchestrate.manualChecks`.** Graft now lists the checks left for you in its report, as `defer` did. For `ask`, the old default, use [Ask how to handle Manual checks](./customise.md#ask-how-to-handle-manual-checks). For `pause`, use [Pause for Manual checks](./customise.md#pause-for-manual-checks).
 - **`plan.manualChecksQuestion`.** You don't need a prompt. This setting moved a question that Graft no longer asks.
+- **`orchestrate.finishedPlan`.** Graft now leaves finished plans, roadmap folders and screenshots where they are, as `leave`, the old default, did. For `archive`, use [Back up finished plans](./customise.md#back-up-finished-plans). For `delete`, use [Delete finished plans](./customise.md#delete-finished-plans).
 - **`diff.fileList`.** New diff pages now start with the file tree, as `tree` did. For `flat`, the old default, use [Start the diff file list flat](./customise.md#start-the-diff-file-list-flat).
 
 Whichever you use, a check that affects something outside the repo still needs your permission.
