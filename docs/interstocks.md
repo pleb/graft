@@ -70,7 +70,7 @@ Move the team copy, then your own. From `main`:
 3. In the team clone, run `/graft:update next` and pick which of the team's mods to bring. Graft pushes a `next` branch to the team repo without a pull request. `main` stays the default branch.
 4. Straight after, outside the team clone, run `/graft:update next`, then `/reload-plugins`. While your own copy is on `main`, Graft can't work on a team clone that is on `next`.
 
-From a numbered version, you need only steps 3 and 4. All the team's mods come along, and the default branch doesn't change.
+From a numbered version, start at step 3 if the team copy has the latest of that version. If it doesn't, do step 1 first. Do step 4 once the team repo has a `next` branch. All the team's mods come along, and the default branch doesn't change.
 
 A colleague who wants to test runs `/graft:update`, `/reload-plugins`, then `/graft:update next` for their own copy.
 
@@ -85,7 +85,7 @@ When the new version is out, move the team copy first, then your own:
 1. In the team clone, run `/graft:update` and choose **Move to** the version. If the team's `main` has changed since the team copy left it, Graft raises [a pull request for those changes](./commands.md#following-next) first. Merge it with a merge commit, then run `/graft:update` again.
 2. Outside the team clone, run `/graft:update`, choose **Move to** the same version, then run `/reload-plugins`.
 
-When the team repo doesn't have the version's branch yet, Graft pushes it without a pull request. It becomes the default branch straight away, and colleagues are offered it when they next run `/graft:update`.
+When the team repo doesn't have the version's branch yet, Graft pushes it without a pull request. When it does, the move is a pull request into that branch. Merge it with a merge commit before step 2. Either way, the version's branch becomes the default straight away, and colleagues are offered the version when they next run `/graft:update`.
 
 ### Change how the team's Graft works
 
