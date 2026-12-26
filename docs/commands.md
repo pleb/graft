@@ -333,20 +333,27 @@ To follow the version being prepared:
 /graft:update next
 ```
 
-Until `v1` is out, `next` is its beta. It can break at any time, and it changes often. Tell us what goes wrong in [an issue](https://github.com/pleb/graft/issues).
+Until `v1` is out, `next` is its beta. It can break at any time, and it changes often. Report problems in [an issue](https://github.com/pleb/graft/issues).
 
-Graft shows what comes in and asks before it moves you. For your own copy, it also makes `next` the default branch of your `my-graft` repo.
+Graft doesn't offer `next`, so you have to name it. It shows what comes in and asks before it moves you. For your own copy, it also makes `next` the default branch of your `my-graft` repo.
 
-To join from `main`, run plain `/graft:update` first, then `/reload-plugins`, because older copies of `main` don't accept the name `next`. Graft doesn't offer `next`, so you have to name it. The move starts from a clean copy, like any [upgrade from `main`](#new-versions). If your copy gets its updates from a team copy, [the team copy has to move first](./interstocks.md#test-the-next-version). Once `next` is past `v1`, upgrade to a numbered version before you join.
+To join from `main`:
+
+1. If your copy gets its updates from a team copy, [move the team copy first](./interstocks.md#test-the-next-version).
+2. Run plain `/graft:update`, then `/reload-plugins`. Older copies of `main` don't accept the name `next`.
+3. Run `/graft:update next`. The move starts from a clean copy, like any [upgrade from `main`](#new-versions).
+
+Once `next` is past `v1`, upgrade to a numbered version before you join.
 
 When a version is out that contains the work from `next` your copy has, `/graft:update` offers it before it brings in `next`'s updates, even in `auto` mode:
 
 - **Move to** the version, and your mods come with you. Graft makes the version the default branch of the repo, a team repo included.
 - **Stay on next**, and the update carries on. It can take your copy past the version, and then Graft can't move you to it.
 
-You can also name the version, as in `/graft:update v1`.
+If you joined from `main`, the move also offers you what has changed on your copy's `main` since:
 
-If you joined from `main`, the move also offers you what has changed on your copy's `main` since. In your own copy, the changes you pick go in as part of the move. In a team copy, your choices go into `next` as a PR, even if you don't pick any. Merge it with a merge commit, then run `/graft:update` again.
+- **In your own copy,** the changes you pick go in as part of the move.
+- **In a team copy,** your choices go into `next` as a PR, even if you don't pick any. Merge it with a merge commit, then run `/graft:update` again.
 
 When you move a team copy to or from `next` and the team repo doesn't have the new branch, Graft pushes it there without a PR once you agree, and colleagues can get it straight away.
 

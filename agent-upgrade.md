@@ -36,11 +36,11 @@ Ask every question with `AskUserQuestion`, whatever the mode. If a command fails
 
 **Your GitHub repo.** `main` stays where it is, on this machine and on GitHub.
 
-- Your own copy: the upgrade pushes a `next` or `v1` branch and makes it the repo's default branch, so a new machine gets it.
+- Your own copy: the upgrade pushes the new branch, `next` or `v1`, and makes it the repo's default, so a new machine gets it.
 - A team copy (an interstock) moving to `next`: the upgrade pushes a `next` branch without a pull request. `main` stays the default branch, and colleagues stay on it until they choose `next`.
 - A team copy moving to `v1`: the upgrade is a pull request into a `v1-staging` branch. Once it's merged, run `/graft:update` again to create `v1`, make it the default branch and offer it to colleagues. A team copy that has a `next` makes `v1` from that instead, without this pull request.
 
-Changes made on `main` after that are offered when you next upgrade from `main`, or move from `next` to `v1`. They're pushed to your own copy, and go into a team copy by pull request.
+If `main` changes after that, you're offered those changes when you next upgrade from `main`, or move from `next` to `v1`. The ones you pick are pushed to your own copy, or go into a team copy by pull request.
 
 **Manual checks.** An agent runs the hands-on checks in a plan that it can. Graft doesn't pause for the rest; it lists them for you in its report. A check of any kind that affects something outside your repo, such as sending a message or writing to a shared database, runs only when you allow it, and once each time you do. `/graft:plan` asks when a plan needs one.
 

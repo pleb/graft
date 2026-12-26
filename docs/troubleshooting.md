@@ -32,7 +32,7 @@ A finished mod is a commit named after the change, with a row in `~/.my-graft/MO
 - **There are uncommitted files.** `/graft:modify` stopped before it finished. Go back to that conversation and ask Claude to finish. If you can't, run `/graft:modify` again, and it works through those files with you before it starts.
 - **It isn't there, and you made it on another machine.** Run [`/graft:update`](./commands.md#graftupdate), which brings in the mods you pushed, then `/reload-plugins`.
 - **It isn't there, and you changed version since.** Mods made on a newer version stay on its branch when you [go back](#go-back-after-an-upgrade). The first line of the status output names the branch you're on.
-- **It isn't there, and you upgraded from `main`.** You [pick which mods to bring](./commands.md#new-versions), and one can fail to rebuild. Either way, it's still on `main`. To have it on this version, describe it with `/graft:modify`.
+- **It isn't there, and you upgraded from `main`.** You [pick which mods to bring](./commands.md#new-versions), and one can fail to rebuild. Either way, it's still on `main`. To add it to this version, describe it with `/graft:modify`.
 - **You made it in a team copy.** Its pull request needs merging first. Then run `/graft:update` for your own copy, and `/reload-plugins`.
 
 If `/graft:modify` stops and tells you to run `/graft:update`, an upgrade or a change of version is unfinished. Run `/graft:update`, then try your mod again.
@@ -98,11 +98,22 @@ Check that `~/.my-graft` has no uncommitted changes, then ask Claude:
 Undo my Graft upgrade by following the Undo section of ~/.my-graft/agent-upgrade.md.
 ```
 
-Graft switches your copy to the old branch and makes that branch the default again. After an upgrade to `v1` or a move from `main` to `next`, that's `main`, even if you tested on `next` before `v1`. Run `/reload-plugins` afterwards. The new version's branch stays, along with any mods and settings you changed on it. If you installed Graft on this version, there is no earlier branch to go back to. If you joined `next` from a numbered version, see [Going back](./commands.md#going-back) instead.
+Graft switches your copy to the old branch and makes that branch the default again. Run `/reload-plugins` afterwards. The new version's branch stays, along with any mods and settings you changed on it.
+
+Where you go back to depends on how you got here:
+
+- **You upgraded to `v1`, or moved from `main` to `next`.** You go back to `main`, even if you tested on `next` before `v1`.
+- **You joined `next` from a numbered version.** Follow [Going back](./commands.md#going-back) instead.
+- **You installed Graft on this version.** There is no earlier branch to go back to.
 
 ### An upgrade stopped part-way
 
-Run `/graft:update` again, and don't clean up the clone yourself. If the upgrade is still marked as unfinished, Graft says so, asks what to do with any changed files, then carries on unless you choose to leave them. If it was stopped cleanly, Graft offers the upgrade again; to go on moving from `main` to `next`, run `/graft:update next`. Either way, it's finished when Graft reports the version your copy is on.
+Run `/graft:update` again, and don't clean up the clone yourself. What happens next depends on how it stopped:
+
+- **It's still marked as unfinished.** Graft says so, asks what to do with any changed files, then carries on unless you choose to leave them.
+- **It isn't marked as unfinished.** Graft offers the upgrade again. If you were moving from `main` to `next`, run `/graft:update next` instead, because Graft doesn't offer `next`.
+
+Either way, it's finished when Graft reports the version your copy is on.
 
 Some stops need something from you:
 

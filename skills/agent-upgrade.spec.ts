@@ -17,7 +17,6 @@ const headings = (markdown: string) =>
 const section = (from: string, to: string) =>
   UPGRADE.slice(UPGRADE.indexOf(`\n${from}\n`), UPGRADE.indexOf(`\n${to}\n`));
 
-// The setting in the first column of each table row.
 const settingsIn = (markdown: string) =>
   [...markdown.matchAll(/^\| `([a-z]+\.[A-Za-z]+)` \|/gm)].map((match) => match[1]!);
 
@@ -68,7 +67,7 @@ describe("agent-upgrade.md", () => {
     expect(changes).toContain("moving to `next`");
     expect(changes).toContain("moving to `v1`");
     expect(UPGRADE).toContain('graft.pending "upgrade main <to>"');
-    // A fixed destination here would send a clone moving to the other one to the wrong branch.
+    // A fixed destination sends a clone moving to the other branch to the wrong one.
     expect(UPGRADE).not.toMatch(/"(upgrade|waiting) \S+ (next|v1)"/);
   });
 

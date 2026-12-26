@@ -52,7 +52,7 @@ Merge its pull request with a merge commit. A squash or rebase merge drops Graft
 
 When a newer version is out, `/graft:update` in the team clone shows what it changes and asks before it upgrades the team copy.
 
-If the team repo has a `next`, the upgrade goes on from that, as [Move from `next`](#move-from-next) describes. Otherwise, it takes at least two runs:
+If the team repo has a `next` branch, the new version is made from that; see [Move from `next`](#move-from-next). Otherwise, it takes at least two runs:
 
 1. The first run raises a pull request into a staging branch named after the new version, such as `v1-staging` for `v1`. Merge it with a merge commit.
 2. After the merge, run `/graft:update` in the team clone again. Graft creates the version's branch, such as `v1`, and makes it the repo's default.
@@ -82,8 +82,8 @@ While you test, `/graft:update` and `/graft:modify` in the team clone raise thei
 
 When the new version is out, move the team copy first, then your own:
 
-1. In the team clone, run `/graft:update` and choose **Move to** the version. If the team's `main` has changed since the team copy left it, [a pull request for those changes](./commands.md#following-next) has to be merged first.
-2. Outside the team clone, run `/graft:update` and choose the same, then `/reload-plugins`.
+1. In the team clone, run `/graft:update` and choose **Move to** the version. If the team's `main` has changed since the team copy left it, Graft raises [a pull request for those changes](./commands.md#following-next) first. Merge it with a merge commit, then run `/graft:update` again.
+2. Outside the team clone, run `/graft:update`, choose **Move to** the same version, then run `/reload-plugins`.
 
 When the team repo doesn't have the version's branch yet, Graft pushes it without a pull request. It becomes the default branch straight away, and colleagues are offered it when they next run `/graft:update`.
 
