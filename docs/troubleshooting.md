@@ -98,6 +98,8 @@ Check that `~/.my-graft` has no uncommitted changes, then ask Claude:
 Undo my Graft upgrade by following the Undo section of ~/.my-graft/agent-upgrade.md.
 ```
 
+That prompt is for your own copy. For a team copy, see [Go back from `next`](./interstocks.md#go-back-from-next).
+
 Graft switches your copy to the old branch and makes that branch the default again. Run `/reload-plugins` afterwards. The new version's branch stays, along with any mods and settings you changed on it.
 
 Where you go back to depends on how you got here:

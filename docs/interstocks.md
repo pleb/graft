@@ -87,6 +87,22 @@ When the new version is out, move the team copy first, then your own:
 
 When the team repo doesn't have the version's branch yet, Graft pushes it without a pull request. When it does, the move is a pull request into that branch. Merge it with a merge commit before step 2. Either way, the version's branch becomes the default straight away, and colleagues are offered the version when they next run `/graft:update`.
 
+### Go back from `next`
+
+If the team copy joined `next` from `main`, you can take it back. Check that the team clone has no uncommitted changes, then ask Claude in that clone:
+
+```text
+Undo the Graft upgrade in this clone by following the Undo section of its agent-upgrade.md.
+```
+
+Graft switches the clone to `main`, which is still the team repo's default branch. Colleagues on `main` don't need to do anything.
+
+Everyone who moved their own copy to `next`, you included, stays there until they [undo the upgrade in it](./troubleshooting.md#go-back-after-an-upgrade).
+
+The `next` branch stays in the team repo, with the changes merged into it. If you move the team copy to `next` or `v1` later, Graft starts from that branch.
+
+The same prompt takes back a team copy that upgraded from `main` to `v1`, and makes `main` the default branch again. If the team copy joined `next` from a numbered version, see [Going back](./commands.md#going-back).
+
 ### Change how the team's Graft works
 
 Describe the change in the team clone:

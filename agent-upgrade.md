@@ -225,7 +225,7 @@ Follow `### List` and `### Choose` for:
 - Each item that is gone from `main` and that `<tip>` still has, named `Remove <Change>`, with taking out its code and row as the intent.
 - Each `Failed: <Change>` with no later `<Change>` commit or `Leave: <Change>` line.
 
-Compare `graft-settings.json` at `<old>`, at `refs/remotes/origin/main` and at `<tip>`. Bring over each value changed only on `main`, and ask when both sides changed one. When a mod left behind before is picked now, its settings' values on `main` come over too. For a personal clone, a changed setting in `## Settings`'s table comes over without asking, because that section asks about it.
+Compare `graft-settings.json` at `<old>`, at `refs/remotes/origin/main` and at `<tip>`. Bring over each value changed only on `main`, and ask when both sides changed one. When a mod left behind before is picked now, its settings' values on `main` come over too. For a personal clone, a changed setting in `## Settings`'s table comes over without asking, because that section asks about it. One that is gone from `main` comes over too, as a removal, even when `<tip>` no longer has it.
 
 When there is a change to bring or a new choice to record:
 
@@ -285,7 +285,7 @@ git -C <target> rev-parse refs/remotes/origin/main
 git -C <target> merge-base <upstream-main> <sha>
 ```
 
-A mod's code is what `<sha>` holds, because update changes mods inside merge commits. The commits only help to tell which hunk belongs to which mod.
+A clone without a registry has no rows, and the first command below fails. A mod's code is what `<sha>` holds, because update changes mods inside merge commits. The commits only help to tell which hunk belongs to which mod.
 
 ```bash
 git -C <target> show <sha>:<registry>
@@ -306,7 +306,7 @@ Compare each item with `upstream/<to>`. Mark one that the new version already co
 
 With nothing listed, skip this section.
 
-Ask which items to bring, recommending against the covered ones. Use multi-select questions of two to four options each, in one call, and say that **Other** with `none` brings none of them. For a single item, ask **Bring it** or **Leave it**. With more than 16, show a numbered list and ask for the numbers.
+Ask which items to bring, recommending against the covered ones. Use multi-select questions of two to four options each, in one call, and say that **Other** with `none` brings none of them. For a single item, ask **Bring it** or **Leave it**. With more than 16, show a numbered list and ask **Bring all** or **Bring none**, with the numbers to bring as **Other**.
 
 Then name each hunk of the diff that no picked, left or covered item accounts for, and ask about it.
 
@@ -428,7 +428,7 @@ Find the last commit that settled these settings.
 git -C <target> log -1 --format=%H --grep='^Settle the settings v1 removed$' HEAD --not --remotes=upstream
 ```
 
-With none, every setting below is unanswered. Otherwise, only a value `<target>/graft-settings.json` has now is, and only when `git -C <target> show <settled>:graft-settings.json` doesn't have the same value in the same place; no such file there means it has none. Ask only about unanswered settings, and skip this section when there are none to ask about.
+With none, every setting below is unanswered. Otherwise, only a value `<target>/graft-settings.json` has now is, and only when `git -C <target> show <settled>:graft-settings.json` doesn't have the same value in the same place; no such file there means it has none. A setting is unanswered too when its value on `main` differs between the newest `Graft-ported-main:` commits that `<settled>` and `HEAD` have, read as `<old>` is in `### Newer changes on main`. Ask only about unanswered settings, and skip this section when there are none to ask about.
 
 Find the values in `<target>/graft-settings.json`. `pr.mode` is written `{ "pr": { "mode": "<value>" } }`, at the top level or under a path key that limits it to a repo or folder. A setting with no top-level value has its default.
 
@@ -443,7 +443,11 @@ Find the values in `<target>/graft-settings.json`. `pr.mode` is written `{ "pr":
 | `plan.manualChecksQuestion` | `orchestrate` | `finish` | `/graft:plan` asks that question at the end of planning, in place of `/graft:orchestrate`, and records the answer in the plan. |
 | `orchestrate.finishedPlan` | leave | any value | The prompt under **Delete finished plans** or **Back up finished plans** in `<target>/docs/customise.md`. |
 
-Skip a setting when a mod in `MODS.md` or `INTERSTOCK-MODS.md` already gives its behaviour. When a path key's value differs from the top-level one, one option covers both, and the mod names the paths it applies to. Ask in this order:
+Skip a setting when a mod in `MODS.md` or `INTERSTOCK-MODS.md` already gives its behaviour. When a path key's value differs from the top-level one, one option covers both, and the mod names the paths it applies to.
+
+First, take each unanswered setting that contradicts a mod an earlier run of this section made. A setting gone from `main` contradicts it when its default does. Say what the mod does and what the setting now says, and ask **Change the mod** or **Keep the mod**. To change it, remove the mod as `### Rebuild` does `Remove <Change>`, with that as the commit subject, when nothing of it is left to keep. Otherwise, revise it to the table's text for the new value and the paths it applies to. Don't ask about that setting again below.
+
+Then ask in this order:
 
 1. The first four settings, in one multi-select question of which old behaviours to keep. Each option says what the old behaviour is and where it is set: the file and path key, or that it was the default. Say that **Other** with `none` keeps none of them. For a single one, ask **Keep it as a mod** or **Use v1's behaviour**.
 2. `plan.manualChecksQuestion`, only when the user kept `orchestrate.manualChecks` as `ask`.
@@ -451,7 +455,7 @@ Skip a setting when a mod in `MODS.md` or `INTERSTOCK-MODS.md` already gives its
 
 For each one to keep, read `<target>/skills/modify/SKILL.md` and follow its sections `## Implement`, `## Record`, `## Validate` and `## Commit and push`, up to and including its commit, with the table's text as the approved plan and the branch the clone is on as `<version>`. When a mod fails, clear its changes as `### Rebuild` does, and leave its setting where it is.
 
-After the last mod, edit `<target>/graft-settings.json` once: remove each setting whose mod is committed or for which the user chose v1's behaviour, with each object that leaves empty. Leave a value you didn't ask about, which matches v1 and does nothing there. Then commit the answers, with one line for each setting saying whether it was kept, dropped or left, and why.
+After the last mod, edit `<target>/graft-settings.json` once: remove each setting whose mod is committed, removed or kept, or for which the user chose v1's behaviour, with each object that leaves empty. Leave a value you didn't ask about, which matches v1 and does nothing there. Then commit the answers, with one line for each setting saying whether it was kept, changed, dropped or left, and why.
 
 ```bash
 git -C <target> add -A
@@ -563,13 +567,14 @@ With a clean tree, switch back. When that fails because there is no `main` here 
 git -C <target> switch --no-overwrite-ignore --no-guess main || git -C <target> switch --no-overwrite-ignore --track origin/main
 ```
 
-Then restore the default branch, and clear `graft.pending` when it is set.
+Clear `graft.pending` when it is set. Then, when the first command prints `<to>`, restore the default branch.
 
 ```bash
+gh repo view <origin-repo> --json defaultBranchRef --jq .defaultBranchRef.name
 gh repo edit <origin-repo> --default-branch main
 ```
 
-Say that mods and settings changed on `<to>` stay there. When the target is `~/.my-graft`, ask the user to run `/reload-plugins`.
+Say that mods and settings changed on `<to>` stay there. For an interstock, also say that each colleague who moved to `<to>` stays on it until they undo the upgrade in their own copy. When the target is `~/.my-graft`, ask the user to run `/reload-plugins`.
 
 ## Report
 

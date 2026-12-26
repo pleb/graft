@@ -93,11 +93,16 @@ When the arguments name another `<wanted>`, follow `## Switch version`, then go 
 
 ```bash
 git -C <target> for-each-ref --format='%(refname:lstrip=3)' 'refs/remotes/upstream/v[1-9]*' | grep -E '^v[1-9][0-9]*$' | sort -k 1.2nr | while read -r branch; do
-  if [ "$(git -C <target> show "refs/remotes/upstream/${branch}:agent-upgrade.md" 2>/dev/null | head -n 1)" = "# Upgrade to $branch" ] && [ -z "$(git -C <target> merge-base --all HEAD refs/remotes/upstream/next | git -C <target> rev-list --stdin "^refs/remotes/upstream/$branch")" ]; then printf '%s\n' "$branch"; break; fi
+  if [ "$(git -C <target> show "refs/remotes/upstream/${branch}:agent-upgrade.md" 2>/dev/null | head -n 1)" = "# Upgrade to $branch" ]; then
+    if [ -z "$(git -C <target> merge-base --all HEAD refs/remotes/upstream/next | git -C <target> rev-list --stdin "^refs/remotes/upstream/$branch")" ]; then printf '%s\n' "$branch"; break; fi
+    printf 'past %s\n' "$branch"
+  fi
 done
 ```
 
-When it prints one, follow `## Switch version` with it as `<wanted>`. When the user stays on `next`, carry on with `## Check upstream`; otherwise, go to `## Report`.
+When a line is a version alone, follow `## Switch version` with it as `<wanted>`. When the user stays on `next`, carry on with `## Check upstream`; otherwise, go to `## Report`.
+
+When it prints only lines starting `past`, say in one line that the first one's version is out, that this clone is past it, and that a later version will be offered. Then carry on with `## Check upstream`.
 
 ## Merge
 
@@ -334,7 +339,7 @@ From `next`, check that `<wanted>` holds the work on `next` that the clone has.
 git -C <target> merge-base --all HEAD refs/remotes/upstream/next | git -C <target> rev-list --stdin "^refs/remotes/upstream/<wanted>"
 ```
 
-When this prints anything, stop. Say that `<wanted>` is older than the clone, and give `git -C <target> switch --no-overwrite-ignore <branch>` for the version branch it was on before `next`, when `git -C <target> branch --list <branch>` still prints it, with `gh repo edit <origin-repo> --default-branch <branch>` for a personal clone. The newest of these lines that names a version has it.
+When this prints anything, stop. Say that `<wanted>` is older than the clone, and give `git -C <target> switch --no-overwrite-ignore <branch>` for the version branch it was on before `next`, when `git -C <target> branch --list <branch>` still prints it, with `gh repo edit <origin-repo> --default-branch <branch>` for a personal clone. The newest of these lines that names a version has it. When none does and `origin` has a `main`, say instead that asking to undo the upgrade takes the clone back to `main`.
 
 ```bash
 git -C <target> log --walk-reflogs --format=%gs --grep-reflog='checkout: moving from .* to next$' HEAD
