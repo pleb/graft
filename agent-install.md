@@ -185,7 +185,7 @@ When it was all there already, say so instead. Then report:
 
 - `https://github.com/<repo>`, `~/.my-graft`, and what you did.
 - The version the clone is on, and where its updates come from.
-- For a clone or repo that was there before, that `/graft:update` brings in the latest. When it is on another version than `<version>`, say that it keeps its own, and that `/graft:update <version>` moves it, or plain `/graft:update` from `main`. When `<version>` is older, say only that it keeps its own.
+- For a clone or repo that was there before, that `/graft:update` brings in the latest. When it is on another version than `<version>`, say that it keeps its own, and that `/graft:update <version>` moves it, or plain `/graft:update` from `main`. From `main` to `next`, say to run plain `/graft:update`, then `/reload-plugins`, then `/graft:update next`. When `<version>` is older, say only that it keeps its own.
 - When `graft.pending` is set, that an upgrade or switch is unfinished, and to run `/graft:update` to finish it.
 - As something to try, `/graft:execute add a dark mode toggle to the settings page, no PR`. `no PR` still allows local commits and checks.
 - In one sentence, that `/graft:modify` changes how their copy of Graft works.

@@ -32,6 +32,7 @@ A finished mod is a commit named after the change, with a row in `~/.my-graft/MO
 - **There are uncommitted files.** `/graft:modify` stopped before it finished. Go back to that conversation and ask Claude to finish. If you can't, run `/graft:modify` again, and it works through those files with you before it starts.
 - **It isn't there, and you made it on another machine.** Run [`/graft:update`](./commands.md#graftupdate), which brings in the mods you pushed, then `/reload-plugins`.
 - **It isn't there, and you changed version since.** Mods made on a newer version stay on its branch when you [go back](#go-back-after-an-upgrade). The first line of the status output names the branch you're on.
+- **It isn't there, and you upgraded from `main`.** You [pick which mods to bring](./commands.md#new-versions), and one can fail to rebuild. Either way, it's still on `main`. To have it on this version, describe it with `/graft:modify`.
 - **You made it in a team copy.** Its pull request needs merging first. Then run `/graft:update` for your own copy, and `/reload-plugins`.
 
 If `/graft:modify` stops and tells you to run `/graft:update`, an upgrade or a change of version is unfinished. Run `/graft:update`, then try your mod again.
@@ -78,10 +79,10 @@ You can see what would change without upgrading. Run:
 /graft:update
 ```
 
-Graft first brings in any updates to the version you're on. When you have those, it shows what the new version changes and asks whether to upgrade or stay. It asks in `auto` mode too.
+Graft first brings in any updates to the version you're on. When you have those, it shows what the new version changes and asks whether to upgrade or stay. It asks in `auto` mode too. On `next`, [the offer comes before the updates](./commands.md#following-next).
 
 - **To stay,** choose **Stay on** your version. That doesn't change anything. The next `/graft:update` offers the new version again.
-- **To upgrade,** choose **Upgrade to** the new version. Your mods come with you, and Graft asks when one can't work with the new version. Your old branch stays, so you can go back.
+- **To upgrade,** choose **Upgrade to** the new version. Your mods come with you or, from `main`, you [pick which to bring](./commands.md#new-versions). Graft asks when one can't work with the new version. Your old branch stays, so you can go back.
 
 After an upgrade, run `/reload-plugins`. This prints the version you're on:
 
@@ -97,11 +98,17 @@ Check that `~/.my-graft` has no uncommitted changes, then ask Claude:
 Undo my Graft upgrade by following the Undo section of ~/.my-graft/agent-upgrade.md.
 ```
 
-Graft switches your copy to the old branch and makes that branch the default again. Run `/reload-plugins` afterwards. The new version's branch stays, along with any mods and settings you changed on it. If you installed Graft on this version, there is no earlier branch to go back to.
+Graft switches your copy to the old branch and makes that branch the default again. After an upgrade to `v1` or a move from `main` to `next`, that's `main`, even if you tested on `next` before `v1`. Run `/reload-plugins` afterwards. The new version's branch stays, along with any mods and settings you changed on it. If you installed Graft on this version, there is no earlier branch to go back to. If you joined `next` from a numbered version, see [Going back](./commands.md#going-back) instead.
 
 ### An upgrade stopped part-way
 
-Run `/graft:update` again, and don't clean up the clone yourself. If the upgrade is still marked as unfinished, Graft says so, asks what to do with any changed files, then carries on unless you choose to leave them. If it was stopped cleanly, Graft offers the upgrade again. Either way, it's finished when Graft reports the version your copy is on.
+Run `/graft:update` again, and don't clean up the clone yourself. If the upgrade is still marked as unfinished, Graft says so, asks what to do with any changed files, then carries on unless you choose to leave them. If it was stopped cleanly, Graft offers the upgrade again; to go on moving from `main` to `next`, run `/graft:update next`. Either way, it's finished when Graft reports the version your copy is on.
+
+Some stops need something from you:
+
+- **Git won't overwrite a file.** The file is ignored on the branch you're leaving, and the new branch has its own. Graft names it. Move it out of the clone or rename it, then ask Graft to carry on.
+- **A team clone is on a branch called `graft/main-into-next`.** The move was interrupted while it brought in changes from the team's `main`. Run `/graft:update` in the team clone again.
+- **A team copy can't move because your own copy is still on `main`.** Outside the team clone, run the command Graft gives you, then `/reload-plugins`. Then run the update in the team clone again.
 
 [`/graft:update`](./commands.md#new-versions) has the rest, including following `next`. If you look after a team copy, see [Upgrade to a new version](./interstocks.md#upgrade-to-a-new-version).
 

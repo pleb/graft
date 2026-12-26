@@ -144,7 +144,7 @@ When Graft tells you your clone is behind upstream. A new version of Graft gets 
 - `persistent`: a status line until you update.
 - `off`: never, and Graft doesn't check, for new versions either.
 
-Graft checks at session start, at most once a day, with a read-only `git ls-remote` against the `upstream` remote of `~/.my-graft`: `pleb/graft`, or your organisation's [interstock](../README.md#interstocks). It looks at the version branch your clone is on and, unless that is `next`, for newer versions. On `main`, the line before `v1`, it looks only for newer versions. After a failed check it waits an hour, then two, four and so on, up to a day. It doesn't check in non-interactive runs, when `CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC` is set, when there is no `upstream` remote, or when `~/.my-graft` is on any other branch.
+Graft checks at session start, at most once a day, with a read-only `git ls-remote` against the `upstream` remote of `~/.my-graft`: `pleb/graft`, or your organisation's [interstock](../README.md#interstocks). It looks at the version branch your clone is on and for newer versions. On `main`, the line before `v1`, it looks only for newer versions. On `next`, it can't tell whether your clone is already past a version, so you can get a notice for one that `/graft:update` doesn't offer. After a failed check it waits an hour, then two, four and so on, up to a day. It doesn't check in non-interactive runs, when `CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC` is set, when there is no `upstream` remote, or when `~/.my-graft` is on any other branch.
 
 ## How settings combine
 
