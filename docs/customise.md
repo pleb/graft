@@ -155,13 +155,13 @@ Use this when you want to keep finished plans, but not among the ones you're sti
 To move them to your home folder, on this machine only:
 
 ```text
-/graft:modify At the end of a run, move a plan file and its screenshots to ~/.my-graft/.claude/graft/plans/<repo>/ once every milestone is done and any PR is raised. Leave a roadmap's child plans in its folder. Move the folder and its screenshots there once every child has merged and the end-to-end checks pass. <repo> is the name of the repo's main folder, even in a linked worktree. Never move a plan git tracks, and never overwrite a backup: add -2, -3 and so on to the name.
+/graft:modify At the end of a run, move a plan file and its screenshots to ~/.my-graft/.claude/graft/plans/<repo>/ once every milestone is done and any PR is raised. Leave a roadmap's child plans in its folder. Move the folder and its screenshots there once every child has merged and the end-to-end checks pass. <repo> is the name of the repo's main folder, even in a linked worktree. Never move a plan git tracks or one that is already a backup, and never overwrite a backup: add -2, -3 and so on to the name.
 ```
 
 To keep them in the repo they belong to:
 
 ```text
-/graft:modify At the end of a run, move a plan file and its screenshots to .claude/graft/archive/ in the same repo once every milestone is done and any PR is raised. Leave a roadmap's child plans in its folder. Move the folder and its screenshots there once every child has merged and the end-to-end checks pass. Never move a plan git tracks, and never overwrite a backup: add -2, -3 and so on to the name.
+/graft:modify At the end of a run, move a plan file and its screenshots to .claude/graft/archive/ in the same repo once every milestone is done and any PR is raised. Leave a roadmap's child plans in its folder. Move the folder and its screenshots there once every child has merged and the end-to-end checks pass. Never move a plan git tracks or one that is already a backup, and never overwrite a backup: add -2, -3 and so on to the name.
 ```
 
 ## Personal preferences

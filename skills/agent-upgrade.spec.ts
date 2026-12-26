@@ -45,6 +45,7 @@ describe("agent-upgrade.md", () => {
   it("has the steps other files and resumed runs go to", () => {
     expect(headings(UPGRADE).filter((heading) => heading.startsWith("### "))).toEqual([
       "### Look for an interrupted upgrade",
+      "### Change branch",
       "### Check main",
       "### Pick up earlier work",
       "### Newer changes on main",

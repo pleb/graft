@@ -7,11 +7,12 @@ You are the agent running `/graft:update`, and the user has said yes to `## What
 - `<target>` is the clone `/graft:update` is running on.
 - `<to>` is the version in `graft.pending` when that reads `upgrade main <to>`, otherwise the one the user chose.
 - `<origin-repo>` is the `owner/repo` of the clone's `origin`. Compare `owner/repo` case-insensitively, whatever the URL form.
-- The clone is an interstock (an organisation's copy of Graft) when `INTERSTOCK-MODS.md` on `main` names `<origin-repo>`; otherwise it is a personal clone. Read it with `git -C <target> show refs/remotes/origin/main:INTERSTOCK-MODS.md`, never from the working tree. The registry, which records its mods, is `INTERSTOCK-MODS.md` for an interstock and `MODS.md` for a personal clone.
+- The clone is an interstock (an organisation's copy of Graft) when `INTERSTOCK-MODS.md` on `main` names `<origin-repo>`; otherwise it is a personal clone. Read it with `git -C <target> show refs/remotes/origin/main:INTERSTOCK-MODS.md`, never from the working tree. When it names another repo and `<origin-repo>` isn't named `my-graft`, ask which kind it is. The registry, which records its mods, is `INTERSTOCK-MODS.md` for an interstock and `MODS.md` for a personal clone.
+- `<other>` is `next` when `<to>` is `v1`, and `v1` when `<to>` is `next`.
 - `<work>` is the branch the upgrade is made on: `<to>`, except for an interstock going to `v1`, where it is `graft/upgrade-v1` (or, when there are several, the one with the highest `-2`, `-3` ending).
 - `<upstream-main>` is `refs/remotes/upstream/main` or, when `upstream` has no `main`, `refs/remotes/upstream/<to>`.
 
-Ask every question with `AskUserQuestion`, whatever the mode. If a command fails, help the user resolve it, then carry on. Pass each commit message through a quoted heredoc, as `### Start` does. Never merge `main`, and never rebase, force-push, delete or reset a branch that holds commits, except where a step here says to delete one.
+Ask every question with `AskUserQuestion`, whatever the mode. If a command fails, help the user resolve it, then carry on. When git says an untracked file would be overwritten, it is one the user's branch ignores and the other branch tracks: name each file, ask the user to move it out of the clone or rename it, then run the same command again. Pass each commit message through a quoted heredoc, as `### Start` does. Never merge `main`, and never rebase, force-push, delete or reset a branch that holds commits, except where a step here says to delete one.
 
 ## What changes
 
@@ -61,7 +62,7 @@ In your own copy, you're asked which of the old behaviours to keep as mods. A te
 
 ## Before you start
 
-When `origin` and `upstream` are the same repo, stop: that repo's versions are its own branches, and `git -C <target> switch --no-guess <to> || git -C <target> switch --track origin/<to>` moves the clone to one.
+When `origin` and `upstream` are the same repo, stop: that repo's versions are its own branches, and `git -C <target> switch --no-overwrite-ignore --no-guess <to> || git -C <target> switch --no-overwrite-ignore --track origin/<to>` moves the clone to one.
 
 ```bash
 git -C <target> fetch --prune origin
@@ -74,13 +75,16 @@ git -C <target> fetch --prune upstream
 
 ```bash
 git -C <target> config --local --get graft.pending
+git -C <target> config --local --get graft.switching
 git -C <target> branch --show-current
 git -C <target> status --short --untracked-files=all
 ```
 
+When the second prints `true`, finish `### Change branch` after its switch, or on `main` only unset `graft.switching`, then read the status again.
+
 When the first prints nothing or a line starting `waiting`, go to `### Check main`. When it prints anything else but `upgrade main <to>`, stop and tell the user to run `/graft:update`, which finishes that first.
 
-With changed files on a branch other than `<to>`, `next`, or one starting `graft/upgrade-v1` or `graft/main-into-`, stop and ask the user to commit or stash them. With changed files on one of those, list every one and ask:
+With changed files on a branch other than `next`, `v1`, or one starting `graft/upgrade-v1` or `graft/main-into-`, stop and ask the user to commit or stash them. With changed files on one of those, list every one and ask:
 
 - **Discard these files and carry on**: run the first block of `### Stop`. This also answers the **Continue** question in `### Pick up earlier work`.
 - **Leave them**: stop here, changing nothing, and say how to carry on, as `### Stop` does.
@@ -88,7 +92,22 @@ With changed files on a branch other than `<to>`, `next`, or one starting `graft
 Then go to `main`.
 
 ```bash
-git -C <target> switch --no-guess main || git -C <target> switch --track origin/main
+git -C <target> switch --no-overwrite-ignore --no-guess main || git -C <target> switch --no-overwrite-ignore --track origin/main
+```
+
+### Change branch
+
+Use this for each switch here to a branch other than `main`. A file that only `main`'s `.gitignore` covers shows as untracked on the new branch. Nothing else is untracked at this point, so exclude each one in the clone before writing anything.
+
+```bash
+git -C <target> config --local graft.switching true
+```
+
+Switch, then exclude the files. This prints each one, for Report.
+
+```bash
+git -C <target> ls-files --others --exclude-standard -z | perl -0ne 'chomp; s/([\\*?\[ ])/\\$1/g; s/[\r\n]/?/g; print "\n" if $. == 1; print "/$_\n"' | tee -a "$(git -C <target> rev-parse --path-format=absolute --git-path info/exclude)"
+git -C <target> config --local --unset graft.switching
 ```
 
 ### Check main
@@ -97,7 +116,7 @@ git -C <target> switch --no-guess main || git -C <target> switch --track origin/
 git -C <target> status --short --branch
 ```
 
-This prints only `## main...origin/main`. If it prints more, work with the user until `main` is clean and level with `origin/main`: pull with `git -C <target> pull --ff-only origin refs/heads/main`, push a personal clone's own commits with `git -C <target> push origin refs/heads/main`, and raise an interstock's as a PR.
+This prints only `## main...origin/main`. If it prints more, work with the user until `main` is clean and level with `origin/main`: pull with `git -C <target> merge --ff-only --no-overwrite-ignore refs/remotes/origin/main`, push a personal clone's own commits with `git -C <target> push origin refs/heads/main`, and raise an interstock's as a PR.
 
 For an interstock, also:
 
@@ -120,22 +139,23 @@ git -C <target> log --topo-order --format='%H %s' --grep='^Graft-ported-main: ' 
 
 Take the first that applies. With none, go to `## Upgrade`.
 
-**`origin` has `<to>`.** When `refs/remotes/origin/<to>` doesn't hold an upgrade, list its own commits.
+**`origin`'s `<to>` holds an upgrade.** Another machine upgraded, or the user went back. Follow `### Switch to a branch` with `<to>`, then `### Newer changes on main`. Then follow `### Make v1 the default` or, for an interstock on `next`, clear the mark. Go to `## Report`.
+
+**`origin` has a `<to>` or `<other>` with commits of its own that doesn't hold an upgrade.** When this prints any, show them, stop, and ask the user to rename the branch on `origin`.
 
 ```bash
-git -C <target> log --oneline refs/remotes/origin/<to> --not --remotes=upstream
+git -C <target> log --oneline refs/remotes/origin/<branch> --not --remotes=upstream
 ```
 
-When this prints any, show them, stop, and ask the user to rename the branch on `origin`. When it prints nothing, take the next that applies.
+**`<other>` holds an upgrade, on `origin` or else in this clone.** Skip this for a personal clone whose own `<to>` holds one. Ask a personal clone's user **Go on from `<other>`** (recommended) or **Start again from `main`**, which skips this. For an interstock, say that `<to>` is made from `<other>`, and don't ask.
 
-When it holds an upgrade, another machine upgraded or the user went back. Follow `### Switch to a branch` with `<to>`, then `### Newer changes on main`. Then follow `### Make v1 the default` or, for an interstock on `next`, clear the mark. Go to `## Report`.
+1. When `<target>` isn't `~/.my-graft` and `git -C ~/.my-graft branch --show-current` prints `main`, stop: that Graft can't resume the switch. Tell the user to move their own copy first, by running `/graft:update next` outside this clone, or plain `/graft:update` when `<other>` is `v1`, then to run this again.
+2. When `origin`'s `<other>` doesn't hold an upgrade, this clone's was never published. Reading `<to>` and `<work>` as `<other>`, follow `### Newer changes on main` and `## Publish`. Leave the mark as it is, and come back here in place of `## Report`.
+3. Follow `### Switch to a branch` with `<other>`. The mark stays until the switch writes its own.
+4. Read `git -C <target> show upstream/<to>:skills/update/SKILL.md` and follow its `## Switch version`, with `<version>` as `<other>` and `<wanted>` as `<to>`. Read the files and sections it names from `upstream/<to>` too, and run its scripts from `<target>/skills`. When it stops before it marks the switch, say why and follow `### Stop`.
+5. Go to `## Report`.
 
-**`<to>` is `v1`, and `origin` or else this clone has a `next` that holds an upgrade.** Skip this for a personal clone whose own `v1` holds one. Ask a personal clone's user **Go on from `next`** (recommended) or **Start again from `main`**, which skips this. For an interstock, say that `v1` is made from `next`, and don't ask.
-
-1. When `origin` has no `next`, that upgrade was never published. Switch to `next`, then follow `### Newer changes on main` and `## Publish`, reading `<to>` and `<work>` as `next`. Leave the mark as it is, and come back here in place of `## Report`.
-2. Follow `### Switch to a branch` with `next`, then clear the mark.
-3. Read `git -C <target> show upstream/v1:skills/update/SKILL.md` and follow its `## Switch version`, with `<version>` as `next` and `<wanted>` as `v1`. Read the files and sections it names from `upstream/v1` too, and run its scripts from `<target>/skills`. When it stops before it marks the switch, go back to `main` and say why.
-4. Go to `## Report`.
+**An interstock's `origin` has `v1-staging` but no `v1`, and `<to>` is `next`.** Say that the upgrade to `v1` has to finish first, by running plain `/graft:update`, and stop.
 
 **An interstock's `origin` has `v1-staging`, and `<to>` is `v1`.** List the PRs into it.
 
@@ -145,13 +165,11 @@ gh pr list -R <origin-repo> --base v1-staging --state all --limit 100 --json num
 
 - One is open: name it, say it needs merging with a merge commit, and stop.
 - `git -C <target> merge-base --is-ancestor <headRefOid> refs/remotes/origin/v1-staging` succeeds for a merged PR from `<work>`: go to `### Finish an interstock`.
-- Otherwise, including after a squash or rebase merge, the upgrade still needs its PR. When neither this clone nor `origin` has `<work>`, restore it from its newest PR with `git -C <target> fetch origin refs/pull/<number>/head:refs/heads/<work>`; with no such PR, go to `## Upgrade`. When only `origin` has it, run `git -C <target> branch --track <work> origin/<work>`. Then follow **Continue** below, without asking.
+- Otherwise, including after a squash or rebase merge, the upgrade still needs its PR. When neither this clone nor `origin` has `<work>`, restore it from its newest PR with `git -C <target> fetch origin refs/pull/<number>/head:refs/heads/<work>`; with no such PR, go to `## Upgrade`. When only `origin` has it, run `git -C <target> branch --track <work> origin/<work>`. Then take **This clone has `<work>`**, choosing **Continue** without asking.
 
-**This clone has `<work>`.** It was never published.
+**This clone has `<work>`.** It was never published. When it holds an upgrade, say what `<recorded>` chose and which mods are done, and ask:
 
-When it holds an upgrade, say what `<recorded>` chose and which mods are done, and ask:
-
-- **Continue**: switch to `<work>`, follow `### Newer changes on main`, then go to `## Publish`.
+- **Continue**: follow `### Newer changes on main`, then go to `## Publish`.
 - **Start again**: keep the old work under another name with `git -C <target> branch -m <work> <work>-old`, adding `-2`, `-3` and so on while the name is taken, then go to `## Upgrade`.
 
 When it doesn't, but `git -C <target> log --oneline refs/heads/<work> --not --remotes=upstream` prints commits, rename it the same way and tell the user. Then go to `## Upgrade`.
@@ -169,41 +187,51 @@ git -C <target> fetch --prune upstream
 
 `<base>` is `<work>` while the upgrade is unpublished. Otherwise it is `v1-staging` when `### Finish an interstock` sent you here, else `<to>`. `<tip>` is where you read what `<base>` has.
 
-- For a personal clone or an unpublished upgrade, switch to `<base>`. `<tip>` is `HEAD`.
+- For a personal clone or an unpublished upgrade, switch to `<base>` by `### Change branch`. `<tip>` is `HEAD`.
 - For a published interstock, the changes go in by PR. List the PRs and this clone's unmerged branches for them.
   ```bash
   gh pr list -R <origin-repo> --base <base> --state all --limit 100 --json url,state,headRefName
   git -C <target> branch --list 'graft/main-into-<base>*' --no-merged refs/remotes/origin/<base>
   ```
   - A PR from `graft/main-into-<base>`, or its `-2`, `-3` forms, is open: name it, and say it needs merging with a merge commit. Stop when `<base>` is `v1-staging`; otherwise skip the rest of this section.
-  - A listed branch of that name has no PR: switch to it. `<tip>` is `HEAD`.
+  - A listed branch of that name has no PR: switch to it by `### Change branch`. `<tip>` is `HEAD`.
   - Otherwise, `<tip>` is `refs/remotes/origin/<base>`.
 
 When `<tip>` is `HEAD`, follow `### Rebuild` and `### Review` for the mods already picked.
 
-Read `<old>`, the commit on `main` that `<tip>` covers. When this prints nothing, skip the rest of this section. Then list what is newer, and the branch's own commits.
+Read `<old>`, the commit on `main` that `<tip>` covers. When this prints nothing, skip the rest of this section.
 
 ```bash
 git -C <target> log -1 --topo-order --format=%B --grep='^Graft-ported-main: ' <tip> --not --remotes=upstream | sed -n 's/^Graft-ported-main: //p' | tail -n 1
-git -C <target> log --no-merges --format='%h %s' <old>..refs/remotes/origin/main --not <upstream-main>
-git -C <target> log --no-merges --topo-order --format='%h %s%n%b' <tip> --not --remotes=upstream
 ```
 
-When this clone has a `main`, report the commits only it holds, and don't bring them over.
+With `<sha>` and `<fork>` as `### List` reads them now, and `<old-fork>` read from `<old>` the same way, compare the clone's own changes, then the registry at `<old>` and at `<sha>`. The commits only say which change is whose.
 
 ```bash
+diff <(git -C <target> diff -U0 <old-fork> <old> | grep '^[-+]') <(git -C <target> diff -U0 <fork> <sha> | grep '^[-+]')
+git -C <target> log --no-merges --format='%h %s' <old>..<sha> --not <upstream-main>
+```
+
+List the branch's own commits, and the commits only this clone's `main` holds, if it has one. Report those, and don't bring them over.
+
+```bash
+git -C <target> log --no-merges --topo-order --format='%h %s%n%b' <tip> --not --remotes=upstream
 git -C <target> log --oneline refs/heads/main --not refs/remotes/origin/main
 ```
 
-Follow `### List` and `### Choose` for the items the newer commits touch, and for each `Failed: <Change>` with no later `<Change>` commit or `Leave: <Change>` line.
+Follow `### List` and `### Choose` for:
 
-Compare `graft-settings.json` at `<old>`, at `refs/remotes/origin/main` and at `<tip>`. Bring over each value changed only on `main`, and ask when both sides changed one. For a personal clone, a changed setting in `## Settings`'s table comes over without asking, because that section asks about it.
+- Each item whose code or row changed.
+- Each item that is gone from `main` and that `<tip>` still has, named `Remove <Change>`, with taking out its code and row as the intent.
+- Each `Failed: <Change>` with no later `<Change>` commit or `Leave: <Change>` line.
+
+Compare `graft-settings.json` at `<old>`, at `refs/remotes/origin/main` and at `<tip>`. Bring over each value changed only on `main`, and ask when both sides changed one. When a mod left behind before is picked now, its settings' values on `main` come over too. For a personal clone, a changed setting in `## Settings`'s table comes over without asking, because that section asks about it.
 
 When there is a change to bring or a new choice to record:
 
-1. When `<tip>` isn't `HEAD`, create a branch, adding `-2`, `-3` and so on while the name is taken here or on `origin`.
+1. When `<tip>` isn't `HEAD`, create a branch by `### Change branch`, adding `-2`, `-3` and so on while the name is taken here or on `origin`.
    ```bash
-   git -C <target> switch --no-track -c graft/main-into-<base> refs/remotes/origin/<base>
+   git -C <target> switch --no-overwrite-ignore --no-track -c graft/main-into-<base> refs/remotes/origin/<base>
    ```
 2. Edit `graft-settings.json`, then commit as `### Start` does, with the subject `Bring newer changes from main`.
 3. Follow `### Rebuild` and `### Review`.
@@ -223,11 +251,11 @@ The caller names the `<branch>`. When `git -C <target> rev-parse --verify --quie
   git -C <target> merge-base --is-ancestor refs/heads/<branch> refs/remotes/origin/<branch>
   ```
 
-To keep them apart, rename the branch with `git -C <target> branch -m <branch> <branch>-old`, adding `-2`, `-3` and so on while the name is taken. Then switch, and bring the branch up to date, merging `origin/<branch>` when it can't fast-forward.
+To keep them apart, rename the branch with `git -C <target> branch -m <branch> <branch>-old`, adding `-2`, `-3` and so on while the name is taken. Then run these as the switch of `### Change branch`. When the second fails because the branches have diverged, merge `origin/<branch>`.
 
 ```bash
-git -C <target> switch --no-guess <branch> || git -C <target> switch --track origin/<branch>
-git -C <target> pull --ff-only origin refs/heads/<branch>
+git -C <target> switch --no-overwrite-ignore --no-guess <branch> || git -C <target> switch --no-overwrite-ignore --track origin/<branch>
+git -C <target> merge --ff-only --no-overwrite-ignore refs/remotes/origin/<branch>
 ```
 
 Go on only when the clone holds what `origin` has. When this fails, stop.
@@ -250,7 +278,7 @@ Follow `### List` to `### Review`, then `## Settings` and `## Publish`.
 
 ### List
 
-Read `<sha>`, the commit on `main` to bring from, and `<fork>`, where it left upstream. On a resumed run, `### Rebuild` and `### Review` take `<sha>` from the `Graft-ported-main:` line in `<recorded>`.
+Read `<sha>`, the commit on `main` to bring from, and `<fork>`, where it left upstream. `### Rebuild` and `### Review` read `<recorded>` again from the branch they run on, `<sha>` from its `Graft-ported-main:` line, and `<fork>` from that.
 
 ```bash
 git -C <target> rev-parse refs/remotes/origin/main
@@ -284,10 +312,10 @@ Then name each hunk of the diff that no picked, left or covered item accounts fo
 
 ### Start
 
-For an interstock going to `v1`, add `-2`, `-3` and so on to `<work>` while `origin` has the name. Create `<work>` from the new version. A `<work>` that is still here holds no commits of its own.
+For an interstock going to `v1`, add `-2`, `-3` and so on to `<work>` while `origin` has the name. Create `<work>` from the new version, by `### Change branch`. A `<work>` that is still here holds no commits of its own.
 
 ```bash
-git -C <target> switch --no-track -C <work> refs/remotes/upstream/<to>
+git -C <target> switch --no-overwrite-ignore --no-track -C <work> refs/remotes/upstream/<to>
 ```
 
 When `git -C <target> diff --quiet <fork> <sha> -- graft-settings.json` exits 1 and `<sha>` has that file, carry it over.
@@ -335,7 +363,7 @@ v1 moved some text, so carry a mod to it to where the text is now:
 
 Ask when the mod's intent no longer fits the new version. When the user drops it, record that in an empty commit with the subject `Leave: <Change>`.
 
-When a mod fails, clear its changes with the first block of `### Stop`, record it, and go on to the next.
+When a mod fails, list the changed files, and ask before discarding any that its worker didn't change. Clear them with the first block of `### Stop`, record the failure, and go on to the next.
 
 ```bash
 git -C <target> commit --allow-empty -F - <<'EOF'
@@ -386,7 +414,7 @@ git -C <target> clean -fd
 With a clean tree, go back to `main` and clear the mark with the last command. `<work>` stays, and the next upgrade picks it up.
 
 ```bash
-git -C <target> switch --no-guess main || git -C <target> switch --track origin/main
+git -C <target> switch --no-overwrite-ignore --no-guess main || git -C <target> switch --no-overwrite-ignore --track origin/main
 git -C <target> config --local --unset graft.pending
 ```
 
@@ -421,7 +449,7 @@ Skip a setting when a mod in `MODS.md` or `INTERSTOCK-MODS.md` already gives its
 2. `plan.manualChecksQuestion`, only when the user kept `orchestrate.manualChecks` as `ask`.
 3. What to do with finished plans: **Back up in my home folder**, recommended when `orchestrate.finishedPlan` is `archive`; **Back up in the repo**; **Delete them**, recommended when it is `delete`; or **Skip**, recommended when it is unset.
 
-For each one to keep, read `<target>/skills/modify/SKILL.md` and follow its sections `## Implement`, `## Record`, `## Validate` and `## Commit and push`, up to and including its commit, with the table's text as the approved plan and the branch the clone is on as `<version>`. When a mod fails, clear its changes with the first block of `### Stop`, and leave its setting where it is.
+For each one to keep, read `<target>/skills/modify/SKILL.md` and follow its sections `## Implement`, `## Record`, `## Validate` and `## Commit and push`, up to and including its commit, with the table's text as the approved plan and the branch the clone is on as `<version>`. When a mod fails, clear its changes as `### Rebuild` does, and leave its setting where it is.
 
 After the last mod, edit `<target>/graft-settings.json` once: remove each setting whose mod is committed or for which the user chose v1's behaviour, with each object that leaves empty. Leave a value you didn't ask about, which matches v1 and does nothing there. Then commit the answers, with one line for each setting saying whether it was kept, dropped or left, and why.
 
@@ -440,7 +468,7 @@ In the repo the user is working in, look for these settings in `.claude/graft-se
 
 `git -C <target> status --short` prints nothing. If it prints something, settle it with the user first.
 
-For a personal clone, or an interstock going to `next`, push `<to>`.
+For a personal clone, or an interstock going to `next`, push `<to>`. When `origin` already has one that `HEAD` doesn't contain, merge it first with `git -C <target> merge --no-edit refs/remotes/origin/<to>`. It holds only upstream's commits: resolve conflicts so they land and each mod's intent still holds.
 
 ```bash
 git -C <target> push --set-upstream origin refs/heads/<to>
@@ -532,7 +560,7 @@ Follow this section when the user asks to go back. `<to>` is the branch the clon
 With a clean tree, switch back. When that fails because there is no `main` here or on `origin`, say there is no earlier version to go back to, and stop.
 
 ```bash
-git -C <target> switch --no-guess main || git -C <target> switch --track origin/main
+git -C <target> switch --no-overwrite-ignore --no-guess main || git -C <target> switch --no-overwrite-ignore --track origin/main
 ```
 
 Then restore the default branch, and clear `graft.pending` when it is set.
@@ -551,6 +579,7 @@ Read the mods from the `Port:`, `Leave:` and `Failed:` lines in the branch's com
 - What changed in the user's setup: the branch, the default branch, and each part of `## What changes` that applies.
 - Each mod brought, and how it differs from its form on `main`.
 - Each mod left behind, and that it is still on `main`. Each mod that failed and why, and that it is offered again with newer changes on `main`.
+- Each file excluded by `### Change branch`, and that it stays on this machine.
 - Commits on this clone's `main` that `origin` doesn't have.
 - Each review finding acted on, and each interstock fix.
 - Each removed setting: kept as a mod, dropped, or left in the file and why. For an interstock, each one its `graft-settings.json` still sets.
