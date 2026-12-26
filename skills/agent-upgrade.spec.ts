@@ -14,6 +14,13 @@ const headings = (markdown: string) =>
     .split("\n")
     .filter((line) => /^#{1,6} /.test(line));
 
+const section = (from: string, to: string) =>
+  UPGRADE.slice(UPGRADE.indexOf(`\n${from}\n`), UPGRADE.indexOf(`\n${to}\n`));
+
+// The setting in the first column of each table row.
+const settingsIn = (markdown: string) =>
+  [...markdown.matchAll(/^\| `([a-z]+\.[A-Za-z]+)` \|/gm)].map((match) => match[1]!);
+
 describe("agent-upgrade.md", () => {
   it("names one numbered version in its first line", () => {
     const [, version] = /^# Upgrade to (\S+)$/.exec(UPGRADE.split("\n")[0]!) ?? [];
@@ -35,14 +42,37 @@ describe("agent-upgrade.md", () => {
     ]);
   });
 
+  it("has the steps other files and resumed runs go to", () => {
+    expect(headings(UPGRADE).filter((heading) => heading.startsWith("### "))).toEqual([
+      "### Look for an interrupted upgrade",
+      "### Check main",
+      "### Pick up earlier work",
+      "### Newer changes on main",
+      "### Switch to a branch",
+      "### List",
+      "### Choose",
+      "### Start",
+      "### Rebuild",
+      "### Review",
+      "### Stop",
+      "### Raise a PR",
+      "### Finish an interstock",
+      "### Make v1 the default",
+    ]);
+  });
+
+  it("covers a move to next and a move to v1", () => {
+    const changes = section("## What changes", "## Before you start");
+
+    expect(changes).toContain("moving to `next`");
+    expect(changes).toContain("moving to `v1`");
+    expect(UPGRADE).toContain('graft.pending "upgrade main <to>"');
+    // A fixed destination here would send a clone moving to the other one to the wrong branch.
+    expect(UPGRADE).not.toMatch(/"(upgrade|waiting) \S+ (next|v1)"/);
+  });
+
   it("tells the user about each setting v1 removed", () => {
-    const changes = UPGRADE.slice(
-      UPGRADE.indexOf("\n## What changes\n"),
-      UPGRADE.indexOf("\n## Before you start\n"),
-    );
-    const removed = [...changes.matchAll(/^\| `([a-z]+\.[A-Za-z]+)` \|/gm)].map(
-      (match) => match[1],
-    );
+    const removed = settingsIn(section("## What changes", "## Before you start"));
     const catalog = parseCatalog(read("./settings-catalog.md"));
 
     expect(removed).toEqual([
@@ -51,7 +81,9 @@ describe("agent-upgrade.md", () => {
       "orchestrate.manualChecks",
       "plan.manualChecksQuestion",
       "diff.fileList",
+      "orchestrate.finishedPlan",
     ]);
+    expect(settingsIn(section("## Settings", "## Publish")).sort()).toEqual([...removed].sort());
     expect(catalog.isParsed && catalog.settings.filter(({ key }) => removed.includes(key))).toEqual(
       [],
     );
@@ -61,6 +93,7 @@ describe("agent-upgrade.md", () => {
     const known = new Set([
       ...headings(UPGRADE),
       ...headings(read("./modify/SKILL.md")),
+      ...headings(read("./update/SKILL.md")),
       ...headings(read("../interstock.md")),
       ...headings(read("../README.md")),
     ]);
