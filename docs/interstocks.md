@@ -101,7 +101,7 @@ Everyone who moved their own copy to `next`, you included, stays there until the
 
 The `next` branch stays in the team repo, with the changes merged into it. If you move the team copy to `next` or `v1` later, Graft starts from that branch.
 
-The same prompt takes back a team copy that upgraded from `main` to `v1`, and makes `main` the default branch again. If the team copy joined `next` from a numbered version, see [Going back](./commands.md#going-back).
+The same prompt takes back a team copy that upgraded from `main` to `v1`, and makes `main` the default branch again. While the team repo has a `v1` branch, colleagues on `main` are still offered `v1`, and can choose to stay. If the team copy joined `next` from a numbered version, see [Going back](./commands.md#going-back).
 
 ### Change how the team's Graft works
 

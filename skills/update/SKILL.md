@@ -333,22 +333,28 @@ git -C <target> config --local --unset graft.pending
 
 This moves the clone from `<version>` to `<wanted>`, where one of them is `next`. When `refs/remotes/upstream/<wanted>` doesn't exist, say so and stop. When git says a switch or a fast-forward would overwrite an untracked file, it is one this branch ignores and the other tracks: name each file, ask the user to move it out of the clone or rename it, then run the same command again.
 
+```bash
+git -C <target> fetch --prune origin
+```
+
 From `next`, check that `<wanted>` holds the work on `next` that the clone has.
 
 ```bash
 git -C <target> merge-base --all HEAD refs/remotes/upstream/next | git -C <target> rev-list --stdin "^refs/remotes/upstream/<wanted>"
 ```
 
-When this prints anything, stop. Say that `<wanted>` is older than the clone, and give `git -C <target> switch --no-overwrite-ignore <branch>` for the version branch it was on before `next`, when `git -C <target> branch --list <branch>` still prints it, with `gh repo edit <origin-repo> --default-branch <branch>` for a personal clone. The newest of these lines that names a version has it. When none does and `origin` has a `main`, say instead that asking to undo the upgrade takes the clone back to `main`.
+When this prints anything, stop, and say that `<wanted>` is older than the clone. `<branch>`, the version to go back to, is the newest one the first command below names, when the clone or `origin` still has it. Otherwise, it is the one the second prints, the highest that either has.
 
 ```bash
 git -C <target> log --walk-reflogs --format=%gs --grep-reflog='checkout: moving from .* to next$' HEAD
+git -C <target> for-each-ref --format='%(refname:lstrip=-1)' 'refs/heads/v[1-9]*' 'refs/remotes/origin/v[1-9]*' | grep -E '^v[1-9][0-9]*$' | sort -k 1.2n | tail -n 1
 ```
+
+Give `git -C <target> switch --no-overwrite-ignore --no-guess <branch> || git -C <target> switch --no-overwrite-ignore --track origin/<branch>`, with `gh repo edit <origin-repo> --default-branch <branch>` for a personal clone. With no `<branch>`, and a `main` on `origin`, say that asking to undo the upgrade takes the clone back to `main`.
 
 Show what comes in.
 
 ```bash
-git -C <target> fetch --prune origin
 git -C <target> log --oneline HEAD..refs/remotes/upstream/<wanted>
 git -C <target> diff --stat HEAD...refs/remotes/upstream/<wanted>
 ```

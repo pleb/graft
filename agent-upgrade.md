@@ -428,7 +428,12 @@ Find the last commit that settled these settings.
 git -C <target> log -1 --format=%H --grep='^Settle the settings v1 removed$' HEAD --not --remotes=upstream
 ```
 
-With none, every setting below is unanswered. Otherwise, only a value `<target>/graft-settings.json` has now is, and only when `git -C <target> show <settled>:graft-settings.json` doesn't have the same value in the same place; no such file there means it has none. A setting is unanswered too when its value on `main` differs between the newest `Graft-ported-main:` commits that `<settled>` and `HEAD` have, read as `<old>` is in `### Newer changes on main`. Ask only about unanswered settings, and skip this section when there are none to ask about.
+With none, every setting below is unanswered. Otherwise, a setting is unanswered only in these places, each the top level or a path key:
+
+- Where `<target>/graft-settings.json` has a value that `git -C <target> show <settled>:graft-settings.json` doesn't have there. No such file there means it has none.
+- Where the value in effect on `main` differs between the newest `Graft-ported-main:` commits that `<settled>` and `HEAD` have, read as `<old>` is in `### Newer changes on main`. That is the path key's value, else a broader key's, else the top level's, else the default. Compare every path key that either commit has.
+
+Ask only about unanswered places, with the value in effect there, and skip this section when there are none to ask about.
 
 Find the values in `<target>/graft-settings.json`. `pr.mode` is written `{ "pr": { "mode": "<value>" } }`, at the top level or under a path key that limits it to a repo or folder. A setting with no top-level value has its default.
 
@@ -445,7 +450,7 @@ Find the values in `<target>/graft-settings.json`. `pr.mode` is written `{ "pr":
 
 Skip a setting when a mod in `MODS.md` or `INTERSTOCK-MODS.md` already gives its behaviour. When a path key's value differs from the top-level one, one option covers both, and the mod names the paths it applies to.
 
-First, take each unanswered setting that contradicts a mod an earlier run of this section made. A setting gone from `main` contradicts it when its default does. Say what the mod does and what the setting now says, and ask **Change the mod** or **Keep the mod**. To change it, remove the mod as `### Rebuild` does `Remove <Change>`, with that as the commit subject, when nothing of it is left to keep. Otherwise, revise it to the table's text for the new value and the paths it applies to. Don't ask about that setting again below.
+First, take each mod an earlier run of this section made that contradicts an unanswered place. Say what the mod does and what the setting now says there, and ask **Change the mod** or **Keep the mod**. To change it, revise it to give the new value's behaviour in those places and what it gives now everywhere else. When that leaves only v1's behaviour, remove the mod as `### Rebuild` does `Remove <Change>`, with that as the commit subject. Change the `plan.manualChecksQuestion` mod too, so that it applies only where `orchestrate.manualChecks` is still kept as `ask`. Don't ask about those places again below.
 
 Then ask in this order:
 
@@ -561,17 +566,24 @@ git -C <target> config --local graft.pending "waiting <came-from> <to>"
 
 Follow this section when the user asks to go back. `<to>` is the branch the clone is on, `next` or `v1`. It stays, here and on `origin`, and a later upgrade brings newer changes on `main` into it.
 
-With a clean tree, switch back. When that fails because there is no `main` here or on `origin`, say there is no earlier version to go back to, and stop.
+Start with a clean tree. When the second command fails, say there is no earlier version to go back to, and stop.
 
 ```bash
-git -C <target> switch --no-overwrite-ignore --no-guess main || git -C <target> switch --no-overwrite-ignore --track origin/main
+git -C <target> fetch --prune origin
+git -C <target> rev-parse --verify --quiet refs/remotes/origin/main
 ```
 
-Clear `graft.pending` when it is set. Then, when the first command prints `<to>`, restore the default branch.
+When the first command prints `<to>`, restore the default branch. Do this before the switch, so that a retry still finds the clone on `<to>`.
 
 ```bash
 gh repo view <origin-repo> --json defaultBranchRef --jq .defaultBranchRef.name
 gh repo edit <origin-repo> --default-branch main
+```
+
+Switch back, then clear `graft.pending` when it is set.
+
+```bash
+git -C <target> switch --no-overwrite-ignore --no-guess main || git -C <target> switch --no-overwrite-ignore --track origin/main
 ```
 
 Say that mods and settings changed on `<to>` stay there. For an interstock, also say that each colleague who moved to `<to>` stays on it until they undo the upgrade in their own copy. When the target is `~/.my-graft`, ask the user to run `/reload-plugins`.
