@@ -465,8 +465,7 @@ async function checkForUpdate($: EngineInterface) {
     return;
   }
   const branch = await currentBranch($, clone);
-  const isNumbered = branch !== undefined && versionNumber(branch) !== undefined;
-  if (branch === undefined || (!isVersion(branch) && !isNumbered)) {
+  if (branch === undefined || (branch !== "main" && !isVersion(branch))) {
     await clearStatus($);
 
     return;
@@ -487,10 +486,7 @@ async function checkForUpdate($: EngineInterface) {
   if (!isLookDue(look, url, branch, now)) {
     return;
   }
-  const refs = [
-    ...(isVersion(branch) ? [`refs/heads/${branch}`] : []),
-    ...(isNumbered ? ["refs/heads/v[1-9]*"] : []),
-  ];
+  const refs = [...(isVersion(branch) ? [`refs/heads/${branch}`] : []), "refs/heads/v[1-9]*"];
   const listed = await run(
     $,
     ["git", "-C", clone, "ls-remote", "upstream", ...refs],
