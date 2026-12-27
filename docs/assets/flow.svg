@@ -1,14 +1,20 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 830 921" width="830" height="921" role="img" aria-labelledby="flow-title flow-desc">
-  <title id="flow-title">How Graft's flow works</title>
-  <desc id="flow-desc">/graft:roadmap, /graft:research, /graft:plan and /graft:execute carry a start tab: they are where you begin. /graft:roadmap: you answer questions and plan's agents research and review; it writes roadmap.md and a &lt;child&gt;.md per child under .claude/graft/plans/&lt;name&gt;/. It runs /graft:plan's phase and, shown by a dotted arrow, can run /graft:research's. /graft:research: you steer, researcher finds facts, experimenter runs experiments, and adversarial-reviewer challenges the findings; it writes .claude/graft/research/&lt;name&gt;/report.md, which /graft:plan takes as context. /graft:plan: you answer questions, researcher finds facts, and reviewer and adversarial-reviewer review; it writes .claude/graft/plans/&lt;name&gt;.md. /graft:orchestrate: worker implements and each change is committed, with reviewer and adversarial-reviewer reviewing alongside; then comment-editor and docs-editor clean up, leaving commits on a branch, and it raises a PR through /graft:pr. /graft:pr pushes and opens a PR with screenshots. /graft:execute and /graft:yolo run plan and then orchestrate in one session: in execute you decide and it produces a PR with screenshots; in yolo the agent decides and produces a ready PR with screenshots. /graft:diff publishes a claude.ai artifact of the branch's changes, uncommitted ones included, for you to comment on, then Claude acts on your feedback. A key explains the start tab and the dotted arrow.</desc>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 830 838" width="830" height="838" role="img" aria-labelledby="flow-title flow-desc">
+  <title id="flow-title">Five ways to start a task with Graft</title>
+  <desc id="flow-desc">The five dark blue commands on the left are starting points. /graft:execute and /graft:yolo run plan and orchestrate in one session. With execute you decide and get a draft PR. With yolo Graft decides and opens a PR ready for review. You steer /graft:research. A researcher gathers facts, an experimenter tests ideas and an adversarial reviewer challenges the findings. Pass the report to plan or execute. /graft:plan and /graft:roadmap work with you, a researcher and two reviewers to produce a plan or a roadmap of plans. Start /graft:orchestrate with the saved plan or roadmap. A worker builds each milestone, Graft commits it, two reviewers check the changes and two editors tidy the comments and docs. /graft:pr pushes the branch and opens a pull request.</desc>
   <style>
-    text { font-size: 14px; fill: #1f2328; text-anchor: middle; }
-    .sans { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif; }
-    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace; }
-    .head { font-size: 15px; font-weight: bold; fill: #ffffff; }
-    .key { text-anchor: start; }
-    .arrow { fill: none; stroke: #6e7781; stroke-width: 2; }
-    .optional { stroke-dasharray: 2 4; stroke-linecap: round; }
+    text { font: 14px -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif; fill: #1f2328; text-anchor: middle; }
+    .heading { font-size: 17px; font-weight: 700; text-anchor: start; }
+    .label { font-size: 15px; font-weight: 600; }
+    .mono, .command, .start { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace; }
+    .command, .start { font-size: 15px; font-weight: 700; }
+    .start { fill: #fff; }
+    .lane { fill: #f6f8fa; stroke: #d0d7de; }
+    .step { fill: #fff; stroke: #d0d7de; }
+    .entry { fill: #0969da; }
+    .user { fill: #fff8c5; stroke: #d4a72c; }
+    .agent { fill: #ddf4ff; stroke: #54aeff; }
+    .result { fill: #dafbe1; stroke: #4ac26b; }
+    .arrow { fill: none; stroke: #6e7781; stroke-width: 2; marker-end: url(#arrowhead); }
   </style>
   <defs>
     <marker id="arrowhead" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto">
@@ -16,257 +22,115 @@
     </marker>
   </defs>
 
-  <g>
-    <rect x="1" y="1" width="214" height="252" rx="10" fill="#f6f8fa" stroke="#d0d7de" stroke-width="1"/>
-    <g>
-      <rect x="11" y="11" width="194" height="34" rx="6" fill="#0969da"/>
-      <text x="136" y="33" class="mono head">/graft:roadmap</text>
-      <rect x="17" y="17" width="50" height="22" rx="11" fill="#fff8c5" stroke="#d4a72c" stroke-width="1"/>
-      <text x="42" y="33" class="sans">start</text>
-    </g>
-    <g>
-      <rect x="11" y="61" width="194" height="90" rx="10" fill="#ffffff" stroke="#d0d7de" stroke-width="1"/>
-      <g>
-        <rect x="17" y="67" width="182" height="34" rx="17" fill="#fff8c5" stroke="#d4a72c" stroke-width="1"/>
-        <text x="108" y="89" class="sans">you · questions</text>
-      </g>
-      <g>
-        <rect x="17" y="111" width="182" height="34" rx="17" fill="#ddf4ff" stroke="#54aeff" stroke-width="1"/>
-        <text x="108" y="133" class="sans">plan's agents</text>
-      </g>
-    </g>
-    <path class="arrow" d="M108,151 V167" marker-end="url(#arrowhead)"/>
-    <g>
-      <rect x="11" y="173" width="194" height="70" rx="6" fill="#dafbe1" stroke="#4ac26b" stroke-width="1"/>
-      <text x="108" y="194" class="mono">.claude/graft/plans/</text>
-      <text x="108" y="213" class="mono">&lt;name&gt;/roadmap.md</text>
-      <text x="108" y="232" class="mono">&lt;name&gt;/&lt;child&gt;.md</text>
-    </g>
+  <rect x="1" y="1" width="828" height="836" rx="10" class="step"/>
+  <rect x="20" y="18" width="18" height="18" rx="4" class="entry"/>
+  <text x="49" y="33" class="heading">Choose one of five starting commands</text>
+  <rect x="680" y="18" width="18" height="18" rx="4" class="result"/>
+  <text x="757" y="32" class="label">What you get</text>
+
+  <g transform="translate(0 54)">
+    <rect x="10" y="0" width="810" height="158" rx="10" class="lane"/>
+    <text x="25" y="29" class="heading">Plan and build in one session</text>
+
+    <rect x="25" y="46" width="170" height="40" rx="6" class="entry"/>
+    <text x="110" y="71" class="start">/graft:execute</text>
+    <rect x="25" y="102" width="170" height="40" rx="6" class="entry"/>
+    <text x="110" y="127" class="start">/graft:yolo</text>
+
+    <path class="arrow" d="M198 66 H221"/>
+    <path class="arrow" d="M198 122 H221"/>
+    <rect x="225" y="46" width="124" height="40" rx="20" class="user"/>
+    <text x="287" y="71">You decide</text>
+    <rect x="225" y="102" width="124" height="40" rx="20" class="agent"/>
+    <text x="287" y="127">Graft decides</text>
+
+    <path class="arrow" d="M352 66 H375"/>
+    <path class="arrow" d="M352 122 H375"/>
+    <rect x="379" y="46" width="218" height="96" rx="8" class="step"/>
+    <text x="488" y="72" class="label">Both run</text>
+    <text x="488" y="98" class="command">/graft:plan</text>
+    <text x="488" y="122">then <tspan class="command">/graft:orchestrate</tspan></text>
+
+    <path class="arrow" d="M600 66 H623"/>
+    <path class="arrow" d="M600 122 H623"/>
+    <rect x="627" y="46" width="178" height="40" rx="6" class="result"/>
+    <text x="716" y="71" class="label">Draft PR</text>
+    <rect x="627" y="102" width="178" height="40" rx="6" class="result"/>
+    <text x="716" y="127" class="label">PR ready for review</text>
   </g>
 
-  <path class="arrow optional" d="M219,28 H244" marker-end="url(#arrowhead)"/>
-  <path class="arrow" d="M108,253 V275" marker-end="url(#arrowhead)"/>
+  <g transform="translate(0 224)">
+    <rect x="10" y="0" width="810" height="164" rx="10" class="lane"/>
+    <text x="25" y="29" class="heading">Research a question</text>
+    <rect x="25" y="47" width="170" height="40" rx="6" class="entry"/>
+    <text x="110" y="72" class="start">/graft:research</text>
+    <rect x="25" y="103" width="170" height="40" rx="20" class="user"/>
+    <text x="110" y="128">You steer the research</text>
 
-  <g>
-    <rect x="250" y="1" width="579" height="252" rx="10" fill="#f6f8fa" stroke="#d0d7de" stroke-width="1"/>
-    <g>
-      <rect x="260" y="11" width="559" height="34" rx="6" fill="#0969da"/>
-      <text x="539.5" y="33" class="mono head">/graft:research</text>
-      <rect x="266" y="17" width="50" height="22" rx="11" fill="#fff8c5" stroke="#d4a72c" stroke-width="1"/>
-      <text x="291" y="33" class="sans">start</text>
-    </g>
-    <g>
-      <rect x="260" y="61" width="559" height="126" rx="10" fill="#ffffff" stroke="#d0d7de" stroke-width="1"/>
-      <g>
-        <rect x="266" y="67" width="268" height="52" rx="17" fill="#fff8c5" stroke="#d4a72c" stroke-width="1"/>
-        <text x="400" y="88" class="sans">you</text>
-        <text x="400" y="107" class="sans">steer</text>
-      </g>
-      <g>
-        <rect x="545" y="67" width="268" height="52" rx="17" fill="#ddf4ff" stroke="#54aeff" stroke-width="1"/>
-        <text x="679" y="88" class="mono">researcher</text>
-        <text x="679" y="107" class="sans">facts</text>
-      </g>
-      <g>
-        <rect x="266" y="129" width="268" height="52" rx="17" fill="#ddf4ff" stroke="#54aeff" stroke-width="1"/>
-        <text x="400" y="150" class="mono">experimenter</text>
-        <text x="400" y="169" class="sans">experiments</text>
-      </g>
-      <g>
-        <rect x="545" y="129" width="268" height="52" rx="17" fill="#ddf4ff" stroke="#54aeff" stroke-width="1"/>
-        <text x="679" y="150" class="mono">adversarial-reviewer</text>
-        <text x="679" y="169" class="sans">challenge</text>
-      </g>
-    </g>
-    <path class="arrow" d="M400,187 V203" marker-end="url(#arrowhead)"/>
-    <g>
-      <rect x="260" y="209" width="360" height="34" rx="6" fill="#dafbe1" stroke="#4ac26b" stroke-width="1"/>
-      <text x="440" y="231" class="mono">.claude/graft/research/&lt;name&gt;/report.md</text>
-    </g>
+    <path class="arrow" d="M198 67 H221"/>
+    <rect x="225" y="43" width="372" height="104" rx="8" class="agent"/>
+    <text x="411" y="68"><tspan class="mono">researcher</tspan> gathers facts</text>
+    <text x="411" y="100"><tspan class="mono">experimenter</tspan> tests ideas</text>
+    <text x="411" y="132"><tspan class="mono">adversarial-reviewer</tspan> challenges findings</text>
+    <path class="arrow" d="M600 95 H623"/>
+
+    <rect x="627" y="43" width="178" height="104" rx="6" class="result"/>
+    <text x="716" y="68" class="label">Research report</text>
+    <text x="716" y="92">Use it with</text>
+    <text x="716" y="114" class="mono">/graft:plan</text>
+    <text x="716" y="134">or <tspan class="mono">/graft:execute</tspan></text>
   </g>
 
-  <path class="arrow" d="M300,243 V264 H180 V275" marker-end="url(#arrowhead)"/>
-  <g transform="translate(0,280)">
-    <g>
-      <rect x="1" y="1" width="214" height="370" rx="10" fill="#f6f8fa" stroke="#d0d7de" stroke-width="1"/>
-      <g>
-        <rect x="11" y="11" width="194" height="34" rx="6" fill="#0969da"/>
-        <text x="136" y="33" class="mono head">/graft:plan</text>
-        <rect x="17" y="17" width="50" height="22" rx="11" fill="#fff8c5" stroke="#d4a72c" stroke-width="1"/>
-        <text x="42" y="33" class="sans">start</text>
-      </g>
-      <g>
-        <rect x="11" y="61" width="194" height="196" rx="10" fill="#ffffff" stroke="#d0d7de" stroke-width="1"/>
-        <g>
-          <rect x="17" y="67" width="182" height="34" rx="17" fill="#fff8c5" stroke="#d4a72c" stroke-width="1"/>
-          <text x="108" y="89" class="sans">you · questions</text>
-        </g>
-        <g>
-          <rect x="17" y="111" width="182" height="34" rx="17" fill="#ddf4ff" stroke="#54aeff" stroke-width="1"/>
-          <text x="108" y="133"><tspan class="mono">researcher</tspan><tspan class="sans"> · facts</tspan></text>
-        </g>
-        <g>
-          <rect x="17" y="155" width="182" height="34" rx="17" fill="#ddf4ff" stroke="#54aeff" stroke-width="1"/>
-          <text x="108" y="177"><tspan class="mono">reviewer</tspan><tspan class="sans"> · review</tspan></text>
-        </g>
-        <g>
-          <rect x="17" y="199" width="182" height="52" rx="17" fill="#ddf4ff" stroke="#54aeff" stroke-width="1"/>
-          <text x="108" y="220" class="mono">adversarial-reviewer</text>
-          <text x="108" y="239" class="sans">review</text>
-        </g>
-      </g>
-      <path class="arrow" d="M108,257 V303" marker-end="url(#arrowhead)"/>
-      <g>
-        <rect x="11" y="309" width="194" height="52" rx="6" fill="#dafbe1" stroke="#4ac26b" stroke-width="1"/>
-        <text x="108" y="330" class="mono">.claude/graft/plans/</text>
-        <text x="108" y="349" class="mono">&lt;name&gt;.md</text>
-      </g>
-    </g>
+  <g transform="translate(0 400)">
+    <rect x="10" y="0" width="810" height="426" rx="10" class="lane"/>
+    <text x="25" y="29" class="heading">Plan now, build later</text>
+    <rect x="225" y="9" width="372" height="28" rx="14" class="user"/>
+    <text x="411" y="28">You make the planning decisions</text>
+    <rect x="25" y="46" width="170" height="40" rx="6" class="entry"/>
+    <text x="110" y="71" class="start">/graft:plan</text>
+    <rect x="25" y="102" width="170" height="40" rx="6" class="entry"/>
+    <text x="110" y="127" class="start">/graft:roadmap</text>
 
-    <path class="arrow" d="M219,28 H244" marker-end="url(#arrowhead)"/>
+    <path class="arrow" d="M198 66 H221"/>
+    <path class="arrow" d="M198 122 H221"/>
+    <rect x="225" y="46" width="372" height="96" rx="8" class="agent"/>
+    <text x="411" y="69"><tspan class="mono">researcher</tspan> checks the facts</text>
+    <text x="411" y="99"><tspan class="mono">reviewer</tspan> checks the details</text>
+    <text x="411" y="129"><tspan class="mono">adversarial-reviewer</tspan> challenges the plan</text>
 
-    <g>
-      <rect x="250" y="1" width="418" height="370" rx="10" fill="#f6f8fa" stroke="#d0d7de" stroke-width="1"/>
-      <g>
-        <rect x="260" y="11" width="398" height="34" rx="6" fill="#0969da"/>
-        <text x="459" y="33" class="mono head">/graft:orchestrate</text>
-      </g>
-      <g>
-        <rect x="260" y="61" width="192" height="138" rx="10" fill="#ffffff" stroke="#d0d7de" stroke-width="1"/>
-        <text x="356" y="84" class="sans">each milestone</text>
-        <g>
-          <rect x="270" y="97" width="172" height="34" rx="17" fill="#ddf4ff" stroke="#54aeff" stroke-width="1"/>
-          <text x="356" y="119"><tspan class="mono">worker</tspan><tspan class="sans"> · implements</tspan></text>
-        </g>
-        <path class="arrow" d="M356,131 V149" marker-end="url(#arrowhead)"/>
-        <g>
-          <rect x="306" y="155" width="100" height="34" rx="17" fill="#ffffff" stroke="#d0d7de" stroke-width="1"/>
-          <text x="356" y="177" class="sans">commit</text>
-        </g>
-        <path class="arrow" d="M406,172 H426 V137" marker-end="url(#arrowhead)"/>
-      </g>
-      <g>
-        <rect x="464" y="82" width="194" height="34" rx="17" fill="#ddf4ff" stroke="#54aeff" stroke-width="1"/>
-        <text x="561" y="104"><tspan class="mono">reviewer</tspan><tspan class="sans"> · review</tspan></text>
-      </g>
-      <g>
-        <rect x="464" y="126" width="194" height="52" rx="17" fill="#ddf4ff" stroke="#54aeff" stroke-width="1"/>
-        <text x="561" y="147" class="mono">adversarial-reviewer</text>
-        <text x="561" y="166" class="sans">review</text>
-      </g>
-      <path class="arrow" d="M356,199 V221" marker-end="url(#arrowhead)"/>
-      <path class="arrow" d="M356,211 H561 V221" marker-end="url(#arrowhead)"/>
-      <g>
-        <rect x="260" y="227" width="193" height="52" rx="17" fill="#ddf4ff" stroke="#54aeff" stroke-width="1"/>
-        <text x="356" y="248" class="mono">comment-editor</text>
-        <text x="356" y="267" class="sans">clean up</text>
-      </g>
-      <g>
-        <rect x="465" y="227" width="193" height="52" rx="17" fill="#ddf4ff" stroke="#54aeff" stroke-width="1"/>
-        <text x="561" y="248" class="mono">docs-editor</text>
-        <text x="561" y="267" class="sans">clean up</text>
-      </g>
-      <path class="arrow" d="M356,279 V291 H561 V279"/>
-      <path class="arrow" d="M459,291 V303" marker-end="url(#arrowhead)"/>
-      <g>
-        <rect x="260" y="309" width="398" height="52" rx="6" fill="#dafbe1" stroke="#4ac26b" stroke-width="1"/>
-        <text x="459" y="340" class="sans">commits on a branch</text>
-      </g>
-    </g>
+    <path class="arrow" d="M600 66 H623"/>
+    <path class="arrow" d="M600 122 H623"/>
+    <rect x="627" y="46" width="178" height="40" rx="6" class="result"/>
+    <text x="716" y="71" class="label">Plan file</text>
+    <rect x="627" y="102" width="178" height="40" rx="6" class="result"/>
+    <text x="716" y="127" class="label">Roadmap of plans</text>
 
-    <path class="arrow" d="M672,28 H697" marker-end="url(#arrowhead)"/>
+    <path d="M805 66 H813 V159 H716 V142" fill="none" stroke="#6e7781" stroke-width="2"/>
+    <path class="arrow" d="M716 159 H415 V178"/>
+    <rect x="25" y="182" width="780" height="44" rx="6" class="step"/>
+    <text x="415" y="209">Run <tspan class="command">/graft:orchestrate</tspan> with the saved plan or roadmap</text>
 
-    <g>
-      <rect x="703" y="1" width="126" height="370" rx="10" fill="#f6f8fa" stroke="#d0d7de" stroke-width="1"/>
-      <g>
-        <rect x="713" y="11" width="106" height="34" rx="6" fill="#0969da"/>
-        <text x="766" y="33" class="mono head">/graft:pr</text>
-      </g>
-      <g>
-        <rect x="713" y="61" width="106" height="34" rx="17" fill="#ffffff" stroke="#d0d7de" stroke-width="1"/>
-        <text x="766" y="83" class="sans">push</text>
-      </g>
-      <path class="arrow" d="M766,95 V113" marker-end="url(#arrowhead)"/>
-      <g>
-        <rect x="713" y="119" width="106" height="34" rx="17" fill="#ffffff" stroke="#d0d7de" stroke-width="1"/>
-        <text x="766" y="141" class="sans">open a PR</text>
-      </g>
-      <path class="arrow" d="M766,157 V303" marker-end="url(#arrowhead)"/>
-      <g>
-        <rect x="713" y="309" width="106" height="52" rx="6" fill="#dafbe1" stroke="#4ac26b" stroke-width="1"/>
-        <text x="766" y="330" class="sans">a PR with</text>
-        <text x="766" y="349" class="sans">screenshots</text>
-      </g>
-    </g>
-    <path class="arrow" d="M108,395 V377" marker-end="url(#arrowhead)"/>
-    <path class="arrow" d="M360,395 V377" marker-end="url(#arrowhead)"/>
+    <path class="arrow" d="M132 226 V246"/>
+    <rect x="25" y="250" width="214" height="92" rx="8" class="agent"/>
+    <text x="132" y="275" class="label">Build and check</text>
+    <text x="132" y="300"><tspan class="mono">worker</tspan> builds a milestone</text>
+    <text x="132" y="323">Graft commits it</text>
+    <path class="arrow" d="M242 296 H264"/>
+    <rect x="268" y="250" width="294" height="92" rx="8" class="agent"/>
+    <text x="415" y="275" class="label">Review the changes</text>
+    <text x="415" y="300" class="mono">reviewer</text>
+    <text x="415" y="323" class="mono">adversarial-reviewer</text>
+    <path class="arrow" d="M565 296 H587"/>
+    <rect x="591" y="250" width="214" height="92" rx="8" class="agent"/>
+    <text x="698" y="275" class="label">Clean up</text>
+    <text x="698" y="300" class="mono">comment-editor</text>
+    <text x="698" y="323" class="mono">docs-editor</text>
 
-    <g>
-      <rect x="1" y="395" width="430" height="192" rx="10" fill="#f6f8fa" stroke="#d0d7de" stroke-width="1"/>
-      <g>
-        <rect x="11" y="405" width="199" height="34" rx="6" fill="#0969da"/>
-        <text x="138.5" y="427" class="mono head">/graft:execute</text>
-        <rect x="17" y="411" width="50" height="22" rx="11" fill="#fff8c5" stroke="#d4a72c" stroke-width="1"/>
-        <text x="42" y="427" class="sans">start</text>
-      </g>
-      <g>
-        <rect x="222" y="405" width="199" height="34" rx="6" fill="#0969da"/>
-        <text x="321.5" y="427" class="mono head">/graft:yolo</text>
-      </g>
-      <g>
-        <rect x="56" y="455" width="320" height="34" rx="17" fill="#ffffff" stroke="#d0d7de" stroke-width="1"/>
-        <text x="216" y="477" class="sans">plan, then orchestrate, in one session</text>
-      </g>
-      <g>
-        <rect x="17" y="499" width="187" height="34" rx="17" fill="#fff8c5" stroke="#d4a72c" stroke-width="1"/>
-        <text x="110.5" y="521" class="sans">you · decide</text>
-      </g>
-      <g>
-        <rect x="228" y="499" width="187" height="34" rx="17" fill="#ffffff" stroke="#d0d7de" stroke-width="1"/>
-        <text x="321.5" y="521" class="sans">agent · decides</text>
-      </g>
-      <g>
-        <rect x="11" y="543" width="199" height="34" rx="6" fill="#dafbe1" stroke="#4ac26b" stroke-width="1"/>
-        <text x="110.5" y="565" class="sans">PR with screenshots</text>
-      </g>
-      <g>
-        <rect x="222" y="543" width="199" height="34" rx="6" fill="#dafbe1" stroke="#4ac26b" stroke-width="1"/>
-        <text x="321.5" y="565" class="sans">ready PR with screenshots</text>
-      </g>
-    </g>
-
-    <path class="arrow" d="M600,361 V389" marker-end="url(#arrowhead)"/>
-
-    <g>
-      <rect x="443" y="395" width="386" height="104" rx="10" fill="#f6f8fa" stroke="#d0d7de" stroke-width="1"/>
-      <g>
-        <rect x="453" y="405" width="366" height="34" rx="6" fill="#0969da"/>
-        <text x="636" y="427" class="mono head">/graft:diff</text>
-      </g>
-      <g>
-        <rect x="453" y="455" width="72" height="34" rx="17" fill="#ffffff" stroke="#d0d7de" stroke-width="1"/>
-        <text x="489" y="477" class="sans">publish</text>
-      </g>
-      <path class="arrow" d="M525,472 H541" marker-end="url(#arrowhead)"/>
-      <g>
-        <rect x="547" y="455" width="116" height="34" rx="17" fill="#fff8c5" stroke="#d4a72c" stroke-width="1"/>
-        <text x="605" y="477" class="sans">you · comment</text>
-      </g>
-      <path class="arrow" d="M663,472 H679" marker-end="url(#arrowhead)"/>
-      <g>
-        <rect x="685" y="455" width="134" height="34" rx="17" fill="#ffffff" stroke="#d0d7de" stroke-width="1"/>
-        <text x="752" y="477" class="sans">act on comments</text>
-      </g>
-    </g>
-  </g>
-
-  <g>
-    <rect x="1" y="883" width="190" height="36" rx="10" fill="#f6f8fa" stroke="#d0d7de" stroke-width="1"/>
-    <rect x="9" y="890" width="50" height="22" rx="11" fill="#fff8c5" stroke="#d4a72c" stroke-width="1"/>
-    <text x="34" y="906" class="sans">start</text>
-    <text x="69" y="906" class="sans key">where you begin</text>
-    <rect x="201" y="883" width="140" height="36" rx="10" fill="#f6f8fa" stroke="#d0d7de" stroke-width="1"/>
-    <path class="arrow optional" d="M211,901 H249" marker-end="url(#arrowhead)"/>
-    <text x="261" y="906" class="sans key">optional</text>
+    <path class="arrow" d="M698 342 V355 H258 V364"/>
+    <rect x="25" y="368" width="467" height="42" rx="6" class="step"/>
+    <text x="258" y="394"><tspan class="command">/graft:pr</tspan> pushes the branch and opens a PR</text>
+    <path class="arrow" d="M495 389 H519"/>
+    <rect x="523" y="368" width="282" height="42" rx="6" class="result"/>
+    <text x="664" y="394" class="label">One or more pull requests</text>
   </g>
 </svg>
