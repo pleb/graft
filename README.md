@@ -86,7 +86,7 @@ Choose one of five commands to start a task.
 | **Continue a task**                   |                                                             |                                                |
 | Build a saved plan or roadmap         | [`/graft:orchestrate`](./docs/commands.md#graftorchestrate) | One or more pull requests                      |
 
-![Five ways to start. /graft:execute and /graft:yolo both plan and build in one session. With execute you decide and get a draft PR. With yolo Graft decides and opens a PR ready for review. /graft:research produces a report for plan or execute. /graft:plan and /graft:roadmap save a plan or a set of plans. Run /graft:orchestrate to build and review each milestone, clean up comments and docs, and open one or more pull requests through /graft:pr.](./docs/assets/flow.svg)
+![Five starting commands and their agents. In one session, /graft:execute lets you decide and opens a draft PR. With /graft:yolo, Graft decides and opens a PR ready for review. In stages, /graft:research investigates a question, /graft:plan writes one plan and /graft:roadmap writes several. Run /clear before /graft:orchestrate for fresh context. Agents gather evidence, test ideas, review plans and code, build changes, edit comments and docs, and check screenshots for sensitive information.](./docs/assets/flow.svg)
 
 **[Choose a workflow](./docs/workflows.md)** walks through each starting point with an example.
 
