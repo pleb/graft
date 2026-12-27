@@ -14,7 +14,7 @@ If something isn't working, see [Troubleshooting](./docs/troubleshooting.md).
 
 Using Graft costs more tokens than working directly with Claude. Graft uses those extra tokens to look for gaps in the plan, check assumptions with you and review the work as it goes.
 
-**Catch wrong assumptions early.** Should a dark mode setting reset when the app closes, stay on this device or sync across devices through your account? Asking up front can save you from rebuilding the feature later. If Graft asks more questions than you'd like, [several settings let you reduce them](#fewer-questions).
+**Catch wrong assumptions early.** Should a dark mode setting reset when the app closes, stay on this device or sync across devices through your account? Asking up front can save you from rebuilding the feature later. If Graft asks more questions than you'd like, [several settings let you reduce them](./docs/settings.md#fewer-questions).
 
 **Keep long tasks on track.** With `/graft:plan`, you can read and edit the plan before Graft changes any code. Graft breaks the work into milestones it can build, check and commit one at a time. Even when a task takes hours or days, you can see what's done and what's left.
 
@@ -127,10 +127,6 @@ An interstock is a team's shared copy of Graft. Use one when you want everyone t
 ## Settings
 
 Use a setting when Graft already has an option for what you want. Run [`/graft-settings`](./docs/commands.md#graft-settings) to change your defaults, or override them for one repo or folder. [Graft settings](./docs/settings.md) lists every setting and how they combine.
-
-### Fewer questions
-
-When Graft asks more than you'd like, [these settings](./docs/settings.md#fewer-questions) let it decide for you and say what it chose. For the fewest questions, use [`/graft:yolo`](./docs/commands.md#graftyolo), which asks only when the request is unclear.
 
 ## Acknowledgements
 
