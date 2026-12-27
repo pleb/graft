@@ -16,10 +16,10 @@
     "build:site": "node site/sim/build.ts"
   },
   "devDependencies": {
-    "@types/node": "24.19.2",
-    "oxfmt": "0.72.0",
-    "typescript": "7.0.2",
-    "vitest": "5.0.5"
+    "@types/node": "24.19.5",
+    "oxfmt": "0.84.0",
+    "typescript": "7.1.2",
+    "vitest": "5.1.2"
   },
   "engines": {
     "node": ">=24"
