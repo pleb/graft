@@ -4,8 +4,7 @@
 // and review (go on past milestones 1 and 2, then one final pass after Clean up), Each pass, Clean
 // up, Final checks, Agent checks (the 429 check passes first time), Screenshots
 // (common-screenshots.md's after-shot step, condensed, with after shots only), Raise a PR (a worker
-// following skills/pr/SKILL.md with the attach request, draft from pr.state), Finish the plan (left
-// in place) and Report.
+// following skills/pr/SKILL.md with the attach request, draft from pr.state) and Report.
 import type { Scenario } from "../events.ts";
 
 const PLAN = ".claude/graft/plans/add-rate-limiting.md";
@@ -39,7 +38,6 @@ const scenario: Scenario = {
   kind: "continue",
   settings: {
     "common.reviewerModel": "opus",
-    "orchestrate.finishedPlan": "leave",
     "pr.state": "draft",
   },
   events: [
@@ -58,7 +56,7 @@ const scenario: Scenario = {
       type: "tool",
       name: "Bash",
       args: "node ${CLAUDE_SKILL_DIR}/../settings.ts /home/acme/notes-api",
-      result: "Defaults: finished plan leave, pr.state draft",
+      result: "Defaults: reviewer model opus, pr.state draft",
     },
     {
       type: "tool",
@@ -329,7 +327,7 @@ const scenario: Scenario = {
     },
     {
       type: "say",
-      text: `Agent-run check, milestone 3, on 9c41e07: start the server, send 101 requests in a minute, and see the last one get 429. Passed: request 101 got 429 with Retry-After: 42. No person-only checks to defer. One screenshot attached to PR #18; orchestrate.finishedPlan is leave, so it stays at ${SHOT}, and the plan stays in place.`,
+      text: `Agent-run check, milestone 3, on 9c41e07: start the server, send 101 requests in a minute, and see the last one get 429. Passed: request 101 got 429 with Retry-After: 42. No person-only checks to defer. One screenshot attached to PR #18; it stays at ${SHOT}.`,
     },
     { type: "end" },
   ],

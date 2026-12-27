@@ -67,7 +67,7 @@ When the work is a roadmap or a child of one (`${CLAUDE_SKILL_DIR}/../orchestrat
 - When the roadmap's `roadmap.md` has no `<!-- graft-progress:start -->` line, stop and name `/graft:orchestrate <roadmap>`.
 - When the work is a roadmap rather than a child given directly, answer `### Pick a child`'s pacing question with **Continue automatically**, and its child question with the first runnable child in run order.
 - Run only the Automated checks of the parent's `## End-to-end checks`, and list every Manual one in Report.
-- In `### Every child merged`, close no issues and leave the roadmap's folder in place.
+- In `### Every child merged`, close no issues.
 
 ## PR
 
@@ -81,7 +81,7 @@ On a conflict, run `git reset --merge`. When the stash holds untracked files, re
 
 ## Report
 
-Before orchestrate's `## Finish the plan` moves or deletes the plan, read the `(agent <run start>)` decisions and the `(default)` entries written during this run. Report adds:
+Read the plan's `(agent <run start>)` decisions and the `(default)` entries written during this run. Report adds:
 
 - Every decision you made without asking, and every `(default)` entry written during this run.
 - The dirty-tree paths you included, stashed or added to `info/exclude` (the paths left out of the sort among them).

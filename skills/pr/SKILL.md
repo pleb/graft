@@ -10,7 +10,7 @@ allowed-tools: Bash(node ${CLAUDE_SKILL_DIR}/../settings.ts *)
 
 Compose a short PR from the repo template, push, and create it.
 
-Read `${CLAUDE_SKILL_DIR}/../common.md` and follow its sections `## Ask the user` and `## Settings`. Its `## My Graft ignore probe` and common-screenshots.md's `## Screenshots` apply as `## Screenshots` and Create's **Screenshots.** paragraph below say.
+Read `${CLAUDE_SKILL_DIR}/../common.md` and follow its sections `## Ask the user` and `## Settings`. Common-screenshots.md's `## Screenshots` applies as `## Screenshots` and Create's **Screenshots.** paragraph below say.
 
 **Arguments:** $ARGUMENTS
 

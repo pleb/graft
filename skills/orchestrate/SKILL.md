@@ -8,7 +8,7 @@ allowed-tools: Bash(node ${CLAUDE_SKILL_DIR}/../settings.ts *)
 
 You are the coordinator. Agents do the work. You order it, write the briefs, judge the results, and commit.
 
-Read `${CLAUDE_SKILL_DIR}/../common.md` and follow its sections `## Ask the user`, `## Reviewer model`, `## Find the work`, `## GitHub issue reference handling`, `## My Graft ignore probe`, `## Workspace`, `## Settings` and `## Checks with external effects`.
+Read `${CLAUDE_SKILL_DIR}/../common.md` and follow its sections `## Ask the user`, `## Reviewer model`, `## Find the work`, `## GitHub issue reference handling`, `## Workspace`, `## Settings` and `## Checks with external effects`.
 
 **Arguments:** $ARGUMENTS
 
@@ -123,7 +123,7 @@ Run this step when `## Execute` sorted any check as agent-runnable, or a check w
 
 ## Screenshots
 
-Settle which repos `## Raise a PR` sends a pr worker for, then run common-screenshots.md's after-shot step once, covering those repos, with the per-repo steps its **Workspace mode** paragraph names, in the run `current` names. Read from that subfolder whether the before-shot step ran; when it did not, the step has no before shots. Clean up the images when its **Clean-up** says.
+Settle which repos `## Raise a PR` sends a pr worker for, then run common-screenshots.md's after-shot step once, covering those repos, with the per-repo steps its **Workspace mode** paragraph names, in the run `current` names. Read from that subfolder whether the before-shot step ran; when it did not, the step has no before shots. Clean up when its **Clean-up** says.
 
 ## Raise a PR
 
@@ -147,18 +147,6 @@ If no PR is raised, say why in Report.
 
 Ask the user when something is ambiguous, needs more than a straightforward decision, or could materially change functionality or the intended outcome.
 
-## Finish the plan
-
-Run this step only when the work is a plan file with the Graft footer, not a roadmap or a roadmap child (`## Roadmap`), and every milestone is done, including each PR that `## Raise a PR` sends a pr worker for.
-
-Run `git -C <plan's directory> ls-files --error-unmatch <plan's absolute path>`. Go on only when it fails with `did not match any file(s) known to git` and the plan is not in a subfolder of `~/.my-graft/.claude/graft/plans/` or `~/.my-graft/.claude/plans/`.
-
-Follow `orchestrate.finishedPlan`:
-
-- `archive`: move the plan to `~/.my-graft/.claude/graft/plans/<repo>/<plan>.md`, creating the folder. Follow `## My Graft ignore probe`, falling back to `~/.my-graft/.claude/plans/<repo>/<plan>.md`. `<repo>` follows common.md's `## Repo name`, with the directory `## Start` found as the root. `<plan>` is the plan's file name without `.md`. When the target exists, use `<plan>-2.md`, `<plan>-3.md` and so on; never overwrite.
-- `delete`: delete the plan file.
-- Otherwise, leave the plan in place.
-
 ## Report
 
 - The branch, its commits, and the PR URL when one was raised.
@@ -170,6 +158,5 @@ Follow `orchestrate.finishedPlan`:
 - Each check with an external effect that was deferred, with the reason; each that is unresolved, with the dependants it blocks; each attempt, with its outcome; and each result a later fix may have made stale.
 - Items the cleanup agents flagged for a decision.
 - Existing branch description lines this run kept but did not decide.
-- Each screenshot attached, with its PR and final path, each image dropped, and the commit the before shots show, per repo.
-- Where `## Finish the plan` put the plan: left in place, archived to `<path>`, deleted, or why neither.
+- Each screenshot attached, with its PR and path, each image dropped, and the commit the before shots show, per repo.
 - Anything left undone.

@@ -15,7 +15,6 @@ Code reads this file; skills and agents only edit it.
 | `research.artifact` | `true` | false | | With `true`, `/graft:research` also publishes its report as a private claude.ai artifact. |
 | `research.uncommittedChanges` | `always`, `never` | ask | | What `/graft:research` experiments run on when you have uncommitted changes. `always` runs them on your changes; `never` runs them on the last commit (`HEAD`). |
 | `research.steer` | `auto` | ask | | Which leads `/graft:research` follows after each round of agents. With `auto`, it follows the ones it recommends without asking. |
-| `orchestrate.finishedPlan` | `archive`, `delete` | leave | | What happens to a finished Graft plan that git doesn't track and that isn't already archived in `~/.my-graft`. `archive` moves it to `~/.my-graft/.claude/graft/plans/<repo>/<plan>.md`; `delete` deletes it. |
 | `diff.comments` | `auto` | batch | | How `/graft:diff` handles your comments when the command doesn't name a mode. With `auto`, it applies each comment as it arrives and republishes. |
 | `pr.state` | `ready` | draft | | The state `/graft:pr` opens a new PR in when the command doesn't name one. |
 | `update.mode` | `auto` | ask | | Whether `/graft:update` asks before merging when the command doesn't name a mode. With `auto`, it merges straight away. |

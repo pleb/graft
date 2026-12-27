@@ -44,7 +44,9 @@ describe("newestVersionAfter", () => {
     ["v9", ["v10", "v9"], "v10"],
     ["main", ["v0", "v01", "v1-fix", "next", "main"], undefined],
     ["v2", ["v1", "v2", "next"], undefined],
-    ["next", ["v1", "v2"], undefined],
+    ["next", ["next"], undefined],
+    ["next", ["next", "v1"], "v1"],
+    ["next", ["v1", "v10", "v2", "v1-fix"], "v10"],
     ["feature", ["v1"], undefined],
   ])("after %s in %j is %s", (branch, branches, newest) => {
     expect(newestVersionAfter(branch, branches)).toBe(newest);

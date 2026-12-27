@@ -139,7 +139,6 @@ When the loop ends, or does not start, run `### Every child merged` when it appl
 - A section per child run, with `## Report`'s items for that child.
 - When the first runnable child is one this loop already ran, why it is not built.
 - The Progress table.
-- When `### Every child merged` step 4 ran, where the roadmap folder went, as `## Report` says for a plan.
 - When every child is built, the merge order: a child's cross-repo `after` prerequisites merge before it, and within a repo the stack merges bottom up. Merge each PR with a merge commit, deleting its branch (`gh pr merge <url> --merge --delete-branch`) so GitHub retargets the next PR. Repeat Status's note for each repo that disallows merge commits.
 - The next step, while a child has not reached the base: `/graft:orchestrate <roadmap>`.
 
@@ -197,5 +196,4 @@ When the work is a roadmap and every child has reached the base:
 1. Run `git fetch origin <base>`, the default branch included, in each repo the children list and each repo Status counted for any child. Run the parent's `## End-to-end checks` with each repo at `origin/<base>`, in a temporary `git worktree` per repo set up as `## Final checks` sets up its rerun, then remove the worktrees. Sort its Manual checks by common.md's `## Manual check sorting`. Isolated Automated and agent-runnable checks run through one `graft:worker` briefed as `## Agent checks` briefs, those with an external effect and their dependants then run as it runs them, with the parent as the plan, and person-only checks go to Report as deferred.
 2. Report each repo's commit checked and each check's result. On a failure, stop and name `/graft:roadmap <roadmap>` to plan a fix child.
 3. Once they pass, close the parent's `issue:` and each issue its `## References` resolves, as `### Status` closes a child's issue, with the checked commits as the comment.
-4. Follow `orchestrate.finishedPlan` for the roadmap's folder as `## Finish the plan` does for a plan file. `archive` moves it to `~/.my-graft/.claude/graft/plans/<repo>/<roadmap>/`, following common.md's `## My Graft ignore probe` with the fallback `~/.my-graft/.claude/plans/<repo>/<roadmap>/`, and using `<roadmap>-2`, `<roadmap>-3` and so on when the target exists.
-5. Go to `## Report`, skipping `## Branch`, `## Before shots`, `## Execute`, `## Clean up`, `## Final checks`, `## Agent checks`, `## Screenshots`, `## Raise a PR` and `## Finish the plan`.
+4. Go to `## Report`, skipping `## Branch`, `## Before shots`, `## Execute`, `## Clean up`, `## Final checks`, `## Agent checks`, `## Screenshots` and `## Raise a PR`.

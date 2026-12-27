@@ -92,10 +92,6 @@ In workspace mode:
 - The root is not a repo, and every agent's shell starts there. Once a repo exists, run git as `git -C <repo>` and every other command as `cd <repo> && <command>`, with the repo's absolute path. Agent briefs name the root and the repos by absolute path, and say so.
 - When reporting a next step, say to run it from the root.
 
-## Repo name
-
-`<repo>` comes from the repo's top level `<root>`. When `git -C <root> rev-parse --absolute-git-dir` differs from `git -C <root> rev-parse --path-format=absolute --git-common-dir`, `<repo>` is the basename of the path on the first `worktree` line of `git -C <root> worktree list --porcelain`; otherwise it is the basename of the root. In workspace mode, `<repo>` is the root's basename.
-
 ## Settings
 
 Get settings by running `settings.ts`, which is beside this file, with the root. It prints every setting's effective value as JSON keyed by skill (`common` for settings this file's shared sections read), then by setting. On a non-zero exit, follow `## Command failures`. A setting value given in a brief replaces running it for that setting. The settings catalog lives in `settings-catalog.md` beside this file.

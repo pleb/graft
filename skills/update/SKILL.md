@@ -1,6 +1,6 @@
 ---
 name: update
-description: Merges the latest Graft from upstream into your clone, keeping your mods, reviews the merge when the registry has mods, and pushes it to your Graft repo, or raises a PR for an interstock or pleb/graft. Asks before merging unless the arguments, or update.mode when they name no mode, say auto. Then offers the next version of Graft when there is one, or switches to the version the arguments name.
+description: Merges the latest Graft from upstream into your clone, keeping your mods, reviews the merge when the registry has mods, and pushes it to your Graft repo, or raises a PR for an interstock or pleb/graft. Asks before merging unless the arguments, or update.mode when they name no mode, say auto. Offers a new version of Graft when there is one, or moves to the version the arguments name.
 argument-hint: "[<version>] [mode: ask (default) | auto]"
 disable-model-invocation: true
 allowed-tools: Bash(node ${CLAUDE_SKILL_DIR}/../settings.ts *), Bash(node ${CLAUDE_SKILL_DIR}/../catalog-diff.ts *)
@@ -57,6 +57,8 @@ When the second command exits 1 and `<version>` is `main`, go to `## Newer versi
 git -C <target> for-each-ref --format='%(refname:lstrip=3)' refs/remotes/upstream/next 'refs/remotes/upstream/v[1-9]*'
 ```
 
+On `next`, follow `## Leave next` before going on.
+
 List what is new.
 
 ```bash
@@ -82,6 +84,25 @@ gh repo view <origin-repo> --json mergeCommitAllowed
 ```
 
 When it is `false`, ask the user to enable merge commits on the repo, then check again; stop if they decline.
+
+## Leave next
+
+Skip this section when `origin` and `upstream` are the same repo, or `<wanted>` is `next`.
+
+When the arguments name another `<wanted>`, follow `## Switch version`, then go to `## Report`. Otherwise, find the highest version that holds the work on `next` that the clone has.
+
+```bash
+git -C <target> for-each-ref --format='%(refname:lstrip=3)' 'refs/remotes/upstream/v[1-9]*' | grep -E '^v[1-9][0-9]*$' | sort -k 1.2nr | while read -r branch; do
+  if [ "$(git -C <target> show "refs/remotes/upstream/${branch}:agent-upgrade.md" 2>/dev/null | head -n 1)" = "# Upgrade to $branch" ]; then
+    if [ -z "$(git -C <target> merge-base --all HEAD refs/remotes/upstream/next | git -C <target> rev-list --stdin "^refs/remotes/upstream/$branch")" ]; then printf '%s\n' "$branch"; break; fi
+    printf 'past %s\n' "$branch"
+  fi
+done
+```
+
+When a line is a version alone, follow `## Switch version` with it as `<wanted>`. When the user stays on `next`, carry on with `## Check upstream`; otherwise, go to `## Report`.
+
+When it prints only lines starting `past`, say in one line that the first one's version is out, that this clone is past it, and that a later version will be offered. Then carry on with `## Check upstream`.
 
 ## Merge
 
@@ -226,7 +247,9 @@ Then follow common-clone.md's `## Publish the change` with the branch `graft/upd
 
 Run this step after an update, when nothing was new, and when the user declined the merge.
 
-When `origin` and `upstream` are the same repo, there is no version to offer: its versions are its own branches. When the arguments name `<wanted>`, give `git -C <target> switch --no-guess <wanted> || git -C <target> switch --track origin/<wanted>`. Go to `## Report`.
+When `origin` and `upstream` are the same repo, there is no version to offer: its versions are its own branches. When the arguments name `<wanted>`, give `git -C <target> switch --no-overwrite-ignore --no-guess <wanted> || git -C <target> switch --no-overwrite-ignore --track origin/<wanted>`. Go to `## Report`.
+
+On `next`, go to `## Report`.
 
 Go on only when `HEAD` holds all of `upstream/<version>`, or `upstream` has no `main` and `<version>` is `main`. Otherwise, go to `## Report`, and say that a new version is offered once this update is in or, for a shared stock, once its PR is merged and `/graft:update` runs again.
 
@@ -234,7 +257,15 @@ Go on only when `HEAD` holds all of `upstream/<version>`, or `upstream` has no `
 git -C <target> merge-base --is-ancestor refs/remotes/upstream/<version> HEAD
 ```
 
-When `<wanted>` is `<version>`, go to `## Report`. When `<version>` or `<wanted>` is `next`, follow `## Switch version` if the arguments name `<wanted>`, then go to `## Report`.
+When `<wanted>` is `<version>`, go to `## Report`.
+
+When `<wanted>` is `next` and `upstream` doesn't serve it, say so, and go to `## Report`. When `upstream` is an interstock, also say that its caretaker has to run `/graft:update next` there first. When `upstream` serves it:
+
+- From a numbered version, follow `## Switch version`, then go to `## Report`.
+- From `main`, when this prints `# Upgrade to v1`, `<newer>` is `next`: skip the list and go on from where the upgrade is read. When it prints anything else, or nothing, tell the user to upgrade to a numbered version first, with plain `/graft:update`, and go to `## Report`.
+  ```bash
+  git -C <target> show refs/remotes/upstream/next:agent-upgrade.md | head -n 1
+  ```
 
 List the versions that can be offered, lowest first. `<number>` is `<version>`'s number, or 0 for `main`.
 
@@ -256,27 +287,43 @@ Show the user its `## What changes` in full, then ask **Upgrade to <newer>** or 
 
 ## Finish a stopped upgrade
 
-Sync read `<from>` and `<to>` from `graft.pending`. Fetch `upstream` as `## Check upstream` does, run `git -C <target> fetch --prune origin`, and tell the user what was left unfinished. When `upstream` no longer has `<to>` or, for an upgrade, the first line of its `agent-upgrade.md` isn't `# Upgrade to <to>`, say so, ask whether to clear `graft.pending`, and stop.
+Sync read `<from>` and `<to>` from `graft.pending`. Fetch `upstream` as `## Check upstream` does, run `git -C <target> fetch --prune origin`, and tell the user what was left unfinished. When `upstream` no longer has `<to>` or, for an upgrade, the first line of its `agent-upgrade.md` isn't `# Upgrade to <to>` (`# Upgrade to v1` when `<to>` is `next`), say so, ask whether to clear `graft.pending`, and stop.
 
 **`upgrade`.** Follow `refs/remotes/upstream/<to>:agent-upgrade.md` from its `## Before you start`, then go to `## Report`.
 
 **`switch`.** Look at the clone.
 
 ```bash
+git -C <target> config --local --get graft.switching
 git -C <target> branch --show-current
 git -C <target> status --short --untracked-files=all
 git -C <target> rev-parse --verify --quiet MERGE_HEAD
 ```
 
-With changed files on a branch other than `<to>`, stop and ask the user to commit or stash them. With changed files or a merge in progress on `<to>`, list every changed file and ask:
+When the first prints `true`, finish `### Change branch` in `refs/remotes/upstream/v1:agent-upgrade.md` after its switch, then run these again.
 
-- **Continue**, offered when the last command prints a commit: resolve and commit that merge. When it is the tip of `refs/heads/<from>`, it is the first merge in `### Make the switch`; otherwise it is the one in `## Merge`, and goes through to `## Commit and push`'s commit.
+With changed files on a branch other than `<to>`, `<from>` or one starting `graft/main-into-<from>`, stop and ask the user to commit or stash them. With changed files or a merge in progress on one of those, list every changed file and ask:
+
+- **Continue**, offered on `<to>` when the last command prints a commit: resolve and commit that merge. When it is the tip of `refs/heads/<from>`, it is the first merge in `### Make the switch`; otherwise it is the one in `## Merge`, and goes through to `## Commit and push`'s commit.
 - **Discard these files**: clear them as `## Merge` says.
 - **Leave them**: stop, changing nothing.
 
+For a shared stock, look for this switch's own PR: its branch starts `graft/update-`, and the second command succeeds for its head.
+
+```bash
+gh pr list -R <origin-repo> --base <to> --state open --limit 100 --json url,headRefName,headRefOid
+git -C <target> merge-base --is-ancestor refs/heads/<from> <headRefOid>
+```
+
+With one, switch to `<to>` with the command below, finish `### Make the switch` from where it makes the branch the default, and go to `## Report` with that PR. Otherwise, when the clone isn't on `<to>`, go back to `<from>`.
+
+```bash
+git -C <target> switch --no-overwrite-ignore --no-guess <branch>
+```
+
 Then follow `### Make the switch` with `<from>` as `<version>` and `<to>` as `<wanted>`, and go to `## Report`.
 
-**`waiting`.** When the clone isn't on `<to>`, clear `graft.pending`. Otherwise, try what is left: for an upgrade, `### Make <to> the default` in `refs/remotes/upstream/<to>:agent-upgrade.md`; for a switch to `next` or from it, the end of `### Make the switch`. When it still can't be done, ask **Remind me next time** or **Drop it**, which clears `graft.pending`.
+**`waiting`.** When the clone isn't on `<to>`, clear `graft.pending`. Otherwise, try what is left: the `### Make <number> the default` section of `refs/remotes/upstream/<to>:agent-upgrade.md`, where `<number>` is the version its first line names. When it still can't be done, ask **Remind me next time** or **Drop it**, which clears `graft.pending`.
 
 ```bash
 git -C <target> config --local --unset graft.pending
@@ -284,30 +331,35 @@ git -C <target> config --local --unset graft.pending
 
 ## Switch version
 
-This moves the clone from `<version>` to `<wanted>`, where one of them is `next`. When `refs/remotes/upstream/<wanted>` doesn't exist, say so and stop. From `main`, stop and tell the user to upgrade to a numbered version first.
+This moves the clone from `<version>` to `<wanted>`, where one of them is `next`. When `refs/remotes/upstream/<wanted>` doesn't exist, say so and stop. When git says a switch or a fast-forward would overwrite an untracked file, it is one this branch ignores and the other tracks: name each file, ask the user to move it out of the clone or rename it, then run the same command again.
+
+```bash
+git -C <target> fetch --prune origin
+```
 
 From `next`, check that `<wanted>` holds the work on `next` that the clone has.
 
 ```bash
-git -C <target> merge-base HEAD refs/remotes/upstream/next
-git -C <target> merge-base --is-ancestor <merge base> refs/remotes/upstream/<wanted>
+git -C <target> merge-base --all HEAD refs/remotes/upstream/next | git -C <target> rev-list --stdin "^refs/remotes/upstream/<wanted>"
 ```
 
-When the second command exits 1, stop. Say that `<wanted>` is older than the clone, and give `git -C <target> switch <branch>` for the version branch it was on before `next`, when `git -C <target> branch --list <branch>` still prints it, with `gh repo edit <origin-repo> --default-branch <branch>` for a personal clone. The newest of these lines that names a version has it.
+When this prints anything, stop, and say that `<wanted>` is older than the clone. `<branch>`, the version to go back to, is the newest one the first command below names, when the clone or `origin` still has it. Otherwise, it is the one the second prints, the highest that either has.
 
 ```bash
 git -C <target> log --walk-reflogs --format=%gs --grep-reflog='checkout: moving from .* to next$' HEAD
+git -C <target> for-each-ref --format='%(refname:lstrip=-1)' 'refs/heads/v[1-9]*' 'refs/remotes/origin/v[1-9]*' | grep -E '^v[1-9][0-9]*$' | sort -k 1.2n | tail -n 1
 ```
+
+Give `git -C <target> switch --no-overwrite-ignore --no-guess <branch> || git -C <target> switch --no-overwrite-ignore --track origin/<branch>`, with `gh repo edit <origin-repo> --default-branch <branch>` for a personal clone. With no `<branch>`, and a `main` on `origin`, say that asking to undo the upgrade takes the clone back to `main`.
 
 Show what comes in.
 
 ```bash
-git -C <target> fetch --prune origin
 git -C <target> log --oneline HEAD..refs/remotes/upstream/<wanted>
 git -C <target> diff --stat HEAD...refs/remotes/upstream/<wanted>
 ```
 
-Say that this makes `<wanted>` the default branch of a personal clone's repo and, for `next`, that it can break at any time. Ask **Switch to <wanted>** or **Stay on <version>**, in `auto` too. For a shared stock whose `origin` doesn't have `<wanted>`, the question also says that `<wanted>` is pushed there without a PR, where colleagues can get it straight away.
+Say that this makes `<wanted>` the default branch of `<origin-repo>`, except for an interstock moving to `next`. Say that `next` can break at any time or, from `next`, that staying can take the clone past `<wanted>`. Ask **Move to <wanted>** or **Stay on <version>**, in `auto` too. For a shared stock whose `origin` doesn't have `<wanted>`, the question also says that `<wanted>` is pushed there without a PR, where colleagues can get it straight away.
 
 ### Make the switch
 
@@ -322,7 +374,7 @@ git -C <target> log --oneline refs/heads/<wanted> --not refs/remotes/origin/<wan
 When it prints any, show them and ask whether to publish them with the switch. On a resumed switch, say that a merge there may be the switch's own. On a no, a first run stops, changing nothing. A resumed switch goes back to `<version>`, clears `graft.pending`, then stops.
 
 ```bash
-git -C <target> switch --no-guess <version>
+git -C <target> switch --no-overwrite-ignore --no-guess <version>
 git -C <target> config --local --unset graft.pending
 ```
 
@@ -332,34 +384,38 @@ Mark the switch as unfinished.
 git -C <target> config --local graft.pending "switch <version> <wanted>"
 ```
 
+From `next`, unless a resumed switch was already on `<wanted>`:
+
+1. Bring in what `origin` has. When that can't fast-forward, merge `origin/next` as Sync says.
+   ```bash
+   git -C <target> fetch origin
+   git -C <target> merge --ff-only --no-overwrite-ignore refs/remotes/origin/next
+   ```
+2. Offer what changed on the clone's `main` since it moved. Skip this when `origin` has no `main`, or when this doesn't print a commit.
+   ```bash
+   git -C <target> log --topo-order --format=%H --grep='^Graft-ported-main: ' refs/heads/next --not --remotes=upstream
+   ```
+   Read `git -C <target> show refs/remotes/upstream/v1:agent-upgrade.md` and follow its `### Newer changes on main`. When that raises a PR, fails to raise it, or names an open one, clear `graft.pending` and stop: say that the PR has to be merged into `next` first, then `/graft:update` run again.
+3. Repeat step 1, then the check in `## Switch version`. When the check prints anything, clear `graft.pending` and stop on `next`: say that `next` now has work `<wanted>` doesn't.
+
 When neither the clone nor `origin` has `<wanted>`, create it from the clone's branch.
 
 ```bash
-git -C <target> switch --no-track -c <wanted> refs/heads/<version>
+git -C <target> switch --no-overwrite-ignore --no-track -c <wanted> refs/heads/<version>
 ```
 
-When either has it, switch to it, and pull it as Sync does when `origin` has it. Then merge the clone's branch into it. Resolve conflicts as `## Merge` says, with `<wanted>..<version>` as the range that lists the mods, and commit unless the merge says `Already up to date`.
+When either has it, switch to it, and bring in `refs/remotes/origin/<wanted>` the same way when `origin` has it. Then merge the clone's branch into it. Resolve conflicts as `## Merge` says, with `<wanted>..<version>` as the range that lists the mods, and commit unless the merge says `Already up to date`.
 
 ```bash
-git -C <target> switch --no-guess <wanted> || git -C <target> switch --track origin/<wanted>
+git -C <target> switch --no-overwrite-ignore --no-guess <wanted> || git -C <target> switch --no-overwrite-ignore --track origin/<wanted>
+git -C <target> merge --ff-only --no-overwrite-ignore refs/remotes/origin/<wanted>
 git -C <target> merge --no-ff --no-commit refs/heads/<version>
 git -C <target> commit --no-edit
 ```
 
-From here, `<version>` is the branch switched to. Go through `## Merge` to `## Commit and push`, skipping to the push when the merge is `Already up to date`. For an interstock, that skip still runs `## Interstock compliance`, and commits what it changed with `git -C <target> commit -am "Follow <version>"`. For a shared stock whose `origin` doesn't have the branch, push it with `git -C <target> push --set-upstream origin refs/heads/<version>` in place of a PR. When the user stops, list every changed file and ask before clearing them as `## Merge` says, then switch back to the branch the clone was on and clear `graft.pending`. When they keep the files, leave both as they are.
+From here, `<version>` is the branch switched to. Go through `## Merge` to `## Commit and push`, skipping to the push when the merge is `Already up to date`. For an interstock, that skip still runs `## Interstock compliance`, and commits what it changed with `git -C <target> commit -am "Follow <version>"`. For a shared stock whose `origin` doesn't have the branch, push it with `git -C <target> push --set-upstream origin refs/heads/<version>` in place of a PR. When it has the branch and `git -C <target> log --oneline refs/remotes/origin/<version>..HEAD` doesn't print anything, don't raise a PR. When the user stops, list every changed file and ask before clearing them as `## Merge` says, then switch back to the branch the clone was on and clear `graft.pending`. When they keep the files, leave both as they are.
 
-For a personal clone, make it the default branch.
-
-```bash
-gh repo edit <origin-repo> --default-branch <version>
-```
-
-Then clear `graft.pending` with the first command. When the default branch can't be changed now, say so and run the second, with the version the clone came from as `<from>`: the next `/graft:update` tries it again.
-
-```bash
-git -C <target> config --local --unset graft.pending
-git -C <target> config --local graft.pending "waiting <from> <version>"
-```
+For an interstock now on `next`, clear `graft.pending`. Otherwise, make the branch the default: follow the `### Make <number> the default` section of `refs/remotes/upstream/<version>:agent-upgrade.md`, where `<number>` is the version its first line names, with `<version>` as `<to>` and the version the clone came from as `<came-from>`.
 
 ## Report
 
@@ -370,5 +426,6 @@ git -C <target> config --local graft.pending "waiting <from> <version>"
 - Review findings acted on, with their fixes.
 - For a shared stock, the PR URL and that it needs merging with a merge commit, not squash or rebase. When no PR was raised, the branch, with the PR guidance above (the Graft line chosen and the items filled in) as the arguments to pass to `/graft:pr`.
 - When `## Personal clone` set the gh default, say so.
+- When `### Newer changes on main` ran, each mod brought, left behind or failed, each file it excluded, and its PR.
 - The version the clone is on, when it changed, or the version offered and declined.
 - When the target is `~/.my-graft` and Sync, the update, an upgrade or a switch changed it, ask the user to run `/reload-plugins`.

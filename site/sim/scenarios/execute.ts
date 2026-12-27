@@ -11,8 +11,8 @@
 // step as the work is not a UI fix), Execute (milestone 3's Manual check is agent-runnable, so no
 // person-only check remains), Commit and review, Each pass, Clean up, Final checks, Agent checks
 // (the 429 check passes first time), Screenshots (after shots only, condensed as orchestrate.ts
-// condenses them), Raise a PR (a worker following skills/pr/SKILL.md with the attach request),
-// Finish the plan (left in place) and Report.
+// condenses them), Raise a PR (a worker following skills/pr/SKILL.md with the attach request)
+// and Report.
 import type { Scenario } from "../events.ts";
 
 const PLAN = ".claude/graft/plans/add-rate-limiting.md";
@@ -98,7 +98,6 @@ const scenario: Scenario = {
   settings: {
     "common.reviewerModel": "opus",
     "plan.questionsPerRound": "3",
-    "orchestrate.finishedPlan": "leave",
     "pr.state": "draft",
   },
   events: [
@@ -564,7 +563,7 @@ const scenario: Scenario = {
     },
     {
       type: "say",
-      text: `Agent-run check, milestone 3, on 9c41e07: start the server, send 101 requests in a minute, and see the last one get 429. Passed: request 101 got 429 with Retry-After: 42. No person-only checks to defer. One screenshot attached to PR #18; orchestrate.finishedPlan is leave, so it stays at ${SHOT}, and the plan stays in place.`,
+      text: `Agent-run check, milestone 3, on 9c41e07: start the server, send 101 requests in a minute, and see the last one get 429. Passed: request 101 got 429 with Retry-After: 42. No person-only checks to defer. One screenshot attached to PR #18; it stays at ${SHOT}.`,
     },
     { type: "end" },
   ],
