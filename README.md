@@ -12,22 +12,24 @@ If something isn't working, see [Troubleshooting](./docs/troubleshooting.md).
 
 ## Why Graft
 
-Graft asks questions early so you can catch a wrong assumption before it turns into code. Should a dark mode preference follow you across devices or stay on the device where you set it? The answer can change where Graft stores it. You can [cut down on questions](#fewer-questions).
+Using Graft costs more tokens than working directly with Claude. Graft uses those extra tokens to look for gaps in the plan, check assumptions with you and review the work as it goes.
 
-With `/graft:plan`, you can read the plan before Graft changes any code. Each milestone gets its own commit, so you can follow the work as it lands on your branch.
+**Catch wrong assumptions early.** Should a dark mode setting reset when the app closes, stay on this device or sync across devices through your account? Asking up front can save you from rebuilding the feature later. If Graft asks more questions than you'd like, [several settings let you reduce them](#fewer-questions).
 
-Running several agents costs more tokens than a plain session. Those extra tokens give you two independent reviews before you merge. One reviewer looks for bugs. The adversarial reviewer looks for ways the change could fail even if the tests pass. Each reports a finding only when it can show how the change would fail.
+**Keep long tasks on track.** With `/graft:plan`, you can read and edit the plan before Graft changes any code. Graft breaks the work into milestones it can build, check and commit one at a time. Even when a task takes hours or days, you can see what's done and what's left.
+
+**Get two independent reviews.** One reviewer looks for bugs. The adversarial reviewer looks for ways the change could fail even when the tests pass. Each has to show how a failure could happen before reporting it.
 
 ## Install
 
-You need:
+Before you start, make sure you have the following.
 
 - git, with a name and email set for commits
 - Node 24 or later
 - the [GitHub CLI](https://cli.github.com/), signed in with `gh auth login`
 - Claude Code 2.1.273 or later to customise or update Graft
 
-Paste this into Claude Code:
+Open Claude Code in your terminal, in VS Code or in the Claude desktop app (Code mode). Paste the following prompt to install Graft.
 
 ```text
 Claude, install Graft https://raw.githubusercontent.com/pleb/graft/v1/agent-install.md
@@ -72,42 +74,47 @@ Those are the defaults. You can steer Graft for one task or change how it works 
 
 ## Using it
 
-Start from what you want to do:
+Choose one of five commands to start a task.
 
-| What you want                             | Run                                                         | You end up with                                  |
-| ----------------------------------------- | ----------------------------------------------------------- | ------------------------------------------------ |
-| Plan and build a small job in one session | [`/graft:execute`](./docs/commands.md#graftexecute)         | A pull request                                   |
-| Let Graft make the decisions              | [`/graft:yolo`](./docs/commands.md#graftyolo)               | A pull request ready for review                  |
-| Agree on a plan you can read first        | [`/graft:plan`](./docs/commands.md#graftplan)               | A plan file                                      |
-| Get the facts before deciding             | [`/graft:research`](./docs/commands.md#graftresearch)       | A report to plan from                            |
-| Split work that is too big for one plan   | [`/graft:roadmap`](./docs/commands.md#graftroadmap)         | A roadmap of plans that each merge on their own  |
-| Build a plan or roadmap you have          | [`/graft:orchestrate`](./docs/commands.md#graftorchestrate) | A pull request, or a stack of them for a roadmap |
+| Start a task                          | Run                                                         | You get                                        |
+| ------------------------------------- | ----------------------------------------------------------- | ---------------------------------------------- |
+| Plan and build in one session         | [`/graft:execute`](./docs/commands.md#graftexecute)         | A pull request                                 |
+| Let Graft make the decisions          | [`/graft:yolo`](./docs/commands.md#graftyolo)               | A pull request ready for review                |
+| Agree on a plan before building       | [`/graft:plan`](./docs/commands.md#graftplan)               | A plan file for `/graft:orchestrate`           |
+| Get the facts before deciding         | [`/graft:research`](./docs/commands.md#graftresearch)       | A report for `/graft:plan` or `/graft:execute` |
+| Split a large task into several plans | [`/graft:roadmap`](./docs/commands.md#graftroadmap)         | A roadmap of plans for `/graft:orchestrate`    |
+| **Continue a task**                   |                                                             |                                                |
+| Build a saved plan or roadmap         | [`/graft:orchestrate`](./docs/commands.md#graftorchestrate) | One or more pull requests                      |
 
 ![Graft's flow: /graft:roadmap, /graft:research, /graft:plan and /graft:execute are where you begin. /graft:roadmap works with you and plan's agents to write a roadmap with its child plans. It runs plan's phase and can run research's, shown with a dotted arrow for optional. /graft:research works with you, a researcher, an experimenter and an adversarial reviewer to write a research report, which /graft:plan takes as context. /graft:plan works with you, a researcher and two reviewers to write a plan file. /graft:orchestrate has a worker implement each milestone and commits it, with two reviewers alongside, then comment-editor and docs-editor clean up, leaving commits on a branch, and it raises a PR through /graft:pr, which pushes the branch and opens a PR with screenshots. /graft:execute runs plan and then orchestrate in one session with you deciding, ending in a PR with screenshots. /graft:yolo runs the same with the agent deciding, ending in a ready PR with screenshots. /graft:diff publishes a claude.ai artifact for you to review the changes and comment on, then Claude acts on your feedback.](./docs/assets/flow.svg)
 
-[Choose a workflow](./docs/workflows.md) walks through each one with an example. It also covers reviewing the result with `/graft:diff`, `/graft:review` and `/graft:pr`.
+**[Choose a workflow](./docs/workflows.md)** walks through each starting point with an example.
 
 ## Make it yours
 
-For one task, put the instruction in your request. For a change you want to keep, tell Graft how to work next time.
+You can change how Graft works without repeating the same instructions on every task.
 
-| What you want                               | Where to start                                                                                                    |
-| ------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
-| Skip the PR this time                       | Add `no PR` to the request                                                                                        |
-| Open new PRs as ready for review by default | Set [`pr.state`](./docs/settings.md#prstate) to `ready` in [`/graft-settings`](./docs/commands.md#graft-settings) |
-| Open PRs only when you ask                  | [`/graft:modify Only open a pull request when I ask for one.`](./docs/commands.md#graftmodify)                    |
-| Find corrections you keep repeating         | [`/graft:tune`](./docs/commands.md#grafttune)                                                                     |
-| Share a workflow with your team             | [An interstock](./docs/interstocks.md)                                                                            |
+- **Change a default.** In [`/graft-settings`](./docs/commands.md#graft-settings), set [`pr.state`](./docs/settings.md#prstate) to `ready` to skip the draft stage for new pull requests.
+- **Teach Graft a new rule.** Use [`/graft:modify`](./docs/commands.md#graftmodify) to describe what you want in plain language. For example, ask Graft to include a rollback plan whenever it changes a database schema.
+- **Learn from past tasks.** [`/graft:tune`](./docs/commands.md#grafttune) suggests changes based on corrections you keep making. You choose which ones to keep.
 
-`/graft:modify` agrees the change with you, makes it and has both reviewers check it. It records the intent in `MODS.md` and pushes the change to your `my-graft` repo. `/graft:tune` proposes changes from corrections you have repeated, and you choose which to keep. [Customise Graft](./docs/customise.md) has prompts for common changes.
+[Customise Graft](./docs/customise.md) has more examples you can try.
 
-[`/graft:update`](./docs/commands.md#graftupdate) merges the latest Graft into your copy and asks about any conflict it can't resolve from a mod's intent. A new version can change how Graft works. Update shows what changes and asks before it upgrades you.
+### Keep your changes when you update
 
-Run `/reload-plugins` after a change or an update to pick up the edits. Graft tells you at the start of a session when an update is waiting, and [`update.notify`](./docs/settings.md#updatenotify) changes how often, or turns it off.
+Graft calls a change made with `/graft:modify` a **mod**. After you approve the plan, Graft makes the change and two reviewers check it. Graft records what you wanted and why in `MODS.md`, then pushes the mod to your private `my-graft` repo.
+
+Run [`/graft:update`](./docs/commands.md#graftupdate) to get the latest changes. Graft uses `MODS.md` to resolve conflicts and asks you when it needs help. Before upgrading to a new version, it explains what's changing and asks you to confirm.
+
+Run `/reload-plugins` after a mod or an update to load the changes in Claude Code.
+
+Graft lets you know at the start of a session when an update is available. Use [`update.notify`](./docs/settings.md#updatenotify) to change how often you hear about updates or turn notices off.
 
 ![How your copy of Graft stays current, in two lanes. Where Graft lives: /graft:update merges the latest Graft from pleb/graft, the upstream, into your clone at ~/.my-graft, keeping your mods, and offers new versions. The clone pushes to your private repo <login>/my-graft, and your other machines pull from it. Using and changing it: Claude Code loads Graft from the clone, and /reload-plugins picks up changes. In Claude Code, Graft tells you to run /graft:update when it is due. You run /graft:modify and /graft:tune. /graft:modify commits a mod to the clone, recorded in MODS.md. /graft:tune finds corrections you keep making and turns the ones you pick into mods through /graft:modify.](./docs/assets/update.svg)
 
-[`/graft:uninstall`](./docs/commands.md#graftuninstall) removes the plugin and deletes `~/.my-graft`. It shows you what is uncommitted there and asks first. Your private `my-graft` repo on GitHub stays.
+### Uninstall Graft
+
+Run [`/graft:uninstall`](./docs/commands.md#graftuninstall) to remove the plugin and its local clone. Graft shows you any uncommitted changes and asks before deleting `~/.my-graft`. Your private `my-graft` repo stays on GitHub.
 
 ## Working across repos
 
