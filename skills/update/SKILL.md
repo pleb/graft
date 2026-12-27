@@ -1,7 +1,7 @@
 ---
 name: update
-description: Merges the latest Graft from upstream into your clone, keeping your mods, reviews the merge when the registry has mods, and pushes it to your Graft repo, or raises a PR for an interstock or pleb/graft. Asks before merging unless the arguments, or update.mode when they name no mode, say auto. Then offers the next version of Graft when there is one.
-argument-hint: "[mode: ask (default) | auto]"
+description: Merges the latest Graft from upstream into your clone, keeping your mods, reviews the merge when the registry has mods, and pushes it to your Graft repo, or raises a PR for an interstock or pleb/graft. Asks before merging unless the arguments, or update.mode when they name no mode, say auto. Then offers a new version of Graft when there is one, or the v1 beta when the arguments name next.
+argument-hint: "[next] [mode: ask (default) | auto]"
 disable-model-invocation: true
 allowed-tools: Bash(node ${CLAUDE_SKILL_DIR}/../settings.ts *)
 ---
@@ -10,7 +10,7 @@ You bring `<target>` up to date with Graft and keep the user's mods.
 
 Read `${CLAUDE_SKILL_DIR}/../common.md` and follow its sections `## Ask the user`, `## Command failures`, `## Settings`, `## Target clone`, `## Mod registry`, `## Personal clone` and `## Publish the change`.
 
-When that file has no `## Sync the clone`, `~/.my-graft` has moved to a new version since this session loaded Graft. Stop, and ask the user to run `/reload-plugins`, then `/graft:update` again.
+When that file has no `## Sync the clone`, `~/.my-graft` has moved to a new version since this session loaded Graft. Stop, and ask the user to run `/reload-plugins`, then `/graft:update` again with the same arguments.
 
 Once `## Target clone` sets `<target>`, get settings.
 
@@ -190,7 +190,22 @@ Then follow common.md's `## Publish the change` with the branch `graft/update-<Y
 
 Run this step after an update, when nothing was new, and when the user declined the merge.
 
-When `origin` and `upstream` are the same repo, go to `## Report`. Otherwise, list the versions that can be offered, lowest first.
+When `origin` and `upstream` are the same repo, go to `## Report`, after telling a user whose arguments name `next` that this clone's versions are its own branches, and that running `/graft:update next` outside this clone offers the beta for `~/.my-graft`.
+
+When the arguments name `next`, look for the v1 beta.
+
+```bash
+git -C <target> rev-parse --verify --quiet refs/remotes/upstream/next
+git -C <target> show refs/remotes/upstream/next:agent-upgrade.md | head -n 1
+```
+
+When the second prints `# Upgrade to v1`, `<newer>` is `next`: go on to the check on `HEAD`. Otherwise, tell the user why `next` isn't offered, then go to `## Report`:
+
+- The first prints nothing: `upstream` has no `next`. When `upstream` is an interstock, its caretaker has to run `/graft:update next` there first.
+- The second names a later version, such as `# Upgrade to v2`: they need to upgrade to v1 instead, with plain `/graft:update`.
+- The second prints anything else, or nothing: `next`'s `agent-upgrade.md` is missing or can't be used.
+
+When the arguments don't name `next`, list the versions that can be offered, lowest first.
 
 ```bash
 git -C <target> for-each-ref --format='%(refname:lstrip=3)' 'refs/remotes/upstream/v[1-9]*' | grep -E '^v[1-9][0-9]*$' | sort -k 1.2n | while read -r branch; do
@@ -206,7 +221,7 @@ Unless `upstream` has no `main`, check that `HEAD` holds all of it.
 git -C <target> merge-base --is-ancestor refs/remotes/upstream/main HEAD
 ```
 
-When it exits 1, say that `<newer>` is offered once this update is in or, for a shared stock, once its PR is merged and `/graft:update` runs again. Then go to `## Report`.
+When it exits 1, say that `<newer>` is offered once this update is in or, for a shared stock, once its PR is merged and `/graft:update` runs again. When `<newer>` is `next`, tell the user to run `/graft:update next` then. Then go to `## Report`.
 
 Read the upgrade.
 
@@ -225,7 +240,7 @@ git -C <target> fetch --prune upstream
 git -C <target> show refs/remotes/upstream/<to>:agent-upgrade.md
 ```
 
-When it can't be read or its first line isn't `# Upgrade to <to>`, say so, ask whether to clear `graft.pending`, and stop.
+When it can't be read or its first line isn't `# Upgrade to <to>` (`# Upgrade to v1` when `<to>` is `next`), say so, ask whether to clear `graft.pending`, and stop.
 
 ```bash
 git -C <target> config --local --unset graft.pending
