@@ -108,7 +108,7 @@ Run [`/graft:update`](./docs/commands.md#graftupdate) to get the latest changes.
 
 Run `/reload-plugins` after a mod or an update to load the changes in Claude Code.
 
-Graft lets you know at the start of a session when an update is available. Use [`update.notify`](./docs/settings.md#updatenotify) to change how often you hear about updates or turn notices off.
+Graft lets you know at the start of a session when an update is available.
 
 ![How your copy of Graft stays current, in two lanes. Where Graft lives: /graft:update merges the latest Graft from pleb/graft, the upstream, into your clone at ~/.my-graft, keeping your mods, and offers new versions. The clone pushes to your private repo <login>/my-graft, and your other machines pull from it. Using and changing it: Claude Code loads Graft from the clone, and /reload-plugins picks up changes. In Claude Code, Graft tells you to run /graft:update when it is due. You run /graft:modify and /graft:tune. /graft:modify commits a mod to the clone, recorded in MODS.md. /graft:tune finds corrections you keep making and turns the ones you pick into mods through /graft:modify.](./docs/assets/update.svg)
 
