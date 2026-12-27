@@ -110,7 +110,7 @@ Run `/reload-plugins` after a mod or an update to load the changes in Claude Cod
 
 Graft lets you know at the start of a session when an update is available.
 
-![Use /graft:modify to change your copy or /graft:tune to choose mods from repeated feedback. /graft:update merges updates from pleb/graft or your team’s copy, using MODS.md to preserve your changes. Graft pushes to your private my-graft repo. Run /reload-plugins to load the updated copy from ~/.my-graft in Claude Code.](./docs/assets/update.svg)
+![Use /graft:modify or accept a suggestion from /graft:tune to add a rollback plan to every database migration. Graft records why in MODS.md and pushes the rule to your private repo. /graft:update uses that record to preserve the rule. Run /reload-plugins to load the changes in Claude Code.](./docs/assets/update.svg)
 
 ### Uninstall Graft
 

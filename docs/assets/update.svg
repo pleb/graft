@@ -1,6 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 830 646" width="830" height="646" role="img" aria-labelledby="title desc">
-  <title id="title">Customise Graft and keep your changes</title>
-  <desc id="desc">Use /graft:modify to describe a change or /graft:tune to turn repeated feedback into mods you choose. /graft:update merges the latest Graft from pleb/graft or your team’s shared copy into your local clone at ~/.my-graft and offers new versions. MODS.md records the intent of each mod so Graft can preserve it. Graft pushes changes to your private GitHub repo, &lt;login&gt;/my-graft, which your other machines can pull from. Run /reload-plugins to load changes in Claude Code.</desc>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 830 676" width="830" height="676" role="img" aria-labelledby="title desc">
+  <title id="title">How Graft keeps a rule you add</title>
+  <desc id="desc">Ask /graft:modify to include a rollback plan for every database migration, or choose the same rule when /graft:tune spots repeated requests for it. Graft applies the rule in ~/.my-graft and records why you want it in MODS.md. It pushes the change to your private GitHub repo so you can pull it on other machines. /graft:update uses that record to preserve the rule when merging changes from pleb/graft and asks before upgrading to a new version. Run /reload-plugins to load changes in Claude Code.</desc>
   <style>
     text { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif; font-size: 15px; fill: #1f2328; text-anchor: middle; }
     .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace; }
@@ -12,61 +12,65 @@
     .blue { fill: #0969da; }
     .left { text-anchor: start; }
   </style>
-  <rect x="1" y="1" width="828" height="644" rx="12" fill="#ffffff" stroke="#d0d7de"/>
+  <rect x="1" y="1" width="828" height="674" rx="12" fill="#ffffff" stroke="#d0d7de"/>
   <text x="22" y="36" class="title left">Manage your copy</text>
   <text x="420" y="36" class="title left">Where Graft lives</text>
-  <rect x="20" y="56" width="375" height="570" rx="10" fill="#f6f8fa" stroke="#d0d7de"/>
-  <rect x="415" y="56" width="395" height="570" rx="10" fill="#ffffff" stroke="#d0d7de"/>
-  <!-- Change your copy -->
-  <text x="39" y="91" class="title left">Customise Graft</text>
-  <text x="39" y="121" class="left muted">Tell Graft how you want it to work or pick</text>
-  <text x="39" y="142" class="left muted">from suggestions based on past tasks.</text>
-  <rect x="39" y="167" width="153" height="44" rx="7" fill="#0969da" stroke="none"/>
-  <text x="115" y="194" class="mono bold white">/graft:modify</text>
-  <text x="208" y="184" class="left bold">Describe a change</text>
-  <text x="208" y="206" class="small muted left">Graft saves it as a mod</text>
-  <rect x="39" y="229" width="153" height="44" rx="7" fill="#0969da" stroke="none"/>
-  <text x="115" y="256" class="mono bold white">/graft:tune</text>
-  <text x="208" y="246" class="left bold">Review suggestions</text>
-  <text x="208" y="268" class="small muted left">Pick the mods to keep</text>
-  <path d="M39 296 H376" fill="none" stroke="#d0d7de" stroke-width="1"/>
-  <text x="39" y="330" class="title left">Keep your copy up to date</text>
-  <text x="39" y="360" class="left muted">Graft tells you at the start of a session</text>
-  <text x="39" y="381" class="left muted">when an update is available.</text>
-  <rect x="39" y="407" width="153" height="44" rx="7" fill="#0969da" stroke="none"/>
-  <text x="115" y="434" class="mono bold white">/graft:update</text>
-  <text x="208" y="424" class="left bold">Get the latest Graft</text>
-  <text x="208" y="446" class="small muted left">Keep your mods</text>
-  <text x="39" y="485" class="left small muted">Before a version upgrade, Graft explains</text>
-  <text x="39" y="506" class="left small muted">what will change and asks you to confirm.</text>
-  <rect x="39" y="530" width="337" height="77" rx="8" fill="#ddf4ff" stroke="#54aeff"/>
-  <text x="54" y="554" class="left mono bold">/reload-plugins</text>
-  <text x="54" y="576" class="left small">Load your changes in Claude Code after</text>
-  <text x="54" y="595" class="left small">a mod or an update.</text>
-  <!-- Sources, files and repositories -->
-  <path d="M451 93 V501" fill="none" stroke="#d0d7de" stroke-width="3"/>
-  <circle cx="451" cy="93" r="18" fill="#ddf4ff" stroke="#54aeff" stroke-width="1"/>
-  <g transform="translate(439 81)" fill="none" stroke="#0969da" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 15a3 3 0 1 1 0 6a3 3 0 1 1 0-6 M18 3a3 3 0 1 1 0 6a3 3 0 1 1 0-6 M6 15V3 M18 9C18 15 6 9 6 15"/></g>
-  <text x="484" y="99" class="title left">Update source</text>
-  <text x="484" y="132" class="left mono small blue">pleb/graft</text>
-  <text x="484" y="156" class="left small">Updates come from this repo or your</text>
-  <text x="484" y="176" class="left small">team’s shared copy of Graft.</text>
-  <circle cx="451" cy="229" r="18" fill="#ddf4ff" stroke="#54aeff" stroke-width="1"/>
-  <g transform="translate(439 217)" fill="none" stroke="#0969da" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 7V5Q2 4 4 4H9L12 7H20Q22 7 22 9V18Q22 20 20 20H4Q2 20 2 18Z M2 10H22"/></g>
-  <text x="484" y="235" class="title left">Your local copy</text>
-  <text x="484" y="268" class="left mono small blue">~/.my-graft</text>
-  <text x="484" y="292" class="left small">Claude Code loads Graft from this folder.</text>
-  <text x="484" y="312" class="left small">Graft saves your mods here.</text>
-  <circle cx="451" cy="365" r="18" fill="#ddf4ff" stroke="#54aeff" stroke-width="1"/>
-  <g transform="translate(439 353)" fill="none" stroke="#0969da" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2H14L19 7V22H5V2Z M14 2V8H19 M9 12H15 M9 16H14"/></g>
-  <text x="484" y="371" class="title left">Your mods</text>
-  <text x="484" y="404" class="left mono small blue">MODS.md</text>
-  <text x="484" y="428" class="left small">Graft uses the reason for each change</text>
-  <text x="484" y="448" class="left small">to resolve conflicts during updates.</text>
-  <circle cx="451" cy="501" r="18" fill="#ddf4ff" stroke="#54aeff" stroke-width="1"/>
-  <g transform="translate(439 489)" fill="none" stroke="#0969da" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5Q4 3 6 3H19V18H6Q4 18 4 20Z M4 20Q4 22 6 22H19V18 M8 8H15 M8 12H12"/></g>
-  <text x="484" y="507" class="title left">Your private GitHub repo</text>
-  <text x="484" y="540" class="left mono small blue">&lt;login&gt;/my-graft</text>
-  <text x="484" y="564" class="left small">Graft pushes your changes here. You can</text>
-  <text x="484" y="584" class="left small">pull them on your other machines.</text>
+  <rect x="20" y="56" width="375" height="600" rx="10" fill="#f6f8fa" stroke="#d0d7de"/>
+  <rect x="415" y="56" width="395" height="600" rx="10" fill="#ffffff" stroke="#d0d7de"/>
+  <!-- One mod from request to update -->
+  <text x="39" y="92" class="title left">Add a rule</text>
+  <text x="39" y="124" class="left muted">Describe a change you want to keep.</text>
+  <text x="39" y="145" class="left muted">For example, ask Graft to plan a rollback</text>
+  <text x="39" y="166" class="left muted">for every database migration.</text>
+  <rect x="39" y="190" width="153" height="44" rx="7" fill="#0969da" stroke="none"/>
+  <text x="115" y="217" class="mono bold white">/graft:modify</text>
+  <text x="208" y="207" class="left bold">Propose a rule</text>
+  <text x="208" y="229" class="small muted left">Approve the plan</text>
+  <path d="M39 255 H376" fill="none" stroke="#d0d7de" stroke-width="1"/>
+  <text x="39" y="289" class="title left">Learn from past tasks</text>
+  <text x="39" y="319" class="left muted">Already asked for a rollback plan several</text>
+  <text x="39" y="340" class="left muted">times? Graft can suggest it as a rule.</text>
+  <rect x="39" y="365" width="153" height="44" rx="7" fill="#0969da" stroke="none"/>
+  <text x="115" y="392" class="mono bold white">/graft:tune</text>
+  <text x="208" y="382" class="left bold">Find repeated fixes</text>
+  <text x="208" y="404" class="small muted left">Choose what to keep</text>
+  <path d="M39 431 H376" fill="none" stroke="#d0d7de" stroke-width="1"/>
+  <text x="39" y="465" class="title left">Keep the rule as Graft changes</text>
+  <rect x="39" y="489" width="153" height="44" rx="7" fill="#0969da" stroke="none"/>
+  <text x="115" y="516" class="mono bold white">/graft:update</text>
+  <text x="208" y="506" class="left bold">Merge updates</text>
+  <text x="208" y="528" class="small muted left">Keep your mods</text>
+  <rect x="39" y="558" width="337" height="77" rx="8" fill="#ddf4ff" stroke="#54aeff"/>
+  <text x="54" y="582" class="left mono bold">/reload-plugins</text>
+  <text x="54" y="604" class="left small">Load your changes in Claude Code after</text>
+  <text x="54" y="623" class="left small">a mod or an update.</text>
+  <!-- How Graft stores your changes -->
+  <path d="M451 96 V527" fill="none" stroke="#d0d7de" stroke-width="3"/>
+  <circle cx="451" cy="96" r="18" fill="#ddf4ff" stroke="#54aeff" stroke-width="1"/>
+  <g transform="translate(439 84)" fill="none" stroke="#0969da" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 7V5Q2 4 4 4H9L12 7H20Q22 7 22 9V18Q22 20 20 20H4Q2 20 2 18Z M2 10H22"/></g>
+  <text x="484" y="102" class="title left">Local copy</text>
+  <text x="484" y="135" class="left mono small blue">~/.my-graft</text>
+  <text x="484" y="159" class="left small">Claude Code loads Graft from this folder.</text>
+  <text x="484" y="179" class="left small">Graft applies the rollback rule here.</text>
+  <circle cx="451" cy="239" r="18" fill="#ddf4ff" stroke="#54aeff" stroke-width="1"/>
+  <g transform="translate(439 227)" fill="none" stroke="#0969da" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2H14L19 7V22H5V2Z M14 2V8H19 M9 12H15 M9 16H14"/></g>
+  <text x="484" y="245" class="title left">Record of your changes</text>
+  <text x="484" y="278" class="left mono small blue">MODS.md</text>
+  <text x="484" y="302" class="left small">Graft records why you want a rollback</text>
+  <text x="484" y="322" class="left small">plan so it can preserve that intent</text>
+  <text x="484" y="342" class="left small">when updates change the same code.</text>
+  <circle cx="451" cy="391" r="18" fill="#ddf4ff" stroke="#54aeff" stroke-width="1"/>
+  <g transform="translate(439 379)" fill="none" stroke="#0969da" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5Q4 3 6 3H19V18H6Q4 18 4 20Z M4 20Q4 22 6 22H19V18 M8 8H15 M8 12H12"/></g>
+  <text x="484" y="397" class="title left">Private GitHub repo</text>
+  <text x="484" y="430" class="left mono small blue">&lt;login&gt;/my-graft</text>
+  <text x="484" y="454" class="left small">Graft pushes the change here. Pull it</text>
+  <text x="484" y="474" class="left small">on your other machines to use the</text>
+  <text x="484" y="494" class="left small">same rule there.</text>
+  <circle cx="451" cy="527" r="18" fill="#ddf4ff" stroke="#54aeff" stroke-width="1"/>
+  <g transform="translate(439 515)" fill="none" stroke="#0969da" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 15a3 3 0 1 1 0 6a3 3 0 1 1 0-6 M18 3a3 3 0 1 1 0 6a3 3 0 1 1 0-6 M6 15V3 M18 9C18 15 6 9 6 15"/></g>
+  <text x="484" y="533" class="title left">Update source</text>
+  <text x="484" y="566" class="left mono small blue">pleb/graft</text>
+  <text x="484" y="590" class="left small">Graft merges changes from this repo</text>
+  <text x="484" y="610" class="left small">and asks before upgrading you to a</text>
+  <text x="484" y="630" class="left small">new version.</text>
 </svg>
