@@ -74,43 +74,21 @@ Those are the defaults. You can steer Graft for one task or change how it works 
 
 ## Using it
 
-Choose one of five commands to start a task.
-
-| Start a task                          | Run                                                         | You get                                        |
-| ------------------------------------- | ----------------------------------------------------------- | ---------------------------------------------- |
-| Plan and build in one session         | [`/graft:execute`](./docs/commands.md#graftexecute)         | A pull request                                 |
-| Let Graft make the decisions          | [`/graft:yolo`](./docs/commands.md#graftyolo)               | A pull request ready for review                |
-| Agree on a plan before building       | [`/graft:plan`](./docs/commands.md#graftplan)               | A plan file for `/graft:orchestrate`           |
-| Get the facts before deciding         | [`/graft:research`](./docs/commands.md#graftresearch)       | A report for `/graft:plan` or `/graft:execute` |
-| Split a large task into several plans | [`/graft:roadmap`](./docs/commands.md#graftroadmap)         | A roadmap of plans for `/graft:orchestrate`    |
-| **Continue a task**                   |                                                             |                                                |
-| Build a saved plan or roadmap         | [`/graft:orchestrate`](./docs/commands.md#graftorchestrate) | One or more pull requests                      |
-
 ![Five starting commands and their agents. In one session, /graft:execute lets you decide and opens a draft PR. With /graft:yolo, Graft decides and opens a PR ready for review. In stages, /graft:research investigates a question, /graft:plan writes one plan and /graft:roadmap writes several. Run /clear before /graft:orchestrate for fresh context. Agents gather evidence, test ideas, review plans and code, build changes, edit comments and docs, and check screenshots for sensitive information.](./docs/assets/flow.svg)
 
 **[Choose a workflow](./docs/workflows.md)** walks through each starting point with an example.
 
+To continue from a [research report](./docs/commands.md#graftresearch), give its name to [`/graft:plan`](./docs/commands.md#graftplan) or [`/graft:execute`](./docs/commands.md#graftexecute). To build a saved plan or [roadmap](./docs/commands.md#graftroadmap), give its name to [`/graft:orchestrate`](./docs/commands.md#graftorchestrate).
+
 ## Make it yours
 
-You can change how Graft works without repeating the same instructions on every task.
-
-- **Change a default.** In [`/graft-settings`](./docs/commands.md#graft-settings), set [`pr.state`](./docs/settings.md#prstate) to `ready` to skip the draft stage for new pull requests.
-- **Teach Graft a new rule.** Use [`/graft:modify`](./docs/commands.md#graftmodify) to describe what you want in plain language. For example, ask Graft to include a rollback plan whenever it changes a database schema.
-- **Learn from past tasks.** [`/graft:tune`](./docs/commands.md#grafttune) suggests changes based on corrections you keep making. You choose which ones to keep.
-
-[Customise Graft](./docs/customise.md) has more examples you can try.
-
-### Keep your changes when you update
-
-Graft calls a change made with `/graft:modify` a **mod**. After you approve the plan, Graft makes the change and two reviewers check it. Graft records what you wanted and why in `MODS.md`, then pushes the mod to your private `my-graft` repo.
-
-Run [`/graft:update`](./docs/commands.md#graftupdate) to get the latest changes. Graft uses `MODS.md` to resolve conflicts and asks you when it needs help. Before upgrading to a new version, it explains what's changing and asks you to confirm.
-
-Run `/reload-plugins` after a mod or an update to load the changes in Claude Code.
-
-Graft lets you know at the start of a session when an update is available.
-
 ![Use /graft:modify or accept a suggestion from /graft:tune to add a rollback plan to every database migration. Graft records why in MODS.md and pushes the rule to your private repo. /graft:update uses that record to preserve the rule. Run /reload-plugins to load the changes in Claude Code.](./docs/assets/update.svg)
+
+Check [Settings](#settings) first. For example, you can open new pull requests ready for review by setting [`pr.state`](./docs/settings.md#prstate) to `ready`.
+
+For changes beyond the available settings, [Customise Graft](./docs/customise.md) has prompts you can try. Graft edits your copy only after you approve the plan. Two reviewers check the change.
+
+Graft lets you know at the start of a session when an update is available. [`/graft:update`](./docs/commands.md#graftupdate) asks for your help with conflicts it can't resolve.
 
 ### Uninstall Graft
 
