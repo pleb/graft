@@ -1,126 +1,112 @@
 # Share Graft across a team
 
-An interstock is your team's copy of Graft. It receives updates from Graft and passes them on to each person's private copy.
+An **interstock** is your team's shared copy of Graft. Your team can review updates and add its own changes before anyone installs them. Each person keeps a private copy with their own customisations.
 
-The name comes from horticulture, where an interstock is the middle piece of a double graft. Yours sits between `pleb/graft` and your team.
+[Join a team](#join-a-team) · [Set up the team copy](#set-up-the-team-copy) · [Maintain the team copy](#maintain-the-team-copy)
 
-- To use a copy your team already has, go to [Join a team](#join-a-team).
-- To create one, go to [Set up the team copy](#set-up-the-team-copy).
-- To look after one, go to [Maintain the team copy](#maintain-the-team-copy).
+## Join a team
+
+1. Open **Install** in the README of **your team's Graft repo**. For a private repo, make sure you have read access and run `gh auth setup-git` in a terminal first.
+2. Paste the team's install command into Claude Code.
+3. If you already use Graft, choose the team repo as your update source. Run `/graft:update` to bring the team's changes into your existing copy.
 
 ## Set up the team copy
 
-One person does this once. They need git, Node 24 or later and the GitHub CLI, as for [installing Graft](../README.md#install), and permission to create a repo for the team.
+One person does this once. You'll need the [install prerequisites](../README.md#install) and permission to create a GitHub repo for your team.
 
-This creates a public or private GitHub repo and clones it to your machine. Graft asks for the repo's name, its visibility and where to put the clone. It also asks whether to [publish the simulator](#publish-the-simulator).
+Paste this into Claude Code to create a team copy that follows `v1`.
 
 ```text
 Claude, install Graft https://raw.githubusercontent.com/pleb/graft/v1/interstock.md
 ```
 
-The team copy follows the version in that link, `v1`. It gets updates to that version until you [upgrade it](#upgrade-to-a-new-version).
+Choose the repo name, visibility, where to clone it and whether to [publish the simulator](#publish-the-simulator). Graft offers to switch your own copy to the team repo.
 
-Graft finishes by giving you the install command for your colleagues and offering to switch your own Graft to the team copy. [Create an interstock](../interstock.md) has every step it follows.
-
-## Join a team
-
-Open the README in your team's Graft repo and paste the command under its Install heading into Claude Code. That command names your team's repo. Don't use the setup prompt above, which creates another team copy.
-
-You get your own private copy, which receives updates from the team copy when you run [`/graft:update`](./commands.md#graftupdate). Mods (changes you make with [`/graft:modify`](./commands.md#graftmodify)) go to your copy and don't change the team's.
-
-If you already have Graft, use the same command. Graft keeps your copy and asks which repo it should get updates from. Choose the team repo, then run `/graft:update` to bring in the team's changes.
-
-If the team repo is private, you need read access to it. Run `gh auth setup-git` in a terminal so git can use your GitHub sign-in.
+**Share the install command Graft gives you** with your team. You can also send them the new repo's README.
 
 ## Maintain the team copy
 
-A caretaker keeps the team copy current. Start Claude Code in your clone of the team repo, not in `~/.my-graft`, then run the commands below. Graft works on the clone you're in and tells you which one it is.
+Where you start Claude Code determines which copy you change.
 
-In that clone, `/graft:update` and `/graft:modify` raise a pull request instead of pushing straight to the repo as they do in your own copy. Colleagues can get a change once its pull request is merged.
+| Start Claude Code | `/graft:update`              | `/graft:modify`               |
+| ----------------- | ---------------------------- | ----------------------------- |
+| In the team clone | Bring in updates from Graft  | Propose a change for everyone |
+| In your project   | Bring in merged team changes | Customise your private copy   |
 
 ### Bring in updates
 
-This merges the latest Graft for the version the team copy follows, and keeps the team's mods. It also keeps the team copy in line with [`interstock.md`](../interstock.md).
+1. Run [`/graft:update`](./commands.md#graftupdate) in the team clone. Graft opens a pull request that keeps your team's changes.
+2. Review the PR and **create a merge commit**. Enable merge commits in the repo if needed. Squashing or rebasing can bring back the same conflicts on the next update.
+3. Once merged, everyone can run `/graft:update` in their own projects.
+
+### Change how the team's Graft works
+
+In the team clone, describe the change you want.
 
 ```text
-/graft:update
+/graft:modify When a plan includes a database migration, add a rollback milestone.
 ```
 
-Merge its pull request with a merge commit. A squash or rebase merge drops Graft's history, and the next update brings the same conflicts back. The repo has to allow merge commits.
+Review and merge the PR as you would for an update. Graft tracks shared changes in `INTERSTOCK-MODS.md` and personal changes in `MODS.md` so it can keep both during updates.
 
 ### Upgrade to a new version
 
-When a newer version is out, `/graft:update` in the team clone shows what it changes and asks before it upgrades the team copy.
+Upgrade the team copy first, then your own. If the team repo already has a `next` branch, follow [Move from `next`](#move-from-next).
 
-If the team repo has a `next` branch, the new version is made from that; see [Move from `next`](#move-from-next). Otherwise, it takes at least two runs:
-
-1. The first run raises a pull request into a staging branch named after the new version, such as `v1-staging` for `v1`. Merge it with a merge commit.
-2. After the merge, run `/graft:update` in the team clone again. Graft creates the version's branch, such as `v1`, and makes it the repo's default.
-
-Colleagues are offered the new version once that branch exists, when they next run `/graft:update`. Upgrade your own copy then too, by running `/graft:update` outside the team clone. Graft won't update the team clone while your own copy is on an older version. The old version's branch stays in the repo. Each version's upgrade steps are in its [`agent-upgrade.md`](../agent-upgrade.md).
+1. In the team clone, run `/graft:update` and review what changes in the new version. If you accept, Graft opens a PR into a staging branch such as `v1-staging`.
+2. Merge the PR with a merge commit. Run `/graft:update` in the team clone again to create the version branch and make it the default.
+3. In your project, run `/graft:update` to upgrade your own copy before you maintain the team copy again. Your teammates get the same offer the next time they update.
 
 ### Test the next version
 
-You can test the version being prepared, with the team's mods, while colleagues stay where they are. Read [Following `next`](./commands.md#following-next) first.
+You can [try `next`](./commands.md#following-next) with your team's changes while everyone else stays on the current version. The team's default branch stays the same.
 
-Move the team copy, then your own. From `main`:
+<details>
+<summary>Start testing from a numbered version or main</summary>
 
-1. In the team clone, run `/graft:update` and merge its pull request with a merge commit.
-2. Outside the team clone, run `/graft:update`, then `/reload-plugins`.
-3. In the team clone, run `/graft:update next` and pick which of the team's mods to bring. Graft pushes a `next` branch to the team repo without a pull request. `main` stays the default branch.
-4. Straight after, outside the team clone, run `/graft:update next`, then `/reload-plugins`. While your own copy is on `main`, Graft can't work on a team clone that is on `next`.
+1. Bring the team clone up to date with `/graft:update`. Merge any update PR with a merge commit.
+2. If you're on `main`, run `/graft:update` and then `/reload-plugins` in your project.
+3. In the team clone, run `/graft:update next`. From `main`, choose which changes to keep. From a numbered version, all changes come with you. Graft pushes the new branch without a PR.
+4. In your project, immediately run `/graft:update next`, then `/reload-plugins`. You can't maintain the team's `next` branch while your copy is on `main`.
 
-From a numbered version, start at step 3 if the team copy has the latest of that version. If it doesn't, do step 1 first. Do step 4 once the team repo has a `next` branch. All the team's mods come along, and the default branch doesn't change.
+Teammates who want to join can run `/graft:update`, `/reload-plugins` and `/graft:update next` in their projects.
 
-A colleague who wants to test runs `/graft:update`, `/reload-plugins`, then `/graft:update next` for their own copy.
+While testing, merge team PRs into `next`, then update your own copy. If the team's `main` needs a change, ask someone still on `main` to run `/graft:modify`.
 
-While you test, `/graft:update` and `/graft:modify` in the team clone raise their pull requests into `next`. Merge each one, then run `/graft:update` for your own copy.
-
-`/graft:modify` won't work on the team's `main` while your own copy is on `next`. A colleague still on `main` can make that change.
+</details>
 
 ### Move from `next`
 
-When the new version is out, move the team copy first, then your own:
+<details>
+<summary>Switch to a released version</summary>
 
-1. In the team clone, run `/graft:update` and choose **Move to** the version. If the team's `main` has changed since the team copy left it, Graft raises [a pull request for those changes](./commands.md#following-next) first. Merge it with a merge commit, then run `/graft:update` again.
-2. Outside the team clone, run `/graft:update`, choose **Move to** the same version, then run `/reload-plugins`.
+1. In the team clone, run `/graft:update` and choose **Move to** the released version. If Graft opens a PR for [changes from main](./commands.md#following-next), merge it with a merge commit and run the command again.
+2. Graft makes the release branch the default. It pushes a new branch directly. If the branch already exists, merge the PR into it with a merge commit.
+3. In your project, run `/graft:update`, choose the same version and run `/reload-plugins`.
 
-When the team repo doesn't have the version's branch yet, Graft pushes it without a pull request. When it does, the move is a pull request into that branch. Merge it with a merge commit before step 2. Either way, the version's branch becomes the default straight away, and colleagues are offered the version when they next run `/graft:update`.
+</details>
 
 ### Go back from `next`
 
-If the team copy joined `next` from `main`, you can take it back. Check that the team clone has no uncommitted changes, then ask Claude in that clone:
+<details>
+<summary>Return the team copy to its previous version</summary>
+
+If you started from a numbered version, see [Going back](./commands.md#going-back).
+
+If you started from `main`, make sure the team clone has no uncommitted changes. In that clone, ask Claude to undo the upgrade.
 
 ```text
 Undo the Graft upgrade in this clone by following the Undo section of its agent-upgrade.md.
 ```
 
-Graft switches the clone to `main`, which is still the team repo's default branch. Colleagues on `main` don't need to do anything.
+The clone returns to `main`. The team repo keeps `next` and its changes for later. Anyone who switched to `next`, including you, can [undo the upgrade in their own copy](./troubleshooting.md#go-back-after-an-upgrade).
 
-Everyone who moved their own copy to `next`, you included, stays there until they [undo the upgrade in it](./troubleshooting.md#go-back-after-an-upgrade).
+The same prompt reverses an upgrade from `main` to `v1` and restores `main` as the default. While the `v1` branch exists, teammates can still choose it when they update.
 
-The `next` branch stays in the team repo, with the changes merged into it. If you move the team copy to `next` or `v1` later, Graft starts from that branch.
-
-The same prompt takes back a team copy that upgraded from `main` to `v1`, and makes `main` the default branch again. While the team repo has a `v1` branch, colleagues on `main` are still offered `v1`, and can choose to stay. If the team copy joined `next` from a numbered version, see [Going back](./commands.md#going-back).
-
-### Change how the team's Graft works
-
-Describe the change in the team clone:
-
-```text
-/graft:modify when a plan touches a database, add a rollback milestone
-```
-
-The team copy records its mods in `INTERSTOCK-MODS.md`. Each person's copy records its own in `MODS.md`. Graft uses both to keep the team's changes and yours when it merges an update.
+</details>
 
 ### Publish the simulator
 
-The [simulator](https://pleb.github.io/graft/) shows Graft at work in a browser. Setup offers to publish the team copy's version to the team repo's GitHub Pages.
+A repo admin can publish the team's [simulator](https://pleb.github.io/graft/) to GitHub Pages during setup or ask for it later when running `/graft:update` in the team clone.
 
-To publish it later, ask for it when you run `/graft:update` in the team clone, or ask Claude to follow [Publish the simulator](../interstock.md#publish-the-simulator). You need to be an admin of the repo.
-
-For a private repo, GitHub Pages needs a paid plan. The site is public on Pro and Team. A private site needs an organisation on Enterprise Cloud that allows them. Graft warns you and asks before it publishes a private repo's simulator publicly.
-
-Once it's published, changes to the team copy keep the simulator's scenarios current.
-
-Back to the [README](../README.md).
+**A private repo can have a public simulator.** Graft asks before publishing it publicly. See [Publish the simulator](../interstock.md#publish-the-simulator) for setup and visibility checks.
