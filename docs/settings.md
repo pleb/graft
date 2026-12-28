@@ -1,25 +1,6 @@
 # Graft settings
 
-[Find a setting](#find-a-setting) · [Fewer questions](#fewer-questions) · [Check which value applies](#how-settings-combine)
-
-## Change a setting
-
-Run [`/graft-settings`](./commands.md#graft-settings) in Claude Code. Choose your defaults, a folder or a single repo, then change the setting. Graft saves each change to `~/.my-graft/graft-settings.json`, commits it and pushes it to your private repo.
-
-For example, set [`pr.state`](#prstate) to `ready` for one repo to skip the draft stage there. For a single task, add `raise a ready PR` to your request instead.
-
-<details>
-<summary>The settings pane won't save</summary>
-
-Check that you can reach your private GitHub repo. Your copy at `~/.my-graft` needs to be on a version branch such as `v1` or `next` with no uncommitted or unpushed changes.
-
-You can also edit `~/.my-graft/graft-settings.json` by hand, then commit and push it. For example, to change your default PR state, merge this into the file.
-
-```json
-{ "pr": { "state": "ready" } }
-```
-
-</details>
+![Settings at a glance. Use /graft-settings to change your defaults or set overrides for a folder or repo. The table below lists the same settings and their values.](./assets/settings.svg)
 
 ## Find a setting
 
@@ -42,18 +23,7 @@ You can also edit `~/.my-graft/graft-settings.json` by hand, then commit and pus
 
 ## Fewer questions
 
-Start with the decisions you're comfortable handing over. Graft tells you what it chose.
-
-- **Skip routine questions.** Set [`common.routineQuestions`](#commonroutinequestions) to `auto`.
-- **Accept clear recommendations.** Set [`plan.clearQuestions`](#planclearquestions) to `default`. Graft still asks about risky changes.
-- **Let research continue on its own.** Set [`research.steer`](#researchsteer) to `auto`.
-- **Skip the final question.** Set [`plan.finishQuestion`](#planfinishquestion) to `skip`.
-
-Want one question at a time? Set [`plan.questionsPerRound`](#planquestionsperround) to `1`. Graft spreads the questions across more rounds.
-
-You can also choose where to [save plans outside a repo](#planoutsiderepoplans), whether to [include uncommitted changes](#researchuncommittedchanges), and when to [apply comments](#diffcomments) or [merge updates](#updatemode).
-
-For fewer questions on a single task, use [`/graft:yolo`](./commands.md#graftyolo). It asks only when the request is unclear.
+![Set common.routineQuestions to auto for routine choices, plan.clearQuestions to default for recommendations, and plan.finishQuestion to skip for the final question. Set research.steer to auto to follow recommended leads and research.uncommittedChanges to never to use the last commit. Planning still asks about risky changes, naming, wording and permission for external checks.](./assets/fewer-questions.svg)
 
 ## General
 
@@ -72,7 +42,7 @@ Decide who handles routine choices, such as linking an issue or ignoring `.claud
 - `ask` (default): ask you.
 - `auto`: take the recommended answer and tell you.
 
-## Plan and research
+## Planning
 
 ### `plan.questionsPerRound`
 
@@ -110,6 +80,8 @@ Choose where planning and research save files when you start outside a repo with
 
 Set `here` in the parent folder's `.claude/graft-settings.json`.
 
+## Research
+
 ### `research.steer`
 
 Choose who decides which leads to follow after each round of research.
@@ -131,6 +103,8 @@ Choose where to read the research report.
 
 - `false` (default): save the Markdown report locally.
 - `true`: also publish a private claude.ai artifact.
+
+## Roadmaps
 
 ### `roadmap.publish`
 
@@ -182,6 +156,25 @@ Graft checks at session start, at most once a day after a successful check. It r
 Graft skips the check in non-interactive sessions, on unrecognised branches, without an `upstream` remote or with `CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC` set. After a failure, the retry delay starts at one hour and doubles up to a day.
 
 On `main`, Graft checks only for newer versions. On [`next`](./commands.md#following-next), you may see a notice for a version your copy has already passed.
+
+</details>
+
+## Change a setting
+
+Run [`/graft-settings`](./commands.md#graft-settings) in Claude Code. Choose your defaults, a folder or a single repo, then change the setting. Graft saves each change to `~/.my-graft/graft-settings.json`, commits it and pushes it to your private repo.
+
+For example, set [`pr.state`](#prstate) to `ready` for one repo to skip the draft stage there. For a single task, add `raise a ready PR` to your request instead.
+
+<details>
+<summary>The settings pane won't save</summary>
+
+Check that you can reach your private GitHub repo. Your copy at `~/.my-graft` needs to be on a version branch such as `v1` or `next` with no uncommitted or unpushed changes.
+
+You can also edit `~/.my-graft/graft-settings.json` by hand, then commit and push it. For example, to change your default PR state, merge this into the file.
+
+```json
+{ "pr": { "state": "ready" } }
+```
 
 </details>
 

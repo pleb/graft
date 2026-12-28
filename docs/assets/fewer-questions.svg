@@ -1,0 +1,69 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 830 644" width="830" height="644" role="img" aria-labelledby="title desc">
+  <title id="title">Which questions can Graft answer for you?</title>
+  <desc id="desc">Five settings for fewer questions. Set common.routineQuestions to auto, plan.clearQuestions to default and plan.finishQuestion to skip. Set research.steer to auto to follow recommended leads and research.uncommittedChanges to never to run experiments on the last commit. Planning still asks about risky changes, naming, wording and permission for external checks.</desc>
+  <style>
+    text { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif; font-size: 15px; fill: #1f2328; text-anchor: middle; }
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace; }
+    .bold { font-weight: 700; }
+    .title { font-size: 18px; font-weight: 700; }
+    .small { font-size: 14px; }
+    .white { fill: #fff; }
+    .muted { fill: #57606a; }
+    .blue { fill: #0969da; }
+    .left { text-anchor: start; }
+    .arrow { fill: none; stroke: #6e7781; stroke-width: 2; marker-end: url(#arrow); }
+  </style>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto">
+      <path d="M0 0 L10 5 L0 10Z" fill="#6e7781"/>
+    </marker>
+  </defs>
+  <rect x="1" y="1" width="828" height="642" rx="12" fill="#ffffff" stroke="#d0d7de"/>
+  <text x="24" y="37" class="title left">Which questions can Graft answer for you?</text>
+  <text x="24" y="63" class="small muted left">Choose the questions you want to skip. Set each preference separately.</text>
+  <text x="29" y="104" class="small muted left">Example question</text>
+  <text x="440" y="104" class="small muted left">Set this to skip the question</text>
+  <rect x="22" y="118" width="330" height="70" rx="10" fill="#f6f8fa" stroke="#d0d7de"/>
+  <text x="187" y="158" class="bold">Should I ignore the plans folder?</text>
+  <path d="M361 153 h42" class="arrow"/>
+  <rect x="414" y="118" width="394" height="70" rx="10" fill="#ffffff" stroke="#d0d7de"/>
+  <text x="432" y="146" class="mono small left blue">common.routineQuestions</text>
+  <rect x="710" y="126" width="83" height="28" rx="14" fill="#dafbe1" stroke="#4ac26b"/>
+  <text x="751" y="145" class="mono small bold">auto</text>
+  <text x="432" y="172" class="small muted left">Take the recommended answer.</text>
+  <rect x="22" y="202" width="330" height="70" rx="10" fill="#f6f8fa" stroke="#d0d7de"/>
+  <text x="187" y="242" class="bold">Use the recommended approach?</text>
+  <path d="M361 237 h42" class="arrow"/>
+  <rect x="414" y="202" width="394" height="70" rx="10" fill="#ffffff" stroke="#d0d7de"/>
+  <text x="432" y="230" class="mono small left blue">plan.clearQuestions</text>
+  <rect x="710" y="210" width="83" height="28" rx="14" fill="#dafbe1" stroke="#4ac26b"/>
+  <text x="751" y="229" class="mono small bold">default</text>
+  <text x="432" y="256" class="small muted left">Record the recommendation in the plan.</text>
+  <rect x="22" y="286" width="330" height="70" rx="10" fill="#f6f8fa" stroke="#d0d7de"/>
+  <text x="187" y="326" class="bold">Finish planning now?</text>
+  <path d="M361 321 h42" class="arrow"/>
+  <rect x="414" y="286" width="394" height="70" rx="10" fill="#ffffff" stroke="#d0d7de"/>
+  <text x="432" y="314" class="mono small left blue">plan.finishQuestion</text>
+  <rect x="710" y="294" width="83" height="28" rx="14" fill="#dafbe1" stroke="#4ac26b"/>
+  <text x="751" y="313" class="mono small bold">skip</text>
+  <text x="432" y="340" class="small muted left">Take the recommended finish option.</text>
+  <rect x="22" y="370" width="330" height="70" rx="10" fill="#f6f8fa" stroke="#d0d7de"/>
+  <text x="187" y="410" class="bold">Which research leads should I follow?</text>
+  <path d="M361 405 h42" class="arrow"/>
+  <rect x="414" y="370" width="394" height="70" rx="10" fill="#ffffff" stroke="#d0d7de"/>
+  <text x="432" y="398" class="mono small left blue">research.steer</text>
+  <rect x="710" y="378" width="83" height="28" rx="14" fill="#dafbe1" stroke="#4ac26b"/>
+  <text x="751" y="397" class="mono small bold">auto</text>
+  <text x="432" y="424" class="small muted left">Follow the recommended leads.</text>
+  <rect x="22" y="454" width="330" height="70" rx="10" fill="#f6f8fa" stroke="#d0d7de"/>
+  <text x="187" y="494" class="bold">Include your uncommitted changes?</text>
+  <path d="M361 489 h42" class="arrow"/>
+  <rect x="414" y="454" width="394" height="70" rx="10" fill="#ffffff" stroke="#d0d7de"/>
+  <text x="432" y="482" class="mono small left blue">research.uncommittedChanges</text>
+  <rect x="710" y="462" width="83" height="28" rx="14" fill="#dafbe1" stroke="#4ac26b"/>
+  <text x="751" y="481" class="mono small bold">never</text>
+  <text x="432" y="508" class="small muted left">Run experiments on the last commit.</text>
+  <rect x="22" y="551" width="786" height="72" rx="9" fill="#fff8c5" stroke="#d4a72c"/>
+  <text x="42" y="580" class="bold left">You still decide on risky changes</text>
+  <text x="42" y="605" class="small muted left">Planning still asks about risk, naming, wording and permission for checks that affect external systems.</text>
+</svg>
