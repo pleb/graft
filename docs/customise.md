@@ -2,7 +2,7 @@
 
 [Interstocks](./interstocks.md#change-how-the-teams-graft-works)
 
-![Use /graft:modify to add a rule. Approve the plan before Graft edits your copy. Two agents review the change before Graft pushes it. Graft uses MODS.md to preserve the rule during updates. Ask /graft:modify to revise it and run /reload-plugins after each change.](./assets/customise.svg)
+![Describe a rule with /graft:modify or use /graft:tune to choose a repeated correction from recent tasks. Approve the plan before Graft edits your copy. Two agents review the change before Graft pushes it. Graft uses MODS.md to preserve the rule during updates. Ask /graft:modify to revise it and run /reload-plugins after each change.](./assets/customise.svg)
 
 ## Topics
 
@@ -141,5 +141,3 @@ Git can't recover deleted plans it never tracked.
 ```
 
 Deleting a row from `~/.my-graft/MODS.md` alone leaves the instructions in place.
-
-If you keep making the same corrections, [`/graft:tune`](./commands.md#grafttune) finds them in recent runs and lets you choose which ones to keep.
