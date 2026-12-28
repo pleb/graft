@@ -1,25 +1,8 @@
 # Graft settings
 
-![Settings at a glance. Use /graft-settings to change your defaults or set overrides for a folder or repo. The table below lists the same settings and their values.](./assets/settings.svg)
+![Settings at a glance. Use /graft-settings to change your defaults or set overrides for a folder or repo.](./assets/settings.svg)
 
-## Find a setting
-
-| What you want to change             | Setting                                                      | Default   | Other values                        |
-| ----------------------------------- | ------------------------------------------------------------ | --------- | ----------------------------------- |
-| Model used for reviews              | [`common.reviewerModel`](#commonreviewermodel)               | `opus`    | `fable`, `sonnet`                   |
-| Routine decisions                   | [`common.routineQuestions`](#commonroutinequestions)         | `ask`     | `auto`                              |
-| Questions per round                 | [`plan.questionsPerRound`](#planquestionsperround)           | `3`       | `1`, `2`, `4`                       |
-| Questions with a recommendation     | [`plan.clearQuestions`](#planclearquestions)                 | `ask`     | `default`                           |
-| Final planning or research question | [`plan.finishQuestion`](#planfinishquestion)                 | `ask`     | `skip`                              |
-| Where to save work outside a repo   | [`plan.outsideRepoPlans`](#planoutsiderepoplans)             | `ask`     | `always`, `here`, `never`           |
-| Which research leads to follow      | [`research.steer`](#researchsteer)                           | `ask`     | `auto`                              |
-| Uncommitted changes in experiments  | [`research.uncommittedChanges`](#researchuncommittedchanges) | `ask`     | `always`, `never`                   |
-| Research report on claude.ai        | [`research.artifact`](#researchartifact)                     | `false`   | `true`                              |
-| Roadmap issues on GitHub            | [`roadmap.publish`](#roadmappublish)                         | `local`   | `github`                            |
-| New pull requests                   | [`pr.state`](#prstate)                                       | `draft`   | `ready`                             |
-| When to apply review comments       | [`diff.comments`](#diffcomments)                             | `batch`   | `auto`                              |
-| Approval before merging updates     | [`update.mode`](#updatemode)                                 | `ask`     | `auto`                              |
-| Update notices                      | [`update.notify`](#updatenotify)                             | `session` | `daily`, `sha`, `persistent`, `off` |
+[`common.reviewerModel`](#commonreviewermodel) · [`common.routineQuestions`](#commonroutinequestions) · [`plan.questionsPerRound`](#planquestionsperround) · [`plan.clearQuestions`](#planclearquestions) · [`plan.finishQuestion`](#planfinishquestion) · [`plan.outsideRepoPlans`](#planoutsiderepoplans) · [`research.steer`](#researchsteer) · [`research.uncommittedChanges`](#researchuncommittedchanges) · [`research.artifact`](#researchartifact) · [`roadmap.publish`](#roadmappublish) · [`pr.state`](#prstate) · [`diff.comments`](#diffcomments) · [`update.mode`](#updatemode) · [`update.notify`](#updatenotify)
 
 ## Fewer questions
 
