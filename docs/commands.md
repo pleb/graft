@@ -2,26 +2,9 @@
 
 [Choose a workflow](./workflows.md) · [Shared arguments](#shared-arguments) · [Checks](#checks) · [Pull requests](#pull-requests) · [Stacked PRs](#roadmaps)
 
-| What you want to do             | Command                                   | What you get by default                                  |
-| ------------------------------- | ----------------------------------------- | -------------------------------------------------------- |
-| **Plan and build**              |                                           |                                                          |
-| Investigate a question          | [`/graft:research`](#graftresearch)       | A report you can use for planning                        |
-| Review a plan before building   | [`/graft:plan`](#graftplan)               | A saved plan split into milestones                       |
-| Split a project across PRs      | [`/graft:roadmap`](#graftroadmap)         | A roadmap and individually testable child plans          |
-| Build a saved plan              | [`/graft:orchestrate`](#graftorchestrate) | Reviewed commits, checks and a draft PR                  |
-| Plan and build together         | [`/graft:execute`](#graftexecute)         | You answer planning questions. Graft opens a draft PR.   |
-| Leave the decisions to Graft    | [`/graft:yolo`](#graftyolo)               | A record of the decisions and a PR ready for review      |
-| **Review and ship**             |                                           |                                                          |
-| Comment line by line            | [`/graft:diff`](#graftdiff)               | A private page where you can discuss changes with Claude |
-| Open or update a PR             | [`/graft:pr`](#graftpr)                   | A new draft or a rewritten title and description         |
-| Get a second opinion            | [`/graft:review`](#graftreview)           | Findings from two reviewers, with severity ratings       |
-| **Change and update your copy** |                                           |                                                          |
-| Bring in updates                | [`/graft:update`](#graftupdate)           | A summary to review before merging                       |
-| Teach Graft a rule              | [`/graft:modify`](#graftmodify)           | A change that Graft keeps across updates                 |
-| Find rules in past corrections  | [`/graft:tune`](#grafttune)               | Suggestions from the last 14 days                        |
-| **Settings and removal**        |                                           |                                                          |
-| Change a default                | [`/graft-settings`](#graft-settings)      | A settings pane with per-repo overrides                  |
-| Remove Graft                    | [`/graft:uninstall`](#graftuninstall)     | A chance to check local files before deletion            |
+![Commands grouped by task. Prepare with /graft:research, /graft:plan and /graft:roadmap. Build with /graft:orchestrate, /graft:execute and /graft:yolo. Review and ship with /graft:diff, /graft:review and /graft:pr. Customise with /graft-settings, /graft:modify and /graft:tune. Maintain your copy with /graft:update and /graft:uninstall.](./assets/commands.svg)
+
+[`/graft:research`](#graftresearch) · [`/graft:plan`](#graftplan) · [`/graft:roadmap`](#graftroadmap) · [`/graft:orchestrate`](#graftorchestrate) · [`/graft:execute`](#graftexecute) · [`/graft:yolo`](#graftyolo) · [`/graft:diff`](#graftdiff) · [`/graft:review`](#graftreview) · [`/graft:pr`](#graftpr) · [`/graft-settings`](#graft-settings) · [`/graft:modify`](#graftmodify) · [`/graft:tune`](#grafttune) · [`/graft:update`](#graftupdate) · [`/graft:uninstall`](#graftuninstall)
 
 ## Shared arguments
 
