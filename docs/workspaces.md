@@ -53,5 +53,3 @@ You can also [start with research](./workflows.md#i-need-to-understand-the-probl
 Put the command to add the repo in `products/CLAUDE.md` or a parent folder's `CLAUDE.md`. Without a command, Graft asks you for one. [`/graft:yolo`](./commands.md#graftyolo) stops instead.
 
 For a brand new repo, the command must create at least one commit and set up an `origin` that Graft can push to.
-
-Back to the [README](../README.md).

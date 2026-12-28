@@ -205,5 +205,3 @@ To stop adding it:
 Check the proposed changes before you approve them. They should cover the instructions that add the guide as well as the entry in `MODS.md`. Deleting a row from `MODS.md` yourself removes the record, but Graft keeps behaving the same way.
 
 If you keep correcting Graft in the same way, [`/graft:tune`](./commands.md#grafttune) finds those corrections in your recent runs and lets you choose which to turn into changes.
-
-Back to the [README](../README.md).
