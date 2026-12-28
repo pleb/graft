@@ -303,7 +303,7 @@ Then load the update:
 
 Run it in your clone of the interstock and Graft raises the merge as a PR instead of pushing it to the version's branch. Merge that PR with a merge commit. Colleagues can get the update after that.
 
-Upgrade your own copy first when the team copy is already on a later version than yours. [Maintain the team copy](./interstocks.md#maintain-the-team-copy) has the steps for moving a team copy to a new version, and for testing one on `next`.
+Upgrade your own copy first when the team copy is already on a later version than yours. See [Choose a version](./interstocks.md#choose-a-version) to change the version your team follows.
 
 #### The stock repo
 
@@ -339,7 +339,7 @@ Graft doesn't offer `next`, so you have to name it. It shows what comes in and a
 
 To join from `main`:
 
-1. If your copy gets its updates from a team copy, [move the team copy first](./interstocks.md#test-the-next-version).
+1. If your copy gets its updates from a team copy, [move the team copy first](./interstocks.md#change-versions).
 2. Run plain `/graft:update`, then `/reload-plugins`. Older copies of `main` don't accept the name `next`.
 3. Run `/graft:update next`. The move starts from a clean copy, like any [upgrade from `main`](#new-versions).
 

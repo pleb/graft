@@ -146,7 +146,7 @@ Run `/graft:update` again. Leave `~/.my-graft` intact so Graft can resume the up
 
 - **Git won't overwrite a file.** Move the named file outside the clone, then retry.
 - **Moving from `main` to `next`.** If Graft doesn't resume the move, run `/graft:update next`.
-- **Team copy.** Retry in the team clone. See [Upgrade a team copy](./interstocks.md#upgrade-to-a-new-version).
+- **Team copy.** Retry in the team clone. See [Upgrade a team copy](./interstocks.md#change-versions).
 
 ### Go back after an upgrade
 
