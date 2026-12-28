@@ -32,7 +32,7 @@ Before you start, make sure you have the following.
 Open Claude Code in your terminal, in VS Code or in the Claude desktop app (Code mode). Paste the following prompt to install Graft.
 
 ```text
-Claude, install Graft https://raw.githubusercontent.com/pleb/graft/v1/agent-install.md
+Claude, install Graft https://raw.githubusercontent.com/pleb/graft/next/agent-install.md
 ```
 
 When it finishes, run `/reload-plugins` to load Graft.
