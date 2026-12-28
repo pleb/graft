@@ -1,10 +1,12 @@
 # Customise Graft
 
-![Add instructions to a single task, use /graft-settings for a built-in preference or use /graft:modify for a new rule. Approve the plan before Graft edits your copy. Two agents review the change before Graft pushes it. Graft uses MODS.md to preserve the rule during updates. Ask /graft:modify to revise it and run /reload-plugins after each change.](./assets/customise.svg)
+[Interstocks](./interstocks.md#change-how-the-teams-graft-works)
+
+![Use /graft:modify to add a rule. Approve the plan before Graft edits your copy. Two agents review the change before Graft pushes it. Graft uses MODS.md to preserve the rule during updates. Ask /graft:modify to revise it and run /reload-plugins after each change.](./assets/customise.svg)
 
 ## Topics
 
-[Pull requests](#pull-requests) · [Planning and development](#planning-and-development) · [Testing](#testing) · [Finished plans](#finished-plans) · [Personal preferences](#personal-preferences) · [Change your mind](#change-your-mind) · [Interstocks](#interstocks)
+[Pull requests](#pull-requests) · [Planning and development](#planning-and-development) · [Testing](#testing) · [Finished plans](#finished-plans) · [Flat file list](#start-the-diff-file-list-flat) · [Change your mind](#change-your-mind)
 
 Pick an example and paste the prompt into Claude Code. Edit it to suit your project.
 
@@ -14,25 +16,13 @@ Pick an example and paste the prompt into Claude Code. Edit it to suit your proj
 
 ### Change when Graft opens a PR
 
-For one task, add `no PR` to your request.
-
-```text
-/graft:execute Add a PDF download to the invoice page, no PR
-```
-
-To make that the default across all workflows, including yolo and roadmaps, use this prompt.
-
 ```text
 /graft:modify Only open a pull request when I ask for one.
 ```
 
-After you approve the plan and run `/reload-plugins`, try a task without mentioning a PR. Graft should stop after the checks and report. When you want a PR, ask for it.
+After you approve the plan and run `/reload-plugins`, try a task without mentioning a PR. Graft should stop after the checks and report.
 
-```text
-/graft:execute Add a date filter to the invoice history and open a PR.
-```
-
-Graft still pushes commits to an existing PR unless you say `no PR`.
+This rule affects new PRs across all workflows. Graft still pushes commits to existing PRs.
 
 ### Add a testing guide
 
@@ -128,19 +118,7 @@ Git can't recover deleted plans it never tracked.
 /graft:modify At the end of a run, delete a plan file and its screenshots once every milestone is done and any PR is raised. Leave a roadmap's child plans in its folder. Delete the folder and its screenshots once every child has merged and the end-to-end checks pass. Never delete a plan git tracks, or a backup of a plan.
 ```
 
-## Personal preferences
-
-[One question at a time](#answer-one-planning-question-at-a-time) · [Flat file list](#start-the-diff-file-list-flat)
-
-### Answer one planning question at a time
-
-```text
-/graft-settings
-```
-
-Set [`plan.questionsPerRound`](./settings.md#planquestionsperround) to `1` in [your defaults or a single repo](./settings.md#change-a-setting). This applies to planning and research.
-
-### Start the diff file list flat
+## Start the diff file list flat
 
 ```text
 /graft:modify New /graft:diff pages start with the flat file list.
@@ -165,9 +143,3 @@ Set [`plan.questionsPerRound`](./settings.md#planquestionsperround) to `1` in [y
 Deleting a row from `~/.my-graft/MODS.md` alone leaves the instructions in place.
 
 If you keep making the same corrections, [`/graft:tune`](./commands.md#grafttune) finds them in recent runs and lets you choose which ones to keep.
-
-## Interstocks
-
-![Start Claude Code in your project to change your private copy or in the interstock repo to change Graft for your team. After approval and review, Graft records personal changes in MODS.md and pushes them to your repo. Shared changes go in INTERSTOCK-MODS.md and a pull request. After it merges, teammates run /graft:update.](./assets/customise-team.svg)
-
-[Set up a team copy](./interstocks.md#set-up-the-team-copy) · [Join a team](./interstocks.md#join-a-team) · [Maintain the team copy](./interstocks.md#maintain-the-team-copy)

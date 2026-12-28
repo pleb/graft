@@ -36,7 +36,9 @@ Once merged, everyone can run `/graft:update` in their projects to get the chang
 
 ### Change how the team's Graft works
 
-Describe the change you want in the interstock repo.
+![Start Claude Code in your project to change your private copy or in the interstock repo to change Graft for your team. After approval and review, Graft records personal changes in MODS.md and pushes them to your repo. Shared changes go in INTERSTOCK-MODS.md and a pull request. After it merges, teammates run /graft:update.](./assets/customise-team.svg)
+
+For example, ask Graft to add a rollback milestone to your team’s plans.
 
 ```text
 /graft:modify When a plan includes a database migration, add a rollback milestone.

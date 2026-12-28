@@ -181,7 +181,7 @@ Plans and builds in one session, then raises pull requests as `/graft:orchestrat
 You answer the planning questions. Graft reviews the plan and starts building in the same conversation. Unlike `/graft:plan`, it doesn't ask first whether to review the plan. If planning didn't raise a question for you, Graft asks whether to go ahead before it builds. Name a finished plan and it goes straight to the build.
 
 - **When to use it.** Use it for work small enough that the plan and the build fit in one conversation. There is no `/clear` in between. For bigger work, or to read the plan before any code changes, [plan first](./workflows.md#i-want-to-read-the-plan-first), then run `/graft:orchestrate`.
-- **Pull requests.** Graft pushes the branch and raises or updates the PR by the same [pull request rules](#pull-requests) as `/graft:orchestrate`, including for a repo with no GitHub remote. Add a PR request, such as `raise a ready PR`, to guide it, or [`no PR`](./customise.md#change-when-graft-opens-a-pr) to skip it.
+- **Pull requests.** Graft pushes the branch and raises or updates the PR by the same [pull request rules](#pull-requests) as `/graft:orchestrate`, including for a repo with no GitHub remote. Add a PR request, such as `raise a ready PR`, to guide it, or `no PR` to skip it.
 - **Checks.** The same [rules for checks](#checks) apply. Graft asks for permission during planning when a check would affect something outside the repo.
 
 ### /graft:yolo
