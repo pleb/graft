@@ -1,42 +1,40 @@
 # Graft commands
 
-Every Graft command, with its arguments. In each signature, square brackets mark an optional argument, `|` separates the choices, and `(default)` marks the one used when you give none. Arguments are free text, and Graft picks out the issues and reviewer model wherever they appear, so `/graft:plan add a dark mode #12 sonnet` names a topic, an issue and a reviewer model.
+[Choose a workflow](./workflows.md) · [Shared arguments](#shared-arguments) · [Checks](#checks) · [Pull requests](#pull-requests) · [Stacked PRs](#roadmaps)
 
-Your clone is `~/.my-graft`, the local copy of your private `my-graft` repo that Claude Code loads Graft from.
-
-[Shared arguments](#shared-arguments) explains the issues and reviewer model arguments that several commands take.
-
-**Plan and build**
-
-- [`/graft:research`](#graftresearch): investigate a question before planning
-- [`/graft:plan`](#graftplan): write a plan with you
-- [`/graft:roadmap`](#graftroadmap): plan work too big for one plan as a roadmap of child plans
-- [`/graft:orchestrate`](#graftorchestrate): build a plan with agents, reviewed as it goes
-- [`/graft:execute`](#graftexecute): plan and build in one run
-- [`/graft:yolo`](#graftyolo): plan, build and raise a PR, asking only when unclear
-
-**Review and ship**
-
-- [`/graft:diff`](#graftdiff): comment on your branch's changes line by line
-- [`/graft:pr`](#graftpr): raise or update a pull request
-- [`/graft:review`](#graftreview): review a pull request or your branch
-
-**Change and update your copy**
-
-- [`/graft:update`](#graftupdate): merge upstream changes into your clone
-- [`/graft:modify`](#graftmodify): change your copy of Graft
-- [`/graft:tune`](#grafttune): find mods from corrections you repeat
-
-**Settings and removal**
-
-- [`/graft-settings`](#graft-settings): edit settings in a pane
-- [`/graft:uninstall`](#graftuninstall): remove Graft
+| What you want to do             | Command                                   | What you get by default                                  |
+| ------------------------------- | ----------------------------------------- | -------------------------------------------------------- |
+| **Plan and build**              |                                           |                                                          |
+| Investigate a question          | [`/graft:research`](#graftresearch)       | A report you can use for planning                        |
+| Review a plan before building   | [`/graft:plan`](#graftplan)               | A saved plan split into milestones                       |
+| Split a project across PRs      | [`/graft:roadmap`](#graftroadmap)         | A roadmap and individually testable child plans          |
+| Build a saved plan              | [`/graft:orchestrate`](#graftorchestrate) | Reviewed commits, checks and a draft PR                  |
+| Plan and build together         | [`/graft:execute`](#graftexecute)         | You answer planning questions. Graft opens a draft PR.   |
+| Leave the decisions to Graft    | [`/graft:yolo`](#graftyolo)               | A record of the decisions and a PR ready for review      |
+| **Review and ship**             |                                           |                                                          |
+| Comment line by line            | [`/graft:diff`](#graftdiff)               | A private page where you can discuss changes with Claude |
+| Open or update a PR             | [`/graft:pr`](#graftpr)                   | A new draft or a rewritten title and description         |
+| Get a second opinion            | [`/graft:review`](#graftreview)           | Findings from two reviewers, with severity ratings       |
+| **Change and update your copy** |                                           |                                                          |
+| Bring in updates                | [`/graft:update`](#graftupdate)           | A summary to review before merging                       |
+| Teach Graft a rule              | [`/graft:modify`](#graftmodify)           | A change that Graft keeps across updates                 |
+| Find rules in past corrections  | [`/graft:tune`](#grafttune)               | Suggestions from the last 14 days                        |
+| **Settings and removal**        |                                           |                                                          |
+| Change a default                | [`/graft-settings`](#graft-settings)      | A settings pane with per-repo overrides                  |
+| Remove Graft                    | [`/graft:uninstall`](#graftuninstall)     | A chance to check local files before deletion            |
 
 ## Shared arguments
 
-`[issues]` takes GitHub issues as `#N`, `owner/repo#N` or an issue URL. Graft reads each one and links it as Resolves (the work closes it) or Related (linked only). A pull request raised later carries a `Resolves` line for each open Resolves issue.
+Type the command followed by your request in Claude Code. For example, to plan a change for issue #42 and use Sonnet for reviews, run this in the issue's repo.
 
-`[reviewer model]` picks the model for the reviewer agents: `fable`, `opus` or `sonnet`. Without one, Graft uses [`common.reviewerModel`](./settings.md#commonreviewermodel), which defaults to `opus`.
+```text
+/graft:plan Export only orders that match the current filters. #42 sonnet
+```
+
+In the signatures below, brackets mark optional arguments, `|` separates choices and `(default)` shows the built-in default. Leave those symbols out of your request. Where a command accepts issues or a reviewer model, put them anywhere in the request.
+
+- **Issues.** Use `#42`, `owner/repo#42` or a GitHub issue URL. Graft reads each issue. Choose **Resolves** to close it when the PR merges or **Related** to link it only. The PR includes a `Resolves` line for each open issue it closes.
+- **Reviewer model.** Choose `sonnet`, `opus` or `fable` for the reviewer agents. Otherwise Graft uses [`common.reviewerModel`](./settings.md#commonreviewermodel), initially `opus`.
 
 ## Plan and build
 
@@ -46,11 +44,14 @@ Your clone is `~/.my-graft`, the local copy of your private `my-graft` repo that
 /graft:research [research path | research name | question] [issues] [reviewer model: sonnet | opus (default) | fable]
 ```
 
-Investigates a question with you before anything is planned, and never changes code. Researcher agents read code and sources, experimenter agents run code in throwaway git worktrees, and an adversarial reviewer challenges what they found before the research concludes. The report is written to `.claude/graft/research/<name>/report.md` as the research goes. Pass its name to `/graft:plan` or `/graft:execute` to plan from it, or pass it back to `/graft:research` to continue.
-
 ```text
-/graft:research which testing framework should we use? compare maintainability, speed and ecosystem
+/graft:research Why do large order exports time out? Compare the time spent
+querying orders with the time spent writing the CSV. Use generated data.
 ```
+
+Researchers read the code and other sources. Experimenters run code in temporary Git worktrees. An adversarial reviewer challenges the findings. Your project code stays unchanged.
+
+Graft writes the report as it goes to `.claude/graft/research/<name>/report.md`. Give the report name to `/graft:research` to continue, or to `/graft:plan`, `/graft:roadmap`, `/graft:execute` or `/graft:yolo` to use the findings.
 
 ### /graft:plan
 
@@ -58,11 +59,22 @@ Investigates a question with you before anything is planned, and never changes c
 /graft:plan [plan path | plan name | research path | research name | topic] [issues] [reviewer model: sonnet | opus (default) | fable]
 ```
 
-Works out a plan with you, starting from a one-line topic, a full spec or a research report. Graft reads the code the request touches and asks questions in rounds until the approach is settled, then writes it to `.claude/graft/plans/<name>.md` in the repo, split into milestones (steps small enough to build and check one at a time). The first time, it asks whether git should ignore that folder. Name an existing plan to revise it. When you describe how screenshots should be taken, the plan records it, and that guides the screenshots `/graft:orchestrate` takes for the PR. When a check would affect something outside the repo, it asks whether to allow it once and records your answer.
+```text
+/graft:plan Move order exports to a background job. Make retries safe
+if the browser loses the response after the job starts.
+```
+
+Start with a sentence, a spec or a research report. Graft reads the relevant code and asks questions in rounds. It saves the agreed approach in `.claude/graft/plans/<name>.md`, split into milestones you can build and check individually. The first time, Graft asks whether Git should ignore the folder.
+
+Describe any screenshots you want in the PR. The plan records those instructions and any [permission you give for external checks](#checks).
+
+For a plan saved as `background-exports.md`, ask for a revision like this.
 
 ```text
-/graft:plan deployment of the static site under /web to an azure static website using bicep
+/graft:plan background-exports Add a test for two retries arriving together.
 ```
+
+When you're ready to build, run `/clear`, then [`/graft:orchestrate background-exports`](#graftorchestrate).
 
 ### /graft:roadmap
 
@@ -70,17 +82,29 @@ Works out a plan with you, starting from a one-line topic, a full spec or a rese
 /graft:roadmap [roadmap name | plan path | plan name | research path | research name | topic] [issues] [reviewer model: sonnet | opus (default) | fable] [publish: local (default) | github]
 ```
 
-Plans work too big for one plan, working with you as `/graft:plan` does. It never changes code. It writes a parent plan to `.claude/graft/plans/<name>/roadmap.md` and one plan per child beside it, each child able to merge and be tested on its own. The parent lists the children in run order, the contracts they share, and the end-to-end checks to run once every child has merged. Children that change the same repo stack on each other in run order.
+```text
+/graft:roadmap Redesign the customer portal. Split the layout, account roles
+and invoice page into separate PRs. Restrict invoices to billing admins.
+```
 
-Ask it to research first and it runs `/graft:research` before planning. Across repos, run it from the folder that holds them, with [`plan.outsideRepoPlans`](./settings.md#planoutsiderepoplans) set to `here`.
+Graft plans with you and leaves the code unchanged. Ask it to research first to run [`/graft:research`](#graftresearch) before planning. For [work across repos](./workspaces.md), start in their parent folder and set [`plan.outsideRepoPlans`](./settings.md#planoutsiderepoplans) to `here`.
 
-Name a roadmap, or one child as `<roadmap>/<child>`, to revise it. A change to a built child becomes new milestones on the child that owns the code. A new feature, or new work on a merged child, becomes a new child.
+In `.claude/graft/plans/<name>/`, you'll find two kinds of files.
 
-With `github` in the arguments, or [`roadmap.publish`](./settings.md#roadmappublish) set to `github`, it also publishes the plans as a parent issue (the first issue you name, or a new one) with one sub-issue per child, linked by blocked-by. A parent issue you name keeps its text, with the roadmap in a marked section at its end. Each publish rewrites the issues from the plan files, so edit the plans, not the issues. Publishing needs `gh` 2.94.0 or later.
+- **`roadmap.md`** lists the build order, shared contracts and end-to-end checks for the merged result.
+- **Child plans** describe changes you can test and merge individually. Children touching the same repo build on each other as [stacked PRs](#roadmaps).
+
+To revise the whole roadmap, give its name. To revise one child, use `<roadmap>/<child>`. If a fix affects work already built, Graft adds milestones to the child that owns that code. New features and changes to merged work get a new child.
+
+**Publish to GitHub** by adding `github` or setting [`roadmap.publish`](./settings.md#roadmappublish) to `github`. You'll need `gh` 2.94.0 or later.
 
 ```text
-/graft:roadmap align the mobile app with the new web designs #42 github
+/graft:roadmap portal-redesign #42 github
 ```
+
+Graft appends the roadmap to the first issue you name, preserving its text, or creates a parent issue if you omit the number. Each child gets a sub-issue with dependencies marked **blocked by**. Once linked, the roadmap publishes revisions by default. Add `local` to keep a revision on your machine.
+
+Edit the plan files. Publishing again replaces the roadmap section and child issue descriptions from those files.
 
 ### /graft:orchestrate
 
@@ -88,78 +112,84 @@ With `github` in the arguments, or [`roadmap.publish`](./settings.md#roadmappubl
 /graft:orchestrate [plan path | plan name | task] [issues] [reviewer model: sonnet | opus (default) | fable]
 ```
 
-Builds a finished plan, or a task list you give it, on a branch, reviews the changes and raises a pull request for each GitHub repo it changed.
-
-Run `/clear` between `/graft:plan` and `/graft:orchestrate`, so the build starts with an empty context. Then name the plan:
+After planning, run `/clear` to start with fresh context. Give Graft a plan name, a [roadmap](#roadmaps) or a list of tasks.
 
 ```text
-/graft:orchestrate dark-mode
+/graft:orchestrate background-exports
 ```
 
-To build it without a pull request:
+Graft builds and reviews the changes, runs checks and opens a draft PR by default. To review the commits locally first, add `no PR`.
 
 ```text
-/graft:orchestrate dark-mode no PR
+/graft:orchestrate background-exports no PR
 ```
 
-To open the pull request as ready for review and link the issue it closes:
+To open a PR ready for review and close an issue when it merges, say so in the request.
 
 ```text
-/graft:orchestrate dark-mode raise a ready PR that resolves #42
+/graft:orchestrate background-exports Raise a ready PR that resolves #42.
 ```
+
+[Branches and commits](#branches-and-commits) · [Reviews](#reviews) · [Checks](#checks) · [Pull requests](#pull-requests) · [Roadmaps](#roadmaps)
 
 #### Branches and commits
 
-- When you start on the default branch, or on the base the plan records, Graft creates a feature branch. On any other branch, it stays there.
-- When the plan records a base branch for a repo, the feature branch starts from that base and saves it, so `/graft:pr` opens the PR against it. If you're on a branch that doesn't include that base, Graft asks what to do.
-- A worker agent implements each milestone and Graft commits it.
+On the default branch or the base named in your plan, Graft creates a feature branch. On another branch, it stays there. If that branch lacks commits from the planned base, Graft asks how to proceed.
+
+Graft starts new branches from the planned base when given and saves it for [`/graft:pr`](#graftpr). A worker implements each milestone. Graft commits it before review and commits review fixes separately.
 
 #### Reviews
 
-A reviewer checks each batch of changes. An adversarial reviewer joins risky reviews. By the end, both reviewers have covered the milestone changes.
+A reviewer checks each substantial batch of changes. Before building on a risky change, Graft brings in an adversarial reviewer too. This includes changes to contracts, schemas, stored data, security and code called from outside the plan.
 
-Graft commits a milestone before it's reviewed. It starts a review once the unreviewed changes are substantial, or before it builds on a risky one. A change is risky when it affects a contract, a schema, stored data, security, or existing code that something outside the plan calls. Review fixes get their own commits.
-
-Once the milestones are built, comment and docs editors tidy the branch. A final review then covers every commit that hasn't been reviewed, the tidying included. Graft checks the fixes from that last review itself.
+After the milestones, editors tidy comments and documentation. A final review covers any remaining commits, including those edits. By the end, both reviewers have covered the milestone changes. Graft checks the final fixes itself.
 
 #### Checks
 
-After the reviews, Graft runs the repo's tests and other checks on the result. An agent runs each of the plan's manual checks (its hands-on checks) that it can, and the report lists the rest for you. You can also [choose which checks to run yourself](./customise.md#leave-some-manual-checks-to-me).
+Graft runs the repo's tests and other checks after review. An agent tries the plan's hands-on checks and lists anything left for you in the report. You can [reserve specific checks for yourself](./customise.md#leave-some-manual-checks-to-me).
 
-A check that affects something outside the repo, such as sending a message, deploying or writing to a shared database, runs only when the plan records your permission or you give it in the arguments, naming the target and the action. Permission covers one attempt, recorded in `.claude/graft/external-checks.md`. Without it, the report lists the check for you. Graft asks before another attempt unless you give new permission. A check whose last attempt failed is flagged in the report and the pull request.
+**Permission for external checks covers one attempt.** For actions such as deploying, sending a message or writing to a shared database, name the action and target during planning or in the command.
+
+```text
+/graft:orchestrate background-exports You may send one test export email
+to the staging mail catcher. Leave production checks to me.
+```
+
+Graft records attempts in `.claude/graft/external-checks.md`. Without permission, it leaves the check for you. A failed attempt appears in the report and PR. Before retrying, Graft needs fresh permission. [Check the external system first](./troubleshooting.md#a-run-was-interrupted).
 
 #### Pull requests
 
-What Graft pushes depends on the repo and what you ask for:
+| Situation                        | What Graft does                                                                                                                                                                 |
+| -------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| No open PR                       | Pushes the branch and opens a draft unless you request a ready PR or change [`pr.state`](./settings.md#prstate).                                                                |
+| Open PR                          | Pushes commits. It asks if it's unclear whether to rewrite the title and body. It keeps the state unless you specify one and asks before switching to a different planned base. |
+| You or the plan specify `no PR`  | Keeps commits local and leaves any open PR alone unless you request a push. **Roadmap branches still get pushed.**                                                              |
+| No GitHub remote                 | Skips the push and PR for that repo and explains why in the report.                                                                                                             |
+| [Several repos](./workspaces.md) | Opens a PR in each changed GitHub repo and links them together.                                                                                                                 |
 
-- **No open PR on the branch.** Graft pushes the branch and opens a PR, as a draft unless you ask for a ready one or change [`pr.state`](./settings.md#prstate).
-- **An open PR on the branch.** Graft pushes the new commits, or pushes them and rewrites the PR's title and body. It asks when it can't tell which. The PR stays draft or ready unless you name a state. When its base differs from the one the plan records, Graft asks before changing it.
-- **You say `no PR`,** or the plan records that you don't want one. Graft doesn't open a PR, and the commits stay on your machine. If the branch already has an open PR, Graft leaves it alone unless you say to push. Roadmaps [work differently](#roadmaps).
-- **No GitHub remote.** Graft doesn't push that repo or raise a PR for it, and the report says so.
-- **Several repos.** Each repo gets its own PR, linked to the others. See [Work across repos](./workspaces.md).
-
-You can add other guidance for the PR to the arguments. The PR includes screenshots when the work changes a UI Graft can capture. Before and after shots of the same screen sit side by side in a table.
+Include instructions for the PR description in your request. For UI changes Graft can capture, the PR shows the same screen before and after, side by side.
 
 #### Roadmaps
 
-Name a roadmap from [`/graft:roadmap`](#graftroadmap) and Graft builds the children as stacked PRs. [I need several pull requests](./workflows.md#i-need-several-pull-requests) walks through one.
+```text
+/graft:orchestrate portal-redesign
+```
 
-Before the build:
+Keep the [roadmap](#graftroadmap) folder outside a repo or ignored by Git. Each repo needs a GitHub remote. Graft reports missing remotes, and a child that changes only a repo without one can't finish.
 
-- The roadmap's folder must be ignored by git or outside a repo.
-- Each repo needs a GitHub remote. Graft reports a repo without one, and a child that changes only that repo never counts as built.
-- At the start it asks how to move between children: ask at each checkpoint, continue automatically, or let the agent choose where to stop.
-- Name one child as `<roadmap>/<child>` to run only that child. A child you stopped part-way carries on from the milestones it already holds.
+Choose whether to pause after each child, continue automatically or let Graft decide where to stop. To build or resume just one child, name it directly.
 
-During the build:
+```text
+/graft:orchestrate portal-redesign/account-roles
+```
 
-- Each child's `<roadmap>/<child>` branch starts from the branch of the previous unmerged child that changes the same repo, so no child waits for a merge.
-- A child runs once the children it needs are built (milestones done, checks passed, PRs raised). A check you chose to go on with while it fails doesn't hold it back, and neither does a PR you said not to raise.
-- It raises a PR for every child unless you say not to. It still pushes the branch of a child that gets no PR.
-- A fix to code from a lower child is committed on that child's branch, then merged up the stack. Graft pushes the branches this changes once their checks pass, which adds commits to their open PRs.
-- A Progress table in `roadmap.md`, and in the parent issue when the roadmap is published, shows each child's state.
+Follow the **Progress** table in `roadmap.md` or the published parent issue. See the [customer portal walkthrough](./workflows.md#i-need-several-pull-requests) for an example.
 
-Once every child is built:
+- **Dependencies.** A child can start when its dependencies have finished their milestones, passed checks and opened PRs. You can accept a failing check or skip a PR. **Graft still pushes the branch with `no PR`.**
+- **Branches.** Each `<roadmap>/<child>` branch starts from the previous unmerged child in the same repo. You can review one PR while Graft builds the next.
+- **Fixes.** Graft fixes earlier work on the branch that owns it, merges the fix up the stack and pushes the affected branches after checks pass.
+
+**After all children are built**
 
 1. Graft offers to run the end-to-end checks on the top of each repo's stack, and its report lists the merge order.
 2. Merge the PRs bottom up, each with a merge commit, deleting its branch so GitHub retargets the next PR.
@@ -172,17 +202,16 @@ Once every child is built:
 /graft:execute [plan path | plan name | research path | research name | topic] [issues] [reviewer model: sonnet | opus (default) | fable] [pr request]
 ```
 
-Plans and builds in one session, then raises pull requests as `/graft:orchestrate` does.
-
 ```text
-/graft:execute add a dark mode toggle to the settings page
+/graft:execute Export all orders that match the filters across every page.
+Keep the CSV columns unchanged. Add a test with two pages of results.
 ```
 
-You answer the planning questions. Graft reviews the plan and starts building in the same conversation. Unlike `/graft:plan`, it doesn't ask first whether to review the plan. If planning didn't raise a question for you, Graft asks whether to go ahead before it builds. Name a finished plan and it goes straight to the build.
+Answer the planning questions. Graft automatically reviews the plan and starts building in the same conversation. If planning raised no questions, it asks before building. Give it a finished plan to go straight to the build.
 
-- **When to use it.** Use it for work small enough that the plan and the build fit in one conversation. There is no `/clear` in between. For bigger work, or to read the plan before any code changes, [plan first](./workflows.md#i-want-to-read-the-plan-first), then run `/graft:orchestrate`.
-- **Pull requests.** Graft pushes the branch and raises or updates the PR by the same [pull request rules](#pull-requests) as `/graft:orchestrate`, including for a repo with no GitHub remote. Add a PR request, such as `raise a ready PR`, to guide it, or `no PR` to skip it.
-- **Checks.** The same [rules for checks](#checks) apply. Graft asks for permission during planning when a check would affect something outside the repo.
+The same [checks](#checks) and [PR options](#pull-requests) apply as for `/graft:orchestrate`. Graft asks about external checks during planning. Add `no PR` to keep a single plan's commits local or `raise a ready PR` to skip the draft.
+
+For larger changes or a pause before coding, [plan and build in separate conversations](./workflows.md#i-want-to-read-the-plan-first).
 
 ### /graft:yolo
 
@@ -190,32 +219,21 @@ You answer the planning questions. Graft reviews the plan and starts building in
 /graft:yolo [plan path | plan name | research path | research name | topic] [issues] [reviewer model: sonnet | opus (default) | fable] [pr guidance]
 ```
 
-Runs `/graft:execute` and makes the calls you would usually make, ending in a pull request that's ready for review.
-
 ```text
-/graft:yolo add a dark mode toggle to the settings page
+/graft:yolo Test order exports with commas, quotes and line breaks in names.
+Read the CSV back and check each name. Only edit tests.
 ```
 
-Graft makes the planning decisions and records them in the plan. It asks only when the request is unclear. The plan's `## Decisions` lists each decision it makes without asking, those made during the build included.
+Graft asks only when the request is unclear. It records its planning and build choices in the plan's **Decisions** section.
 
-**Your uncommitted changes.** Before it starts, Graft sorts them:
+**Check your working tree first.** Graft commits related changes on its branch and stashes unrelated changes. It skips files that look like secrets, such as `.env`, stashing tracked changes and leaving untracked files in place.
 
-- Changes related to the work are committed on its branch.
-- Unrelated changes are stashed. Once the run's PR work has settled, whether or not it raised a PR, Graft puts the stash back if it applies cleanly. Otherwise its closing summary names the stash it left.
-- Files that look like secrets, such as `.env`, are never committed. Untracked ones stay where they are, and changes to tracked ones are stashed.
+After the run, even with `no PR`, Graft restores the stash if it applies cleanly. If it can't, or a stopped run leaves uncommitted work, the report names the stash.
 
-**Pull requests.** Graft pushes the branch and raises or updates the PR by the same [pull request rules](#pull-requests) as `/graft:orchestrate`, including for a repo with no GitHub remote, with these differences:
-
-- A PR is ready for review unless the arguments name a state. That includes a draft the branch already has open.
-- Graft decides for itself whether to update an open PR or only push to it.
-
-Graft doesn't merge the PR. The PR has screenshots when Graft can capture them.
-
-**Checks.** It never asks to run a check that affects something outside the repo. Without your permission, or once that is used, it lists the check in its report.
-
-**When it can't go on.** Graft stops for something it can't get past, such as missing credentials or a failure a fix doesn't clear. It doesn't raise a PR for the unfinished work. If the stop leaves uncommitted changes, Graft leaves your stash alone and names it in the report.
-
-**Roadmaps.** Given a roadmap, it runs each runnable child in turn without asking how to move between them. It runs only the automated end-to-end checks, and leaves the roadmap's parent issue and the issues it resolves open, and its folder in place.
+- **Pull requests.** The usual [PR options](#pull-requests) apply, but Graft marks even an existing draft **ready for review** unless you specify a state. It decides whether to rewrite an open PR or just push commits. You merge it.
+- **External checks.** Graft never pauses to ask for [permission](#checks). If you haven't granted it or Graft has used it, the report leaves the check for you.
+- **Blocked work.** If credentials are missing or a fix fails to clear a blocker, Graft stops without opening a PR for unfinished work.
+- **Roadmaps.** Graft builds each available child in turn without asking where to pause. It runs only automated end-to-end checks, keeps the roadmap folder and leaves the parent issue and any issues the roadmap resolves open.
 
 ## Review and ship
 
@@ -225,7 +243,17 @@ Graft doesn't merge the PR. The PR has screenshots when Graft can capture them.
 /graft:diff [mode: batch (default) | auto]
 ```
 
-Publishes the current branch's changes against the default branch, uncommitted ones included, as a private claude.ai artifact you can comment on line by line. It needs the claude.ai Artifact tools in Claude Code. Send each comment to Claude from the page; plain comments do not reach the session. In `batch` mode, Claude replies in each thread and changes code only when you reply with a go-ahead or press Finish review. In `auto` mode, it applies each comment as it arrives. [`diff.comments`](./settings.md#diffcomments) sets the default mode.
+Run `/graft:diff` to compare your branch with the default branch, including uncommitted changes. You'll need the claude.ai Artifact tools in Claude Code.
+
+1. Open the private claude.ai artifact and comment on a line.
+2. **Send the comment to Claude** from the page. Plain comments stay on the page.
+3. In `batch` mode, read Claude's reply in the thread. Give the go-ahead there or press **Finish review** to apply changes.
+
+To apply each comment as you send it, use `auto`. Change the default with [`diff.comments`](./settings.md#diffcomments).
+
+```text
+/graft:diff auto
+```
 
 ### /graft:pr
 
@@ -233,30 +261,22 @@ Publishes the current branch's changes against the default branch, uncommitted o
 /graft:pr [guidance] [state: draft (default) | ready-state (pr.state: ready)]
 ```
 
-Pushes the branch and opens a pull request, or updates the one the branch already has open.
-
 ```text
-/graft:pr raise a ready PR
+/graft:pr Mark it ready. Explain how to test the export with two pages of orders.
 ```
 
-You usually don't need this command, because `/graft:orchestrate`, `/graft:execute` and `/graft:yolo` raise the pull request themselves. Use it after a run with `no PR`, or for a branch you built without Graft.
+Use this after `no PR` or for work you built yourself. Switch to the feature branch and commit your changes first. Graft stops on the default branch, with uncommitted changes or without a GitHub remote.
 
-Before you run it, commit your changes and switch to the branch you want to raise. It stops if the working tree has uncommitted changes, or if you're on the default branch. It needs a GitHub repo, so it can't raise a PR for a repo with no GitHub remote.
+Graft pushes your commits and follows the repo's PR template when available.
 
-**A new PR:**
+|                       | New PR                                                                         | Open PR                 |
+| --------------------- | ------------------------------------------------------------------------------ | ----------------------- |
+| Title and description | Writes both using your guidance                                                | Rewrites both           |
+| Base                  | Saved branch base or the default branch                                        | Keeps the current base  |
+| State                 | Draft unless you specify a state or change [`pr.state`](./settings.md#prstate) | Changes only on request |
+| Screenshots           | Captures the finished UI when possible                                         | Adds them on request    |
 
-- It targets the base saved on the branch (as `/graft:orchestrate` saves a plan's recorded base), else the default branch.
-- It opens in the state the arguments name, else in the state [`pr.state`](./settings.md#prstate) sets (draft by default).
-
-**An existing PR.** When the branch already has an open PR, Graft pushes your commits and rewrites its title and body instead. It keeps the PR's base, and changes its state only when the arguments name one.
-
-**The description.** Graft follows the repo's PR template when it has one. Anything else you write in the arguments is guidance for the description.
-
-**Screenshots:**
-
-- On a new PR, it attaches screenshots of the finished branch when the work changes a UI it can capture. On a branch that already has an open PR, it attaches them only when you ask.
-- It never takes before shots, because the work is already done. A PR from `/graft:orchestrate`, `/graft:execute` or `/graft:yolo` can show before and after side by side.
-- Screenshots go under a Screenshots heading, grouped under sub-headings that say what they show.
+For before and after screenshots, [ask during the build](#pull-requests). By the time you run `/graft:pr`, only the finished screen is available.
 
 ### /graft:review
 
@@ -264,7 +284,15 @@ Before you run it, commit your changes and switch to the branch you want to rais
 /graft:review [pr number | url] [reviewer model: sonnet | opus (default) | fable]
 ```
 
-Gets two reviews of a change, one from a reviewer looking for bugs and one from an adversarial reviewer looking for reasons it should not ship, and combines them into one list with a severity for each finding. Reviewing a PR needs a clone of the PR's repo. With no PR named, it offers the current branch's PR if there is one; otherwise it reviews the current branch against the default branch, plus uncommitted and untracked changes. Afterwards you can post the findings you pick to the PR as comments, or have `/graft:execute` fix them.
+```text
+/graft:review 123 sonnet
+```
+
+To review a PR, run the command in a clone of its repo with the PR number or URL.
+
+Run `/graft:review` without arguments to review your branch. Graft offers its open PR if there is one. Otherwise it compares the branch with the default branch, including uncommitted and untracked changes.
+
+One reviewer looks for bugs. An adversarial reviewer looks for reasons to hold the release. Graft combines their findings and rates each by severity. Pick which findings to post as PR comments or ask [`/graft:execute`](#graftexecute) to fix them.
 
 ## Change and update your copy
 
@@ -274,101 +302,85 @@ Gets two reviews of a change, one from a reviewer looking for bugs and one from 
 /graft:update [<version>] [mode: ask (default) | auto]
 ```
 
-Merges the latest Graft into your clone, keeping your mods, and offers you a new version when there is one.
-
 ```text
 /graft:update
 ```
 
-It takes updates from upstream: `pleb/graft`, or your organisation's [interstock](../README.md#interstocks), its shared copy of Graft. A mod is a change you made to your clone with `/graft:modify`. It needs Claude Code 2.1.273 or later.
+Review the changes, approve the merge and run `/reload-plugins` to load the update. Graft usually updates `~/.my-graft`, the local copy of your private `my-graft` repo. If you run the command inside another Graft clone, it updates that clone. Check the location Graft shows before it starts. Updates and modifications require Claude Code 2.1.273 or later.
 
-Update works on `~/.my-graft`, unless you run it in another clone of Graft, such as your team's. It tells you which one before it changes anything.
-
-If an update, an upgrade or a mod doesn't go as you expect, see [Troubleshooting](./troubleshooting.md).
+[New versions](#new-versions) · [Following `next`](#following-next) · [Going back](#going-back) · [Interrupted upgrades](#if-an-upgrade-stops-part-way)
 
 #### Your own copy
 
-- In `ask` mode it lists what is new and asks before merging. In `auto` mode it merges without asking. [`update.mode`](./settings.md#updatemode) sets the default.
-- When a conflict touches a mod, Graft resolves it so the mod's recorded intent still holds. It asks when it can't, in `auto` mode too.
-- When you have mods, a reviewer and an adversarial reviewer check the merge before it is committed.
-- The merge is pushed to your `my-graft` repo, without a PR.
+Updates come from `pleb/graft` or your [team's shared copy](./interstocks.md). Graft pushes the merge directly to your private repo.
 
-Then load the update:
-
-```text
-/reload-plugins
-```
+- **Merge automatically** with `/graft:update auto` or change [`update.mode`](./settings.md#updatemode).
+- **Keep your changes.** For each custom change (mod), Graft uses the intent recorded in `MODS.md` to resolve conflicts. It asks for help if needed, even in `auto` mode. When you have mods, two reviewers check the merge before Graft commits it.
 
 #### A team copy
 
-Run it in your clone of the interstock and Graft raises the merge as a PR instead of pushing it to the version's branch. Merge that PR with a merge commit. Colleagues can get the update after that.
-
-Upgrade your own copy first when the team copy is already on a later version than yours. See [Choose a version](./interstocks.md#choose-a-version) to change the version your team follows.
+If your team already follows a newer version, upgrade your own copy first. Run `/graft:update` inside the team clone to open a PR. Use a merge commit so colleagues can [pick up the update](./interstocks.md#bring-in-updates).
 
 #### The stock repo
 
-In a clone of `pleb/graft`, a merge is raised as a PR too. The versions there are the repo's own branches, so Graft doesn't offer an upgrade. Name a version and it gives you the git command that switches to it.
+In `pleb/graft` itself, Graft opens a PR for a merge. Versions are branches in this repo. Name a version to get the Git command to switch branches. Graft doesn't offer upgrades here.
 
 #### New versions
 
-Graft comes in versions, each on its own branch: `v1`, `v2` and so on, and `next`, which holds the version being prepared. Your clone gets its updates from the version its branch is named after. A change that removes something or alters a default waits for a new version.
+Your branch determines which updates you get. Graft saves removals and changes to defaults for a new numbered version (`v1`, `v2` and so on). [`next`](#following-next) tracks work in progress.
 
-When a newer version is out and your copy has the latest of its own, update shows what the new one changes and asks before it upgrades you, even in `auto` mode. Staying where you are doesn't change anything. On `next`, [the offer comes first](#following-next).
+Once your version is up to date, Graft explains what changes in the next release and asks before upgrading, even in `auto` mode. You can stay on your branch. On `next`, the offer comes **before** updates.
 
-An upgrade moves your copy to a new branch, pushes it and makes it the default branch of your `my-graft` repo. It leaves your old branch in place so you can go back.
+An upgrade pushes a new branch and makes it the default on your private repo. Graft keeps the old branch so you can [go back](#going-back).
 
-From `main`, the line before `v1`, the upgrade starts from a clean copy of the new version:
+Use `/graft:update <version>` to request a version. Graft moves forward one release at a time. Repeat the command for each step. Naming an older release won't switch you back.
 
-- Your settings come with you.
-- Graft lists your mods and you pick which to bring. It rebuilds each one to fit the new version. The ones you leave behind stay on `main`.
-- Graft asks which old behaviours to keep, and whether to back up or delete finished plans.
+<details>
+<summary>Upgrading from main</summary>
 
-To move to a version yourself, name it, as in `/graft:update <version>`. Graft upgrades one version at a time. If the one you name is further ahead, it offers the first step, then tells you to run the command again. Naming a lower number doesn't move you back; see [Going back](#going-back).
+Graft starts with a clean copy of the new version and brings your settings across. Pick the mods to rebuild. The others stay on `main`. Graft asks which old behaviours to keep and whether to back up or delete finished plans.
+
+</details>
 
 #### Following `next`
-
-To follow the version being prepared:
 
 ```text
 /graft:update next
 ```
 
-Until `v1` is out, `next` is its beta. It can break at any time, and it changes often. Report problems in [an issue](https://github.com/pleb/graft/issues).
+Request `next` explicitly to try the upcoming version. Until `v1` ships, this is its beta. Expect frequent changes and possible breakage. [Report problems on GitHub](https://github.com/pleb/graft/issues).
 
-Graft doesn't offer `next`, so you have to name it. It shows what comes in and asks before it moves you. For your own copy, it also makes `next` the default branch of your `my-graft` repo.
+Graft shows the changes and asks before switching. It makes `next` the default branch of your private repo.
 
-To join from `main`:
+**Joining from `main`**
 
-1. If your copy gets its updates from a team copy, [move the team copy first](./interstocks.md#change-versions).
-2. Run plain `/graft:update`, then `/reload-plugins`. Older copies of `main` don't accept the name `next`.
-3. Run `/graft:update next`. The move starts from a clean copy, like any [upgrade from `main`](#new-versions).
+1. If you get updates from a team copy, [move the team first](./interstocks.md#change-versions).
+2. Run `/graft:update`, then `/reload-plugins`. Older copies don't recognise `next`.
+3. Run `/graft:update next` for a [clean upgrade](#new-versions). Once `next` has passed `v1`, upgrade to a numbered release first.
 
-Once `next` is past `v1`, upgrade to a numbered version before you join.
+**When a release catches up with your copy**, Graft offers it before updating `next`, even in `auto` mode.
 
-When a version is out that contains the work from `next` your copy has, `/graft:update` offers it before it brings in `next`'s updates, even in `auto` mode:
+- **Move to the release** to bring your mods across and make the release the default branch, including for a team repo.
+- **Stay on `next`** to continue updating. You may pass the release and lose the option to move to it.
 
-- **Move to** the version, and your mods come with you. Graft makes the version the default branch of the repo, a team repo included.
-- **Stay on next**, and the update carries on. It can take your copy past the version, and then Graft can't move you to it.
+<details>
+<summary>Changes left on main and team branches</summary>
 
-If you joined from `main`, the move also offers you what has changed on your copy's `main` since:
+If you joined from `main`, choose which later changes on that branch to bring along. Your own copy takes them during the move. For a team copy, Graft opens a PR against `next` even if you select none. Use a merge commit, then run `/graft:update` again.
 
-- **In your own copy,** the changes you pick go in as part of the move.
-- **In a team copy,** your choices go into `next` as a PR, even if you don't pick any. Merge it with a merge commit, then run `/graft:update` again.
+When moving a team to or from `next`, if the destination branch doesn't exist on the team repo, Graft asks before pushing it directly. Colleagues can use it immediately.
 
-When you move a team copy to or from `next` and the team repo doesn't have the new branch, Graft pushes it there without a PR once you agree, and colleagues can get it straight away.
+</details>
 
 #### Going back
 
-After an upgrade, ask Claude to undo it. [Go back after an upgrade](./troubleshooting.md#go-back-after-an-upgrade) has the prompt and what happens to your mods and settings.
+After an upgrade, including a move from `main` to `next`, [ask Claude to undo it](./troubleshooting.md#go-back-after-an-upgrade).
 
-How you leave `next` depends on where you joined it:
-
-- **From `main`,** ask Claude to undo the upgrade, as above.
-- **From a numbered version,** run `/graft:update` with that version. When it is older than your copy, Graft doesn't switch for you. It gives you the commands to go back, if your clone still has the old branch.
+If you joined `next` from a numbered version, run `/graft:update` with that version. If it's older than your copy and the branch still exists locally, Graft gives you the commands to switch back.
 
 #### If an upgrade stops part-way
 
-Run `/graft:update` again, and don't clean up the clone yourself. [An upgrade stopped part-way](./troubleshooting.md#an-upgrade-stopped-part-way) says what to expect. Until the upgrade is finished, `/graft:modify` stops and tells you to run `/graft:update`, unless all that's left is a last step waiting on someone, such as a repo admin.
+Run [`/graft:update` again](./troubleshooting.md#an-upgrade-stopped-part-way). Leave the files in place. Graft pauses `/graft:modify` until the upgrade finishes unless only a final step for someone else remains, such as a repo admin's approval.
 
 ### /graft:modify
 
@@ -376,13 +388,16 @@ Run `/graft:update` again, and don't clean up the clone yourself. [An upgrade st
 /graft:modify [when... do...]
 ```
 
-Changes your copy of Graft, one mod at a time. Each mod is recorded with its intent in `MODS.md` so `/graft:update` can keep it. Describe the behaviour you want. Graft settles the change with you, implements it, has a reviewer and an adversarial reviewer check it, then commits it and pushes it to your `my-graft` repo. Run it in a clone of an interstock or of `pleb/graft` and it raises a PR instead. Like update, it needs Claude Code 2.1.273 or later.
-
 ```text
-/graft:modify after raising a pr, monitor the ci checks and fix anything that fails
+/graft:modify When a plan changes a database schema, include a rollback
+strategy and explain how to verify it.
 ```
 
-[Customise Graft](./customise.md) has prompts for common changes.
+Describe one lasting rule. Review the plan before Graft edits your copy. Two reviewers check the change. Graft records its intent in `MODS.md` for future updates, commits the change and pushes it to your private repo. Run `/reload-plugins` and try the rule on your next task.
+
+In a [team clone](./interstocks.md#change-how-the-teams-graft-works) or `pleb/graft`, Graft opens a PR instead. Requires Claude Code 2.1.273 or later.
+
+See [Customise Graft](./customise.md) for examples and [how to revise or remove a rule](./customise.md#change-your-mind).
 
 ### /graft:tune
 
@@ -390,7 +405,13 @@ Changes your copy of Graft, one mod at a time. Each mod is recorded with its int
 /graft:tune [guidance] [window: 14 days (default) | <n> days]
 ```
 
-Reads your `/graft:plan`, `/graft:roadmap`, `/graft:orchestrate`, `/graft:execute` and `/graft:yolo` runs from the last 14 days (or the window you give) for corrections you keep making to how Graft works. A correction counts only when it shows up in at least two tasks across at least two sessions. You pick which findings to keep, and each one becomes a mod through `/graft:modify`.
+```text
+/graft:tune Look for corrections about testing over the last 30 days.
+```
+
+By default, Graft looks back 14 days through your `/graft:plan`, `/graft:roadmap`, `/graft:orchestrate`, `/graft:execute` and `/graft:yolo` runs. A correction must appear in at least two tasks across at least two sessions.
+
+Pick the corrections you want to keep. Graft turns each into a rule through [`/graft:modify`](#graftmodify).
 
 ## Settings and removal
 
@@ -400,7 +421,9 @@ Reads your `/graft:plan`, `/graft:roadmap`, `/graft:orchestrate`, `/graft:execut
 /graft-settings
 ```
 
-Opens a pane in Claude Code that edits Graft's defaults and per-repo overrides in `~/.my-graft/graft-settings.json`. Each change is committed and pushed to your `my-graft` repo. Where the pane cannot open, the command prints the current settings instead. [Graft settings](./settings.md) lists every setting and how the settings files combine.
+Change your defaults or override them for one repo or folder in Claude Code. Graft saves each edit in `~/.my-graft/graft-settings.json`. Graft commits and pushes it to your private repo.
+
+If the pane can't open, Graft prints the current settings. See [all settings](./settings.md) and [which value takes precedence](./settings.md#how-settings-combine).
 
 ### /graft:uninstall
 
@@ -408,4 +431,6 @@ Opens a pane in Claude Code that edits Graft's defaults and per-repo overrides i
 /graft:uninstall
 ```
 
-Removes Graft from Claude Code and deletes `~/.my-graft`, after asking first. Before it asks, it shows the output of `git status --short --branch` for the clone (its branch, uncommitted changes and untracked files) and lists any files under `.claude/graft/` or `.claude/plans/` that deleting the clone would delete. It does not list stashes, other branches or ignored files. Your `my-graft` repo on GitHub stays, so installing again later brings your mods back.
+**Before you confirm**, check for local work you want to keep. Graft shows the branch, uncommitted changes and untracked files from `git status --short --branch`. It also lists files under `.claude/graft/` and `.claude/plans/` that deletion would remove. Check stashes, other branches and ignored files yourself.
+
+Confirming removes Graft from Claude Code and deletes `~/.my-graft`. Your private GitHub repo stays in place. Reinstalling restores the mods you've pushed.
