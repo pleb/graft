@@ -115,5 +115,3 @@ Start with the final report. Check what passed, what failed and what Graft left 
 Claude Code can compact a long conversation. Graft rereads its instructions and checks roadmap progress against the repos. Plans and commits stay on disk, but some details of the conversation can be lost.
 
 Use `/clear` between stages. Clearing an active build starts a new conversation. Use `/resume` to reopen the earlier one.
-
-Back to the [README](../README.md).
