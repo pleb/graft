@@ -8,6 +8,8 @@
 
 ![Set common.routineQuestions to auto for routine choices, plan.clearQuestions to default for recommendations, and plan.finishQuestion to skip for the final question. Set research.steer to auto to follow recommended leads and research.uncommittedChanges to never to use the last commit. Planning still asks about risky changes, naming, wording and permission for external checks.](./assets/fewer-questions.svg)
 
+[`common.routineQuestions`](#commonroutinequestions) · [`plan.clearQuestions`](#planclearquestions) · [`plan.finishQuestion`](#planfinishquestion) · [`research.steer`](#researchsteer) · [`research.uncommittedChanges`](#researchuncommittedchanges)
+
 ## General
 
 ### `common.reviewerModel`
