@@ -1,5 +1,7 @@
 # Graft settings
 
+[Change a setting](#change-a-setting) · [How settings combine](#how-settings-combine)
+
 ![Settings at a glance. Use /graft-settings to change your defaults or set overrides for a folder or repo.](./assets/settings.svg)
 
 [`common.reviewerModel`](#commonreviewermodel) · [`common.routineQuestions`](#commonroutinequestions) · [`plan.questionsPerRound`](#planquestionsperround) · [`plan.clearQuestions`](#planclearquestions) · [`plan.finishQuestion`](#planfinishquestion) · [`plan.outsideRepoPlans`](#planoutsiderepoplans) · [`research.steer`](#researchsteer) · [`research.uncommittedChanges`](#researchuncommittedchanges) · [`research.artifact`](#researchartifact) · [`roadmap.publish`](#roadmappublish) · [`pr.state`](#prstate) · [`diff.comments`](#diffcomments) · [`update.mode`](#updatemode) · [`update.notify`](#updatenotify)
