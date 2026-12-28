@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 830 446" width="830" height="446" role="img" aria-labelledby="title desc">
+  <title id="title">Who should get the change?</title>
+  <desc id="desc">Run /graft:modify in a project for your private copy or in the interstock repo for the team. After approval and review, personal changes are pushed and shared changes go through a pull request.</desc>
+  <style>
+    text { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif; font-size: 15px; fill: #1f2328; text-anchor: middle; }
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace; }
+    .bold { font-weight: 700; }
+    .title { font-size: 18px; font-weight: 700; }
+    .small { font-size: 14px; }
+    .white { fill: #fff; }
+    .muted { fill: #57606a; }
+    .blue { fill: #0969da; }
+    .left { text-anchor: start; }
+    .arrow { fill: none; stroke: #6e7781; stroke-width: 2; marker-end: url(#arrow); }
+  </style>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto">
+      <path d="M0 0 L10 5 L0 10Z" fill="#6e7781"/>
+    </marker>
+  </defs>
+  <rect x="1" y="1" width="828" height="444" rx="12" fill="#ffffff" stroke="#d0d7de"/>
+  <text x="24" y="37" class="title left">Who should get the change?</text>
+  <text x="24" y="64" class="small muted left">Where you start Claude Code determines which copy of Graft you change.</text>
+  <rect x="22" y="86" width="380" height="69" rx="10" fill="#f6f8fa" stroke="#d0d7de"/>
+  <text x="212" y="114" class="bold">Just you</text>
+  <text x="212" y="137" class="small muted">Open your project.</text>
+  <path d="M212 155 v24" class="arrow"/>
+  <rect x="428" y="86" width="380" height="69" rx="10" fill="#f6f8fa" stroke="#d0d7de"/>
+  <text x="618" y="114" class="bold">Your team</text>
+  <text x="618" y="137" class="small muted">Open the interstock repo.</text>
+  <path d="M618 155 v24" class="arrow"/>
+  <rect x="22" y="185" width="786" height="84" rx="10" fill="#ddf4ff" stroke="#54aeff"/>
+  <text x="415" y="215" class="mono blue bold">/graft:modify</text>
+  <text x="415" y="243" class="small">Describe the rule and approve the plan. Graft makes the change and two agents review it.</text>
+  <path d="M212 269 v24" class="arrow"/>
+  <rect x="22" y="300" width="380" height="99" rx="10" fill="#ffffff" stroke="#d0d7de"/>
+  <text x="212" y="328" class="mono blue small bold">MODS.md</text>
+  <text x="212" y="355" class="small">Graft pushes to your private repo.</text>
+  <text x="212" y="378" class="small">Run /reload-plugins to load the change.</text>
+  <path d="M618 269 v24" class="arrow"/>
+  <rect x="428" y="300" width="380" height="99" rx="10" fill="#ffffff" stroke="#d0d7de"/>
+  <text x="618" y="328" class="mono blue small bold">INTERSTOCK-MODS.md</text>
+  <text x="618" y="355" class="small">Graft opens a pull request.</text>
+  <text x="618" y="378" class="small">After merge, teammates run /graft:update.</text>
+  <text x="415" y="427" class="small muted">Graft records the reason for each change so it can preserve your rules during updates.</text>
+</svg>
