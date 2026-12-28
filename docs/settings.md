@@ -1,177 +1,205 @@
 # Graft settings
 
-Settings change how Graft's commands behave. To make Graft ask fewer questions, see [Fewer questions](#fewer-questions). When a setting lets Graft answer a question for you, it says what it picked.
+[Change a setting](#change-a-setting) · [How settings combine](#how-settings-combine)
 
-## Change a setting
+![Settings at a glance. Use /graft-settings to change your defaults or set overrides for a folder or repo.](./assets/settings.svg)
 
-Run `/graft-settings` to open the settings pane. It sets your defaults, or overrides for one repo or folder, in `~/.my-graft/graft-settings.json` (your copy of Graft), then commits and pushes. It won't save when it can't reach your `my-graft` repo, or while `~/.my-graft` has uncommitted or unpushed changes or isn't on a version branch (`next`, or `v1`, `v2` and so on).
-
-You can also edit that file yourself, then commit and push it. Settings nest by command, so `pr.state` is written `{ "pr": { "state": "ready" } }`. To see each setting's value in a repo and which file set it:
-
-```bash
-node ~/.my-graft/skills/settings.ts <repo path> --explain
-```
-
-A setting is removed, or its default changed, only in a new version of Graft. [`/graft:update`](./commands.md#graftupdate) shows you what a new version changes and asks before it upgrades you. If you follow `next`, the version being prepared, those changes can arrive in an ordinary update.
+[`common.reviewerModel`](#commonreviewermodel) · [`common.routineQuestions`](#commonroutinequestions) · [`plan.questionsPerRound`](#planquestionsperround) · [`plan.clearQuestions`](#planclearquestions) · [`plan.finishQuestion`](#planfinishquestion) · [`plan.outsideRepoPlans`](#planoutsiderepoplans) · [`research.steer`](#researchsteer) · [`research.uncommittedChanges`](#researchuncommittedchanges) · [`research.artifact`](#researchartifact) · [`roadmap.publish`](#roadmappublish) · [`pr.state`](#prstate) · [`diff.comments`](#diffcomments) · [`update.mode`](#updatemode) · [`update.notify`](#updatenotify)
 
 ## Fewer questions
 
-These settings remove questions Graft asks. Opting in trades questions for risk: for each, the agent decides instead and says what it chose.
+![Set common.routineQuestions to auto for routine choices, plan.clearQuestions to default for recommendations, and plan.finishQuestion to skip for the final question. Set research.steer to auto to follow recommended leads and research.uncommittedChanges to never to use the last commit. Planning still asks about risky changes, naming, wording and permission for external checks.](./assets/fewer-questions.svg)
 
-- `plan.finishQuestion: skip` removes the Finish question, the last one `/graft:plan` and `/graft:research` ask before they wrap up.
-- `plan.clearQuestions: default` removes the plan questions that have a clear recommendation.
-- `research.steer: auto` removes the question of which threads to follow after each round of research.
-- `common.routineQuestions: auto` removes routine questions, such as linking an issue, ignoring the Graft folder or setting up research worktrees.
-- `plan.outsideRepoPlans: always` or `never` removes the question of whether to save plans and research outside a repo.
-- `research.uncommittedChanges: always` or `never` removes the question of whether experiments run on your uncommitted changes.
-- `update.mode: auto` removes the question before `/graft:update` merges.
-- `diff.comments: auto` removes the go-ahead `/graft:diff` waits for before changing code.
-
-For the fewest questions, use [`/graft:yolo`](./commands.md#graftyolo). It asks only when the request is unclear.
+[`common.routineQuestions`](#commonroutinequestions) · [`plan.clearQuestions`](#planclearquestions) · [`plan.finishQuestion`](#planfinishquestion) · [`research.steer`](#researchsteer) · [`research.uncommittedChanges`](#researchuncommittedchanges)
 
 ## General
 
 ### `common.reviewerModel`
 
-The model the reviewer agents use when the command doesn't name one.
+Choose the model for reviewer agents. A model named in the command takes precedence.
 
-- `opus` (default)
-- `fable`
-- `sonnet`
+- `opus` (default): use Opus.
+- `fable`: use Fable.
+- `sonnet`: use Sonnet.
 
 ### `common.routineQuestions`
 
-Small housekeeping questions, such as whether an issue is Resolves or Related, whether to gitignore `.claude/graft/`, or how to set up research worktrees.
+Decide who handles routine choices, such as linking an issue or ignoring `.claude/graft/` in Git.
 
-- `ask` (default)
-- `auto`: take the recommended answer.
+- `ask` (default): ask you.
+- `auto`: take the recommended answer and tell you.
 
-## Plan and research
+## Planning
 
 ### `plan.questionsPerRound`
 
-The most questions `/graft:plan` and `/graft:research` ask at once.
+Limit how many questions [`/graft:plan`](./commands.md#graftplan) and [`/graft:research`](./commands.md#graftresearch) ask at once.
 
-- `1`
-- `2`
-- `3` (default)
-- `4`
+- `3` (default): up to three.
+- `1`: one at a time.
+- `2`: up to two.
+- `4`: up to four.
 
 ### `plan.clearQuestions`
 
-Plan questions that have a clear recommendation.
+Choose how planning handles a question with a recommended answer.
 
-- `ask` (default)
-- `default`: record the recommendation as a decision in the plan. Plan still asks about risky parts (contracts, schemas, stored data, security, migrations), about naming, and before it allows a check that affects something outside the repo.
+- `ask` (default): show the recommendation and let you decide.
+- `default`: record the recommendation in the plan's **Decisions** section.
+
+Graft still asks about risky changes, naming and wording, and [checks that affect something outside the repo](./commands.md#checks).
 
 ### `plan.finishQuestion`
 
-The last question `/graft:plan` and `/graft:research` ask before they wrap up.
+Control the last question in planning and research.
 
-- `ask` (default)
-- `skip`: plan takes the recommended option and lists the answers it chose in its report. Research stops once its findings answer the question, even partly, and lists what is still open.
+- `ask` (default): let you choose whether to continue or finish.
+- `skip`: planning takes the recommended option. Research concludes with a full or partial answer and lists open questions.
 
 ### `plan.outsideRepoPlans`
 
-Where `/graft:plan` and `/graft:research` save their files when you run them outside a repo without naming a file.
+Choose where planning and research save files when you start outside a repo without naming a file.
 
-- `ask` (default): ask whether to use `~/.my-graft`.
-- `always`: `~/.my-graft/.claude/graft/`.
-- `here`: this folder's `.claude/graft/`, working across the repos under it ([Working across repos](../README.md#working-across-repos)). Set it in the folder's `.claude/graft-settings.json`.
+- `ask` (default): ask whether to save in `~/.my-graft`.
+- `always`: save in `~/.my-graft/.claude/graft/`.
+- `here`: save in the current folder's `.claude/graft/` and [work across repos](./workspaces.md).
 - `never`: stop.
 
-### `roadmap.publish`
+Set `here` in the parent folder's `.claude/graft-settings.json`.
 
-Whether `/graft:roadmap` also publishes its plans to GitHub when the command doesn't say.
-
-- `local` (default): plan files only.
-- `github`: also a parent GitHub issue with one sub-issue per child plan, as [`/graft:roadmap`](./commands.md#graftroadmap) describes.
+## Research
 
 ### `research.steer`
 
-Choosing which leads `/graft:research` follows after each round of agents.
+Choose who decides which leads to follow after each round of research.
 
-- `ask` (default)
-- `auto`: follow the ones it recommends.
+- `ask` (default): let you pick the leads.
+- `auto`: follow the recommended leads.
 
 ### `research.uncommittedChanges`
 
-What `/graft:research` experiments run on when you have uncommitted changes.
+Choose which code research experiments use when you have uncommitted changes.
 
 - `ask` (default): ask once per run.
-- `always`: your changes.
-- `never`: the last commit.
+- `always`: include your uncommitted changes.
+- `never`: use the last commit.
 
 ### `research.artifact`
 
-Publishing the `/graft:research` report as a private claude.ai artifact as well as Markdown.
+Choose where to read the research report.
 
-- `false` (default)
-- `true`
+- `false` (default): save the Markdown report locally.
+- `true`: also publish a private claude.ai artifact.
+
+## Roadmaps
+
+### `roadmap.publish`
+
+Choose how to share a [roadmap](./commands.md#graftroadmap). Keep editing the local plans in either mode.
+
+- `local` (default): save the plan files only.
+- `github`: also publish a parent issue with one sub-issue per child plan.
 
 ## Pull requests and review
 
 ### `pr.state`
 
-The state `/graft:pr` opens a new PR in when the command doesn't name one.
+Choose how new pull requests open. An explicit request takes precedence. [`/graft:yolo`](./commands.md#graftyolo) uses `ready` unless you specify a state.
 
-- `draft` (default)
-- `ready`
+- `draft` (default): open a draft PR.
+- `ready`: open the PR ready for review.
 
 ### `diff.comments`
 
-How `/graft:diff` handles your comments when the command doesn't name a mode.
+Choose when [`/graft:diff`](./commands.md#graftdiff) acts on comments you send to Claude.
 
-- `batch` (default): reply in each thread, and change code when you give the go-ahead or press Finish review.
-- `auto`: apply each comment as it arrives and republish.
+- `batch` (default): reply in each thread and wait for your go-ahead or **Finish review** before editing.
+- `auto`: apply each comment as it arrives and republish the diff.
 
 ## Updates
 
 ### `update.mode`
 
-Asking before `/graft:update` merges, when the command doesn't name a mode.
+Choose whether [`/graft:update`](./commands.md#graftupdate) asks before merging updates to your current version. Graft always asks before upgrading to a new version.
 
-- `ask` (default)
+- `ask` (default): show what's new and wait for approval.
 - `auto`: merge straight away.
 
 ### `update.notify`
 
-When Graft tells you your clone is behind upstream. A new version of Graft gets one notice of its own, unless this is `off`. Only the value at the top level of `~/.my-graft/graft-settings.json` counts, whatever `--explain` shows for a repo.
+Set this at the top level of `~/.my-graft/graft-settings.json`. Folder and repo overrides have no effect.
 
-- `session` (default): a notice at each session start.
-- `daily`: at most once a day.
-- `sha`: once per new upstream commit.
-- `persistent`: a status line until you update.
-- `off`: never, and Graft doesn't check, for new versions either.
+- `session` (default): show a notice at each session start while updates are available.
+- `daily`: show at most one notice per day.
+- `sha`: show one notice per new upstream commit.
+- `persistent`: keep a notice in the status line until you update.
+- `off`: stop checking for updates and new versions.
 
-Graft checks at session start, at most once a day, with a read-only `git ls-remote` against the `upstream` remote of `~/.my-graft`: `pleb/graft`, or your organisation's [interstock](../README.md#interstocks). It looks for updates to the version branch your clone is on, and for newer versions. On `main`, the line before `v1`, it looks only for newer versions. On `next`, it can't tell whether your clone is already past a version, so you can get a notice for one that `/graft:update` doesn't offer. Update then tells you that your copy is past it. After a failed check it waits an hour, then two, four and so on, up to a day. It doesn't check in non-interactive runs, when `CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC` is set, when there is no `upstream` remote, or when `~/.my-graft` is on any other branch.
+<details>
+<summary>When Graft checks for updates</summary>
+
+Graft checks at session start, at most once a day after a successful check. It reads the upstream branches without changing your clone. A new version gets a separate notice unless notifications are off.
+
+Graft skips the check in non-interactive sessions, on unrecognised branches, without an `upstream` remote or with `CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC` set. After a failure, the retry delay starts at one hour and doubles up to a day.
+
+On `main`, Graft checks only for newer versions. On [`next`](./commands.md#following-next), you may see a notice for a version your copy has already passed.
+
+</details>
+
+## Change a setting
+
+Run [`/graft-settings`](./commands.md#graft-settings) in Claude Code. Choose your defaults, a folder or a single repo, then change the setting. Graft saves each change to `~/.my-graft/graft-settings.json`, commits it and pushes it to your private repo.
+
+For example, set [`pr.state`](#prstate) to `ready` for one repo to skip the draft stage there. For a single task, add `raise a ready PR` to your request instead.
+
+<details>
+<summary>The settings pane won't save</summary>
+
+Check that you can reach your private GitHub repo. Your copy at `~/.my-graft` needs to be on a version branch such as `v1` or `next` with no uncommitted or unpushed changes.
+
+You can also edit `~/.my-graft/graft-settings.json` by hand, then commit and push it. For example, to change your default PR state, merge this into the file.
+
+```json
+{ "pr": { "state": "ready" } }
+```
+
+</details>
 
 ## How settings combine
 
-The top level of `~/.my-graft/graft-settings.json` holds your defaults. A path key overrides them for that repo, or, ending in `/*`, for that folder and every repo under it:
+From your project folder, run this to see each setting's effective `value` and `source`.
+
+```bash
+node ~/.my-graft/skills/settings.ts "$PWD" --explain
+```
+
+**The last valid value wins.** Graft reads each setting in this order.
+
+1. Graft's built-in default.
+2. Your default in `~/.my-graft/graft-settings.json`.
+3. Path overrides in that file, from the broadest folder to the exact repo.
+4. The project's shared `.claude/graft-settings.json`.
+5. Your `.claude/graft-settings.local.json` in that project. Keep it out of Git.
+
+Edit the two project files by hand. They accept settings only. Put path overrides in `~/.my-graft/graft-settings.json`.
+
+<details>
+<summary>Open ready PRs under ~/work, except in one repo</summary>
+
+In `~/.my-graft/graft-settings.json`, set `ready` for the folder and `draft` for the billing repo.
 
 ```json
 {
   "pr": { "state": "draft" },
   "~/work/*": { "overrides": { "pr": { "state": "ready" } } },
-  "/Users/me/oss/graft": { "overrides": { "plan": { "questionsPerRound": "4" } } }
+  "~/work/billing": { "overrides": { "pr": { "state": "draft" } } }
 }
 ```
 
-Paths start with `/`, `~` or a drive letter. On Windows, use forward slashes (`C:/work/*`). Paths match the main checkout, so a linked worktree gets the same overrides.
+Paths start with `/`, `~` or a drive letter. Use forward slashes on Windows (`C:/work/*`). A linked worktree uses the main checkout's path for overrides and its own project files.
 
-A repo, or a folder outside one, can also hold `.claude/graft-settings.json` (shared) and `.claude/graft-settings.local.json` (yours; keep it out of git) at its top level. They hold settings, not paths, and you edit them by hand. A linked worktree reads its own copies.
+</details>
 
-When a setting is set in more than one place, the later one in this list wins:
+When [working across repos](./workspaces.md), `/graft:orchestrate` reads `common.reviewerModel` and `pr.state` from each repo and the other settings from the parent folder.
 
-1. Built-in defaults
-2. The top level of `~/.my-graft/graft-settings.json`
-3. Path overrides, broadest first, then the exact repo path
-4. `.claude/graft-settings.json`
-5. `.claude/graft-settings.local.json`
-
-An invalid value is ignored, and the next valid one up the list applies. A file that isn't valid JSON, or isn't shaped like the example, stops Graft's commands until you fix it.
-
-When `/graft:orchestrate` works across repos, it takes `common.reviewerModel` and `pr.state` from each repo and the rest from the folder.
-
-`/graft:yolo` overrides several settings. It answers its own questions, asking only when the request is unclear, and opens PRs as ready unless you name a state.
+If a value looks wrong, see [Troubleshooting](./troubleshooting.md#a-setting-has-the-wrong-value).

@@ -1,151 +1,117 @@
 # Choose a workflow
 
-Start with the decision you want to make next. You can investigate a problem, agree on a plan or go straight from a request to a branch.
+![Start with any of five commands. A report from /graft:research can feed the other four. /graft:execute and /graft:yolo start the build in the same session. With /graft:plan or /graft:roadmap, you review the saved plans and start the build yourself. Both routes use /graft:orchestrate to build, review and run checks, then /graft:pr to open pull requests.](./assets/workflows.svg)
 
-These are alternative starting points, so pick the one that fits. The examples use a web app with a settings page. [Graft commands](./commands.md) lists every command and its arguments, and the [README](../README.md) covers installing Graft.
-
-## I need to understand the problem
-
-Research investigates a question with you and never changes your code.
-
-```text
-/graft:research why does the settings page flash white on load?
-```
-
-You end up with a report in `.claude/graft/research/<name>/report.md`. Graft tells you its name when the research concludes. Run `/clear`, then give the name to `/graft:plan` or `/graft:execute`. If the report is called `settings-page-flash`, plan the fix with:
-
-```text
-/graft:plan settings-page-flash
-```
-
-See [`/graft:research`](./commands.md#graftresearch).
+These examples range from fixing CSV exports to redesigning a customer portal. Pick one based on what you know and which decisions you want to make.
 
 ## I want to plan and build together
 
-Execute suits a job small enough to plan and build in one session.
+The orders page already has filters, but the CSV always includes every order. You know what the download should contain and want a say in how it works.
 
 ```text
-/graft:execute add a dark mode toggle to the settings page
+/graft:execute Export all orders that match the filters, across every page.
+Keep the CSV columns unchanged. Add a test with two pages of results.
 ```
 
-You answer the planning questions. Graft reviews the plan and starts building in the same conversation. If planning didn't raise a question for you, Graft asks whether to go ahead before it builds.
+Answer the planning questions as they come up. For example, should the CSV follow the sort order on screen? [`/graft:execute`](./commands.md#graftexecute) reviews the plan and starts building in the same conversation. If there were no questions, Graft asks before it builds.
 
-The build runs on a branch. A worker agent builds each milestone (a step small enough to build and check on its own) and Graft commits it. Two reviewers check the milestone commits before the run ends.
-
-Graft then pushes the branch and opens a pull request, as a draft unless you ask for a ready one or change [`pr.state`](./settings.md#prstate). It attaches screenshots when the work changes a UI it can capture. Add `no PR` to the request if you don't want one.
-
-See [`/graft:execute`](./commands.md#graftexecute).
-
-## I want to read the plan first
-
-Plan writes a Markdown file you can read and edit. It doesn't build anything.
-
-```text
-/graft:plan add a dark mode toggle to the settings page
-```
-
-Open the Markdown file Graft reports. It's in your repo's `.claude/graft/plans/` folder. Ask for revisions while you still have the planning conversation. When you're happy with the plan, run `/clear`, then start the build with the plan's name.
-
-```text
-/clear
-```
-
-The plan's name is its file name without `.md`. For `.claude/graft/plans/dark-mode.md`, run:
-
-```text
-/graft:orchestrate dark-mode
-```
-
-`/clear` starts the build with an empty context, and Graft reads the plan from the file. The build runs as it does for execute, and ends in a pull request unless you say not to raise one.
-
-To revise the plan in a later conversation, name it when you run `/graft:plan`. See [`/graft:plan`](./commands.md#graftplan) and [`/graft:orchestrate`](./commands.md#graftorchestrate).
+By default, Graft opens a draft pull request. Add `no PR` to keep the commits local.
 
 ## I want Graft to make the decisions
 
-Yolo plans and builds as execute does, but asks you only when the request is unclear.
+You know which cases the CSV writer needs to handle and are happy for Graft to choose the test structure and fixtures.
 
 ```text
-/graft:yolo add a dark mode toggle to the settings page
+/graft:yolo Test order exports with commas, quotes and line breaks in names.
+Read the CSV back and check that each name is unchanged. Only edit tests.
 ```
 
-Graft records each decision it makes in the plan's `## Decisions` section and lists them in its report.
+[`/graft:yolo`](./commands.md#graftyolo) asks only when the request is unclear. You can check its choices in the plan's **Decisions** section and the final report.
 
-Before it starts, Graft commits your uncommitted changes that relate to the request and stashes the unrelated ones. It never commits files that look like secrets. Once its pull request work has settled, it puts the stash back if it applies cleanly. Otherwise its report names the stash it left.
+**Check your working tree first.** Graft commits related changes and stashes unrelated ones. It restores the stash when it can and reports anything left stashed. By default, it opens the PR ready for review or marks an existing draft ready. You still decide when to merge.
 
-New pull requests open ready for review unless you name a state. If the branch already has a draft open, Graft marks it ready too. Graft doesn't merge either one.
+## I want to read the plan first
 
-Yolo doesn't give itself permission for a check that affects something outside the repo, such as sending a message. It lists the check in its report unless you allowed it.
+Large exports time out. You've decided to move them to a background job, but you want to review how retries work before Graft changes any code.
 
-See [`/graft:yolo`](./commands.md#graftyolo) for the full behaviour, including secrets, stashes and roadmaps.
+```text
+/graft:plan Move order exports to a background job. Let users leave the page
+and return to download the file. Prevent retries from starting duplicate jobs.
+```
+
+[`/graft:plan`](./commands.md#graftplan) saves a Markdown file in `.claude/graft/plans/`. Read it with a specific failure in mind. If the server starts a job but the browser loses the response, how does the retry find the original job? Ask for revisions now, or pass the plan name to `/graft:plan` later.
+
+When you're happy with the plan, run `/clear` to start the build with fresh context. Give [`/graft:orchestrate`](./commands.md#graftorchestrate) the plan name without `.md`, as in this example for `background-exports.md`.
+
+```text
+/graft:orchestrate background-exports
+```
+
+## I need to understand the problem
+
+You know large exports time out, but you don't yet know where the time goes. Investigate before committing to a background job.
+
+```text
+/graft:research Why do exports time out at 50,000 orders? Use generated data
+locally to measure time spent querying orders, writing the CSV and sending it.
+```
+
+[`/graft:research`](./commands.md#graftresearch) saves its findings in `.claude/graft/research/<name>/report.md` without changing your code.
+
+Run `/clear`, then pass the report name to the next command. This example uses the findings from `export-timeouts` to plan a fix.
+
+```text
+/graft:plan export-timeouts
+```
 
 ## I need several pull requests
 
-A roadmap splits work that is too big for one plan into child plans that can each merge and be tested on their own.
+Your team is redesigning the customer portal and changing how customers access invoices. Use a roadmap to split the release into changes you can test and merge separately.
 
 ```text
-/graft:roadmap add themes across the web app and component library
+/graft:roadmap Redesign the customer portal using the designer's concepts
+in docs/design/portal/. Split the work into separate PRs.
+
+1. Update the layout and navigation behind a feature flag.
+2. Replace hard-coded roles with roles and permissions site admins can
+   edit. Preserve each user's existing access.
+3. Add an invoice download page behind the same flag. Check download
+   permissions on the server.
+4. Enable the redesign for all customers who opted into testing new
+   features. Keep the current portal for everyone else.
+5. Draft an email campaign for the redesign. Send the launch notes to
+   Marketing for review and leave customer emails to them.
 ```
 
-If the web app and component library are separate repos, run this from the folder that holds them, set up as [Work across repos](./workspaces.md) describes.
+[`/graft:roadmap`](./commands.md#graftroadmap) saves `roadmap.md` and the individual plans in `.claude/graft/plans/<name>/`. Keep that folder out of Git. To share the plans as GitHub issues, add `github` to the request.
 
-Graft works through the planning questions with you, then writes `.claude/graft/plans/<name>/roadmap.md` with a plan for each child beside it. Don't commit that folder, because orchestrate stops if git tracks it. Read the plans, run `/clear`, then build the roadmap by name. If it's called `themes`, run:
+Review the dependencies and end-to-end checks before building. The invoice page depends on the new permissions. Make sure the plan tests that opting into the redesign alone never grants access to invoices.
+
+Run `/clear`, then start the build by name. This example uses `portal-redesign`.
 
 ```text
-/graft:orchestrate themes
+/graft:orchestrate portal-redesign
 ```
 
-Graft asks how to move between children: stop after each one, continue automatically or choose where to stop. It builds them as stacked pull requests:
+1. **Choose where to pause.** Stop after the roles change to check that existing users keep their access before building the invoice page.
+2. **Review the stack.** In one repo, each new PR builds on the previous branch. You can review the layout while Graft works on roles. Follow the **Progress** table in `roadmap.md`.
+3. **Merge in order.** Follow the order in the report. Use a merge commit and delete each merged branch so GitHub retargets the next PR.
+4. **Check the rollout.** Run `/graft:orchestrate portal-redesign` again after merging. Once all PRs have merged, Graft runs the end-to-end checks.
 
-- **Branches.** Each child's branch starts from the branch of the previous unmerged child that changes the same repo, so a child doesn't wait for a merge.
-- **Dependencies.** A child runs once the children it needs are built: their milestones are done, their checks passed and their pull requests raised. A check you chose to go on with while it fails doesn't hold a child back, and neither does a pull request you said not to raise.
-- **Progress.** A table in `roadmap.md` tracks each child's state.
-
-Building a child doesn't merge it. You can review its pull request while Graft builds the next one. If you want changes to a child that hasn't merged, revise the roadmap with `/graft:roadmap themes`, then run orchestrate again.
-
-You do the merging. Within each repo, merge from the bottom of the stack up. Use a merge commit and delete each branch as you go, so GitHub points the next pull request at the right base. The report gives the order across repos.
-
-Then run `/graft:orchestrate themes` again. Graft checks what has merged and builds any child that's left. Once every child has merged, it runs the roadmap's end-to-end checks on the result.
-
-By default the plans stay as local files. Add `github` to the roadmap command, or set [`roadmap.publish`](./settings.md#roadmappublish), to publish them as a parent issue with a sub-issue for each child. See [`/graft:roadmap`](./commands.md#graftroadmap).
-
-## What happens when the conversation fills up?
-
-Claude can compact a conversation while Graft is working. During orchestration, Graft has instructions to reread the rules it needs. For a roadmap it also checks the recorded progress against the repos.
-
-Commits and saved plans stay on disk, but Graft doesn't save every decision it makes during a run. A compacted conversation can lose some of that detail.
-
-Use `/clear` between a saved plan and a new build. Clearing an active build starts a new conversation without what the build had worked out. Your commits and files stay, and Claude Code's `/resume` can reopen the earlier conversation.
+See [how stacked PRs work](./commands.md#roadmaps) for dependencies and progress tracking. If the API and web app live in separate repos, [set up their parent folder](./workspaces.md) before you start.
 
 ## How do I review the result?
 
-Start with the report at the end of the run. It lists the checks Graft ran and the ones left for you. Then choose by what you want to do.
+Start with the final report. Check what passed, what failed and what Graft left for you. A check that affects something outside the repo, such as sending launch notes to Marketing, needs [your permission](./commands.md#checks).
 
-### Comment on the changes yourself
+| What you want                   | Command                                      | What happens                                                                                                     |
+| ------------------------------- | -------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| Comment on the changes yourself | [`/graft:diff`](./commands.md#graftdiff)     | Publishes a private claude.ai artifact that includes uncommitted changes. Send comments to Claude from the page. |
+| Get another review              | [`/graft:review`](./commands.md#graftreview) | Both reviewers check the branch or PR. You pick which findings to fix or post.                                   |
+| Open a PR after using `no PR`   | [`/graft:pr`](./commands.md#graftpr)         | Pushes your committed changes. If a PR is already open, Graft rewrites its title and body.                       |
 
-This publishes your branch's changes against the default branch, uncommitted ones included, as a claude.ai artifact. The artifact is private until you share it. Graft asks which untracked and sensitive-looking files to include.
+## What happens when the conversation fills up?
 
-```text
-/graft:diff
-```
+Claude Code can compact a long conversation. Graft rereads its instructions and checks roadmap progress against the repos. Plans and commits stay on disk, but some details of the conversation can be lost.
 
-Comment on lines, hunks or files, and send each comment to Claude from the page. By default, Graft replies and waits for your go-ahead before it changes code. See [`/graft:diff`](./commands.md#graftdiff).
-
-### Ask for a review
-
-This runs both reviewers and shows you what they found. It doesn't publish anything unless you then choose findings to post to the pull request.
-
-```text
-/graft:review
-```
-
-If your branch has an open pull request, Graft offers to review that. Otherwise it reviews the branch, with your uncommitted and untracked changes. To review another pull request in the repo, add its number. You can also have Graft fix the findings you pick. See [`/graft:review`](./commands.md#graftreview).
-
-### Open or update a pull request
-
-This pushes your branch to GitHub and opens a pull request, as a draft by default. If the branch already has one open, Graft rewrites its title and body. A new pull request can include screenshots, and an uploaded image can't be taken back.
-
-```text
-/graft:pr
-```
-
-You usually don't need this command, because orchestrate, execute and yolo raise the pull request themselves. Use it when you asked for no PR and changed your mind, or for a branch you built without Graft. Commit your changes first. See [`/graft:pr`](./commands.md#graftpr).
+Use `/clear` between stages. Clearing an active build starts a new conversation. Use `/resume` to reopen the earlier one.

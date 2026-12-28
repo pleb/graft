@@ -1,0 +1,112 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 830 812" width="830" height="812" role="img" aria-labelledby="title desc">
+  <title id="title">Settings at a glance</title>
+  <desc id="desc">All 14 settings by task, with their built-in defaults. General choices apply across commands. Planning and research share the question limit, finish question and location for work outside a repo.</desc>
+  <style>
+    text { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif; font-size: 15px; fill: #1f2328; text-anchor: middle; }
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace; }
+    .bold { font-weight: 700; }
+    .title { font-size: 18px; font-weight: 700; }
+    .small { font-size: 14px; }
+    .white { fill: #fff; }
+    .muted { fill: #57606a; }
+    .blue { fill: #0969da; }
+    .left { text-anchor: start; }
+  </style>
+  <rect x="1" y="1" width="828" height="810" rx="12" fill="#ffffff" stroke="#d0d7de"/>
+  <text x="24" y="37" class="title left">Settings at a glance</text>
+  <text x="24" y="63" class="small muted left">Use /graft-settings to change a default or override it for one folder or repo.</text>
+  <path d="M24 82 H806" fill="none" stroke="#d0d7de" stroke-width="1"/>
+  <text x="222" y="108" class="small muted left">Setting</text>
+  <text x="483" y="108" class="small muted left">What it controls</text>
+  <text x="731" y="108" class="small muted left">Default</text>
+  <rect x="18" y="124" width="794" height="92" rx="8" fill="#f6f8fa" stroke="#d0d7de"/>
+  <circle cx="45" cy="152" r="17" fill="#ddf4ff" stroke="#54aeff" stroke-width="1"/>
+  <g transform="translate(33 140)" fill="none" stroke="#0969da" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3 V8 M6 14V21 M18 3V12 M18 18V21 M3 11 A3 3 0 1 0 9 11 A3 3 0 1 0 3 11 M15 15 A3 3 0 1 0 21 15 A3 3 0 1 0 15 15"/></g>
+  <text x="73" y="157" class="bold left">General</text>
+  <path d="M206 135 v70" fill="none" stroke="#d0d7de" stroke-width="1"/>
+  <text x="222" y="157" class="mono small left blue">common.reviewerModel</text>
+  <text x="483" y="157" class="small left">Model for reviews</text>
+  <rect x="726" y="138" width="76" height="28" rx="14" fill="#ffffff" stroke="#d0d7de"/>
+  <text x="764" y="157" class="mono small bold">opus</text>
+  <text x="222" y="194" class="mono small left blue">common.routineQuestions</text>
+  <text x="483" y="194" class="small left">Routine questions</text>
+  <rect x="726" y="175" width="76" height="28" rx="14" fill="#ffffff" stroke="#d0d7de"/>
+  <text x="764" y="194" class="mono small bold">ask</text>
+  <rect x="18" y="224" width="794" height="166" rx="8" fill="#f6f8fa" stroke="#d0d7de"/>
+  <circle cx="45" cy="252" r="17" fill="#ddf4ff" stroke="#54aeff" stroke-width="1"/>
+  <g transform="translate(33 240)" fill="none" stroke="#0969da" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 5 H5 V21 H19 V5 H16 M8 3 H16 V7 H8 Z M9 12 H15 M9 16 H14"/></g>
+  <text x="73" y="257" class="bold left">Planning</text>
+  <text x="44" y="290" class="small muted left">Question limits, the</text>
+  <text x="44" y="310" class="small muted left">final question and</text>
+  <text x="44" y="330" class="small muted left">save location also</text>
+  <text x="44" y="350" class="small muted left">apply to research.</text>
+  <path d="M206 235 v144" fill="none" stroke="#d0d7de" stroke-width="1"/>
+  <text x="222" y="257" class="mono small left blue">plan.questionsPerRound</text>
+  <text x="483" y="257" class="small left">Questions per round</text>
+  <rect x="726" y="238" width="76" height="28" rx="14" fill="#ffffff" stroke="#d0d7de"/>
+  <text x="764" y="257" class="mono small bold">3</text>
+  <text x="222" y="294" class="mono small left blue">plan.clearQuestions</text>
+  <text x="483" y="294" class="small left">Accepting recommendations</text>
+  <rect x="726" y="275" width="76" height="28" rx="14" fill="#ffffff" stroke="#d0d7de"/>
+  <text x="764" y="294" class="mono small bold">ask</text>
+  <text x="222" y="331" class="mono small left blue">plan.finishQuestion</text>
+  <text x="483" y="331" class="small left">When to finish</text>
+  <rect x="726" y="312" width="76" height="28" rx="14" fill="#ffffff" stroke="#d0d7de"/>
+  <text x="764" y="331" class="mono small bold">ask</text>
+  <text x="222" y="368" class="mono small left blue">plan.outsideRepoPlans</text>
+  <text x="483" y="368" class="small left">File location outside a repo</text>
+  <rect x="726" y="349" width="76" height="28" rx="14" fill="#ffffff" stroke="#d0d7de"/>
+  <text x="764" y="368" class="mono small bold">ask</text>
+  <rect x="18" y="398" width="794" height="129" rx="8" fill="#f6f8fa" stroke="#d0d7de"/>
+  <circle cx="45" cy="426" r="17" fill="#ddf4ff" stroke="#54aeff" stroke-width="1"/>
+  <g transform="translate(33 414)" fill="none" stroke="#0969da" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M17 10 A7 7 0 1 1 3 10 A7 7 0 1 1 17 10 M15 15 L21 21"/></g>
+  <text x="73" y="431" class="bold left">Research</text>
+  <path d="M206 409 v107" fill="none" stroke="#d0d7de" stroke-width="1"/>
+  <text x="222" y="431" class="mono small left blue">research.steer</text>
+  <text x="483" y="431" class="small left">Who picks research leads</text>
+  <rect x="726" y="412" width="76" height="28" rx="14" fill="#ffffff" stroke="#d0d7de"/>
+  <text x="764" y="431" class="mono small bold">ask</text>
+  <text x="222" y="468" class="mono small left blue">research.uncommittedChanges</text>
+  <text x="483" y="468" class="small left">Local edits in experiments</text>
+  <rect x="726" y="449" width="76" height="28" rx="14" fill="#ffffff" stroke="#d0d7de"/>
+  <text x="764" y="468" class="mono small bold">ask</text>
+  <text x="222" y="505" class="mono small left blue">research.artifact</text>
+  <text x="483" y="505" class="small left">Research report on claude.ai</text>
+  <rect x="726" y="486" width="76" height="28" rx="14" fill="#ffffff" stroke="#d0d7de"/>
+  <text x="764" y="505" class="mono small bold">false</text>
+  <rect x="18" y="535" width="794" height="55" rx="8" fill="#f6f8fa" stroke="#d0d7de"/>
+  <circle cx="45" cy="563" r="17" fill="#ddf4ff" stroke="#54aeff" stroke-width="1"/>
+  <g transform="translate(33 551)" fill="none" stroke="#0969da" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 3H15L20 8V21H5Z M15 3V8H20 M9 12H16 M9 16H16"/></g>
+  <text x="73" y="568" class="bold left">Roadmaps</text>
+  <path d="M206 546 v33" fill="none" stroke="#d0d7de" stroke-width="1"/>
+  <text x="222" y="568" class="mono small left blue">roadmap.publish</text>
+  <text x="483" y="568" class="small left">Publishing roadmap issues</text>
+  <rect x="726" y="549" width="76" height="28" rx="14" fill="#ffffff" stroke="#d0d7de"/>
+  <text x="764" y="568" class="mono small bold">local</text>
+  <rect x="18" y="598" width="794" height="92" rx="8" fill="#f6f8fa" stroke="#d0d7de"/>
+  <circle cx="45" cy="626" r="17" fill="#ddf4ff" stroke="#54aeff" stroke-width="1"/>
+  <g transform="translate(33 614)" fill="none" stroke="#0969da" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 8 A2.5 2.5 0 1 1 5 3 A2.5 2.5 0 1 1 5 8 V16 M5 16 A2.5 2.5 0 1 1 5 21 A2.5 2.5 0 1 1 5 16 M19 16 A2.5 2.5 0 1 1 19 21 A2.5 2.5 0 1 1 19 16 V9 Q19 5 15 5 H11 L14 2 M11 5 L14 8"/></g>
+  <text x="73" y="631" class="bold left">PRs and review</text>
+  <path d="M206 609 v70" fill="none" stroke="#d0d7de" stroke-width="1"/>
+  <text x="222" y="631" class="mono small left blue">pr.state</text>
+  <text x="483" y="631" class="small left">New pull request state</text>
+  <rect x="726" y="612" width="76" height="28" rx="14" fill="#ffffff" stroke="#d0d7de"/>
+  <text x="764" y="631" class="mono small bold">draft</text>
+  <text x="222" y="668" class="mono small left blue">diff.comments</text>
+  <text x="483" y="668" class="small left">When to apply comments</text>
+  <rect x="726" y="649" width="76" height="28" rx="14" fill="#ffffff" stroke="#d0d7de"/>
+  <text x="764" y="668" class="mono small bold">batch</text>
+  <rect x="18" y="698" width="794" height="92" rx="8" fill="#f6f8fa" stroke="#d0d7de"/>
+  <circle cx="45" cy="726" r="17" fill="#ddf4ff" stroke="#54aeff" stroke-width="1"/>
+  <g transform="translate(33 714)" fill="none" stroke="#0969da" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11 A9 9 0 0 1 18 5 L21 8 M21 3V8H16 M21 13 A9 9 0 0 1 6 19 L3 16 M3 21V16H8"/></g>
+  <text x="73" y="731" class="bold left">Updates</text>
+  <path d="M206 709 v70" fill="none" stroke="#d0d7de" stroke-width="1"/>
+  <text x="222" y="731" class="mono small left blue">update.mode</text>
+  <text x="483" y="731" class="small left">Approval for updates</text>
+  <rect x="726" y="712" width="76" height="28" rx="14" fill="#ffffff" stroke="#d0d7de"/>
+  <text x="764" y="731" class="mono small bold">ask</text>
+  <text x="222" y="768" class="mono small left blue">update.notify</text>
+  <text x="483" y="768" class="small left">Frequency of update notices</text>
+  <rect x="726" y="749" width="76" height="28" rx="14" fill="#ffffff" stroke="#d0d7de"/>
+  <text x="764" y="768" class="mono small bold">session</text>
+</svg>

@@ -1,55 +1,55 @@
 # Work across repos
 
-Run Graft from the folder that contains the repos you want to change. Research, plan, roadmap, execute, orchestrate and yolo all work this way.
+Use one plan for a change that spans several repos. Each repo keeps its own branches, commits and checks.
 
-This example has a web app and an API in a folder called `products`. The folder must not be a git repo, or inside one.
+## Set up the folder
+
+Open Claude Code in the folder that contains your repos, such as `products/` below. The folder must be outside any Git repo and can't be your home folder.
 
 ```text
 products/
-├── .claude/
-│   └── graft-settings.json
 ├── api/
 └── web/
 ```
 
-## Turn it on
-
-```json
-{ "plan": { "outsideRepoPlans": "here" } }
-```
-
-Save this in the parent folder's settings file and start Claude Code in that folder. Here, the file is `products/.claude/graft-settings.json` and you start in `products/`, not in `products/web/` or `products/api/`.
-
-[`plan.outsideRepoPlans`](./settings.md#planoutsiderepoplans) describes the other values. Your home folder can't be the parent folder.
-
-## Plan and build
-
-From `products/`, describe the whole change:
+Paste this prompt into Claude Code once per folder.
 
 ```text
-/graft:plan add a display name to the API and show it in the web app
+Claude, merge {"plan":{"outsideRepoPlans":"here"}} into .claude/graft-settings.json. Create it if missing.
 ```
 
-Graft saves the plan in `products/.claude/graft/plans/`. Its `## Repos` section lists each repo the work changes, and each milestone names the repos it touches.
+This enables [work across repos](./settings.md#planoutsiderepoplans) in `products/`. Run the commands below from there.
 
-When you're happy with the plan, stay in `products/` and run `/clear`, then build it by name. For `display-name.md`, run:
+## Try it across two repos
+
+To plan and build in one session, describe the change across both repos.
 
 ```text
-/graft:orchestrate display-name
+/graft:execute save each user's dark mode preference in the API and restore it in the web app when they sign in
 ```
 
-Each repo gets its own branch and commits, and Graft runs that repo's checks in it. A repo that is on its default branch gets a new feature branch. One that is already on another branch stays there, though Graft asks first if that branch doesn't include the base branch the plan records.
+Graft links the `api` and `web` pull requests so reviewers can see both sides of the change.
 
-Graft raises a pull request for each GitHub repo it changed and links them to each other. It doesn't raise one for a repo without a GitHub remote, and says so in its report. Add `no PR` to the request if you don't want any.
+### Prefer to review the plan first?
 
-During a build, the reviewer model and [`pr.state`](./settings.md#prstate) come from each repo's settings, and the rest come from the folder. See [How settings combine](./settings.md#how-settings-combine).
+Replace `/graft:execute` with `/graft:plan` in the example above. Graft saves the plan in `products/.claude/graft/plans/`. The **Repos** section lists the affected repos, and each milestone names the ones it changes.
 
-For work that needs several pull requests in a repo, [use a roadmap](./workflows.md#i-need-several-pull-requests) from the same folder.
+To build a plan named `dark-mode.md`, run `/clear`, then use the name without `.md`.
+
+```text
+/graft:orchestrate dark-mode
+```
+
+You can also [start with research](./workflows.md#i-need-to-understand-the-problem), [let Graft make the decisions](./workflows.md#i-want-graft-to-make-the-decisions) or [use a roadmap](./workflows.md#i-need-several-pull-requests) for several pull requests in the same repo.
+
+## What happens in each repo
+
+- **Branches.** Graft creates a feature branch when you're on the default branch or the plan's base branch. Otherwise, it stays on your branch and asks before proceeding if you're missing commits from the recorded base.
+- **Pull requests.** Graft opens one per changed GitHub repo. It reports any repo without a GitHub remote. Add `no PR` to skip pull requests for all repos, or name the repo to skip.
+- **Settings.** During the build, each repo supplies its [reviewer model](./settings.md#commonreviewermodel) and [pull request state](./settings.md#prstate). The folder supplies the [other settings](./settings.md#how-settings-combine).
 
 ## Add a missing repo
 
-When the work needs a repo that isn't in the folder yet, Graft adds it with the command your instructions give. Put that command in the folder's `CLAUDE.md`, or in a parent folder's. If there isn't one, Graft asks you for it. [`/graft:yolo`](./commands.md#graftyolo) stops instead of asking.
+Put the command to add the repo in `products/CLAUDE.md` or a parent folder's `CLAUDE.md`. Without a command, Graft asks you for one. [`/graft:yolo`](./commands.md#graftyolo) stops instead.
 
-A brand new repo needs a command that creates it with at least one commit and an `origin` that Graft can push to.
-
-Back to the [README](../README.md).
+For a brand new repo, the command must create at least one commit and set up an `origin` that Graft can push to.

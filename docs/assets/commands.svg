@@ -1,0 +1,81 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 830 692" width="830" height="692" role="img" aria-labelledby="title desc">
+
+  <title id="title">What do you want to do?</title>
+  <desc id="desc">Commands grouped by task. Prepare with /graft:research, /graft:plan and /graft:roadmap. Build with /graft:orchestrate, /graft:execute and /graft:yolo. Review and ship with /graft:diff, /graft:review and /graft:pr. Customise with /graft-settings, /graft:modify and /graft:tune. Maintain your copy with /graft:update and /graft:uninstall.</desc>
+    <style>
+    text { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif; font-size: 15px; fill: #1f2328; text-anchor: middle; }
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace; }
+    .bold { font-weight: 700; }
+    .title { font-size: 18px; font-weight: 700; }
+    .small { font-size: 14px; }
+    .white { fill: #fff; }
+    .muted { fill: #57606a; }
+    .blue { fill: #0969da; }
+    .left { text-anchor: start; }
+  </style>
+  <rect x="1" y="1" width="828" height="690" rx="12" fill="#ffffff" stroke="#d0d7de"/>
+  <text x="24" y="37" class="title left">What do you want to do?</text>
+  <text x="24" y="63" class="small muted left">Start with a task. Each command works on its own or as part of a larger workflow.</text>
+  <path d="M24 82 L806 82" stroke="#d0d7de"/>
+  <rect x="18" y="100" width="392" height="212" rx="8" fill="#f6f8fa" stroke="#d0d7de"/>
+  <circle cx="47" cy="129" r="17" fill="#ddf4ff" stroke="#54aeff"/><g transform="translate(35 117)" fill="none" stroke="#0969da" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 5 H5 V21 H19 V5 H16 M8 3 H16 V7 H8 Z M9 12 H15 M9 16 H14"/></g>
+  <text x="74" y="134" class="bold left">Prepare</text>
+  <path d="M34 156 L394 156" stroke="#d0d7de"/>
+  <rect x="30" y="169" width="184" height="32" rx="7" fill="#ddf4ff" stroke="#54aeff"/>
+  <text x="122.0" y="190" class="mono small bold blue">/graft:research</text>
+  <text x="225" y="190" class="small left">Investigate a question</text>
+  <rect x="30" y="216" width="184" height="32" rx="7" fill="#ddf4ff" stroke="#54aeff"/>
+  <text x="122.0" y="237" class="mono small bold blue">/graft:plan</text>
+  <text x="225" y="237" class="small left">Plan a change together</text>
+  <rect x="30" y="263" width="184" height="32" rx="7" fill="#ddf4ff" stroke="#54aeff"/>
+  <text x="122.0" y="284" class="mono small bold blue">/graft:roadmap</text>
+  <text x="225" y="284" class="small left">Split work across PRs</text>
+  <rect x="420" y="100" width="392" height="212" rx="8" fill="#f6f8fa" stroke="#d0d7de"/>
+  <circle cx="449" cy="129" r="17" fill="#ddf4ff" stroke="#54aeff"/><g transform="translate(437 117)" fill="none" stroke="#0969da" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 8 A2.5 2.5 0 1 1 5 3 A2.5 2.5 0 1 1 5 8 V16 M5 16 A2.5 2.5 0 1 1 5 21 A2.5 2.5 0 1 1 5 16 M19 16 A2.5 2.5 0 1 1 19 21 A2.5 2.5 0 1 1 19 16 V9 Q19 5 15 5 H11 L14 2 M11 5 L14 8"/></g>
+  <text x="476" y="134" class="bold left">Build</text>
+  <path d="M436 156 L796 156" stroke="#d0d7de"/>
+  <rect x="432" y="169" width="184" height="32" rx="7" fill="#ddf4ff" stroke="#54aeff"/>
+  <text x="524.0" y="190" class="mono small bold blue">/graft:orchestrate</text>
+  <text x="627" y="190" class="small left">Build a saved plan</text>
+  <rect x="432" y="216" width="184" height="32" rx="7" fill="#ddf4ff" stroke="#54aeff"/>
+  <text x="524.0" y="237" class="mono small bold blue">/graft:execute</text>
+  <text x="627" y="237" class="small left">Plan and build together</text>
+  <rect x="432" y="263" width="184" height="32" rx="7" fill="#ddf4ff" stroke="#54aeff"/>
+  <text x="524.0" y="284" class="mono small bold blue">/graft:yolo</text>
+  <text x="627" y="284" class="small left">Let Graft make the calls</text>
+  <rect x="18" y="324" width="392" height="212" rx="8" fill="#f6f8fa" stroke="#d0d7de"/>
+  <circle cx="47" cy="353" r="17" fill="#ddf4ff" stroke="#54aeff"/><g transform="translate(35 341)" fill="none" stroke="#0969da" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M17 10 A7 7 0 1 1 3 10 A7 7 0 1 1 17 10 M15 15 L21 21"/></g>
+  <text x="74" y="358" class="bold left">Review and ship</text>
+  <path d="M34 380 L394 380" stroke="#d0d7de"/>
+  <rect x="30" y="393" width="184" height="32" rx="7" fill="#ddf4ff" stroke="#54aeff"/>
+  <text x="122.0" y="414" class="mono small bold blue">/graft:diff</text>
+  <text x="225" y="414" class="small left">Comment line by line</text>
+  <rect x="30" y="440" width="184" height="32" rx="7" fill="#ddf4ff" stroke="#54aeff"/>
+  <text x="122.0" y="461" class="mono small bold blue">/graft:review</text>
+  <text x="225" y="461" class="small left">Get two reviews</text>
+  <rect x="30" y="487" width="184" height="32" rx="7" fill="#ddf4ff" stroke="#54aeff"/>
+  <text x="122.0" y="508" class="mono small bold blue">/graft:pr</text>
+  <text x="225" y="508" class="small left">Open or update a PR</text>
+  <rect x="420" y="324" width="392" height="212" rx="8" fill="#f6f8fa" stroke="#d0d7de"/>
+  <circle cx="449" cy="353" r="17" fill="#ddf4ff" stroke="#54aeff"/><g transform="translate(437 341)" fill="none" stroke="#0969da" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3 V8 M6 14V21 M18 3V12 M18 18V21 M3 11 A3 3 0 1 0 9 11 A3 3 0 1 0 3 11 M15 15 A3 3 0 1 0 21 15 A3 3 0 1 0 15 15"/></g>
+  <text x="476" y="358" class="bold left">Customise</text>
+  <path d="M436 380 L796 380" stroke="#d0d7de"/>
+  <rect x="432" y="393" width="184" height="32" rx="7" fill="#ddf4ff" stroke="#54aeff"/>
+  <text x="524.0" y="414" class="mono small bold blue">/graft-settings</text>
+  <text x="627" y="414" class="small left">Set defaults and overrides</text>
+  <rect x="432" y="440" width="184" height="32" rx="7" fill="#ddf4ff" stroke="#54aeff"/>
+  <text x="524.0" y="461" class="mono small bold blue">/graft:modify</text>
+  <text x="627" y="461" class="small left">Teach Graft a rule</text>
+  <rect x="432" y="487" width="184" height="32" rx="7" fill="#ddf4ff" stroke="#54aeff"/>
+  <text x="524.0" y="508" class="mono small bold blue">/graft:tune</text>
+  <text x="627" y="508" class="small left">Find repeated corrections</text>
+  <rect x="18" y="548" width="794" height="124" rx="8" fill="#f6f8fa" stroke="#d0d7de"/>
+  <circle cx="47" cy="577" r="17" fill="#ddf4ff" stroke="#54aeff"/><g transform="translate(35 565)" fill="none" stroke="#0969da" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11 A9 9 0 0 1 18 5 L21 8 M21 3V8H16 M21 13 A9 9 0 0 1 6 19 L3 16 M3 21V16H8"/></g>
+  <text x="74" y="582" class="bold left">Maintain your copy</text>
+  <rect x="30" y="612" width="184" height="32" rx="7" fill="#ddf4ff" stroke="#54aeff"/>
+  <text x="122.0" y="633" class="mono small bold blue">/graft:update</text>
+  <text x="225" y="633" class="small left">Bring in upstream changes</text>
+  <rect x="432" y="612" width="184" height="32" rx="7" fill="#ddf4ff" stroke="#54aeff"/>
+  <text x="524.0" y="633" class="mono small bold blue">/graft:uninstall</text>
+  <text x="627" y="633" class="small left">Remove the local copy</text>
+</svg>

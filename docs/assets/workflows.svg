@@ -1,0 +1,61 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 830 416" width="830" height="416" role="img" aria-labelledby="title desc">
+  <title id="title">How Graft workflows connect</title>
+  <desc id="desc">Start at any dark blue command. A report from /graft:research can inform any of the other four starting commands. /graft:execute and /graft:yolo plan and start the build in one session. With /graft:plan or /graft:roadmap, you review the saved plans and start the build yourself. Both routes use /graft:orchestrate to build, review and run checks, then /graft:pr to open pull requests.</desc>
+  <style>
+    text { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif; font-size: 15px; fill: #1f2328; text-anchor: middle; }
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace; }
+    .bold { font-weight: 700; }
+    .title { font-size: 18px; font-weight: 700; }
+    .small { font-size: 14px; }
+    .white { fill: #fff; }
+    .muted { fill: #57606a; }
+    .blue { fill: #0969da; }
+    .left { text-anchor: start; }
+    .arrow { fill: none; stroke: #6e7781; stroke-width: 2; marker-end: url(#arrow); }
+  </style>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto">
+      <path d="M0 0 L10 5 L0 10Z" fill="#6e7781"/>
+    </marker>
+  </defs>
+  <rect x="1" y="1" width="828" height="414" rx="12" fill="#ffffff" stroke="#d0d7de"/>
+  <rect x="22" y="24" width="15" height="15" rx="4" fill="#0969da" stroke="none"/>
+  <text x="45" y="37" class="left small bold">Start at any dark blue command</text>
+  <rect x="318" y="17" width="194" height="44" rx="7" fill="#0969da" stroke="none"/>
+  <text x="415" y="44" class="mono bold white">/graft:research</text>
+  <text x="415" y="86" class="bold">Research report</text>
+  <!-- A report can inform any of the four routes -->
+  <path d="M415 96 V111 M119 123 V119 Q119 111 127 111 H703 Q711 111 711 119 V123" fill="none" stroke="#6e7781" stroke-width="2"/>
+  <rect x="17" y="129" width="390" height="151" rx="10" fill="#f6f8fa" stroke="#d0d7de"/>
+  <rect x="423" y="129" width="390" height="151" rx="10" fill="#f6f8fa" stroke="#d0d7de"/>
+  <path d="M119 123 V144" class="arrow"/>
+  <rect x="35" y="148" width="168" height="39" rx="7" fill="#0969da" stroke="none"/>
+  <text x="119" y="172" class="mono bold white">/graft:execute</text>
+  <text x="119" y="211" class="bold">You decide</text>
+  <path d="M305 111 V144" class="arrow"/>
+  <rect x="221" y="148" width="168" height="39" rx="7" fill="#0969da" stroke="none"/>
+  <text x="305" y="172" class="mono bold white">/graft:yolo</text>
+  <text x="305" y="211" class="bold">Graft decides</text>
+  <path d="M525 111 V144" class="arrow"/>
+  <rect x="441" y="148" width="168" height="39" rx="7" fill="#0969da" stroke="none"/>
+  <text x="525" y="172" class="mono bold white">/graft:plan</text>
+  <text x="525" y="211" class="bold">One plan</text>
+  <path d="M711 123 V144" class="arrow"/>
+  <rect x="627" y="148" width="168" height="39" rx="7" fill="#0969da" stroke="none"/>
+  <text x="711" y="172" class="mono bold white">/graft:roadmap</text>
+  <text x="711" y="211" class="bold">Several plans</text>
+  <path d="M38 226 h348" fill="none" stroke="#d0d7de" stroke-width="1"/>
+  <path d="M444 226 h348" fill="none" stroke="#d0d7de" stroke-width="1"/>
+  <text x="212" y="252" class="muted">Graft starts the build in the same session</text>
+  <text x="618" y="252" class="muted">You review the plans and start the build</text>
+  <!-- Shared build -->
+  <path d="M212 280 V328" class="arrow"/>
+  <path d="M618 280 V296 Q618 304 610 304 H212" fill="none" stroke="#6e7781" stroke-width="2"/>
+  <rect x="58" y="332" width="308" height="66" rx="8" fill="#ddf4ff" stroke="#54aeff"/>
+  <text x="212" y="359" class="mono bold">/graft:orchestrate</text>
+  <text x="212" y="382" class="small">Build, review and run checks</text>
+  <path d="M371 365 H459" class="arrow"/>
+  <rect x="464" y="332" width="308" height="66" rx="8" fill="#dafbe1" stroke="#4ac26b"/>
+  <text x="618" y="359" class="mono bold">/graft:pr</text>
+  <text x="618" y="382" class="small">Open pull requests</text>
+</svg>
